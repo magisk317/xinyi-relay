@@ -176,7 +176,13 @@ internal object HookTargetDiagnostics {
         }
         usable(fallback)?.let { return it }
         usable(resolveCurrentApplication())?.let { return it }
-        return usable(resolveSystemContext())
+        val systemContext = resolveSystemContext()
+        if (processUid == Process.SYSTEM_UID) {
+            // ActivityThread#getSystemContext() is the process-owned context even when its
+            // ApplicationInfo is not populated with the system UID on vendor Android builds.
+            return systemContext?.applicationContext ?: systemContext
+        }
+        return usable(systemContext)
     }
 
     private fun resolveCurrentApplication(): Context? = runCatching {

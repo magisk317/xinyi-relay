@@ -11,6 +11,14 @@ import io.github.magisk317.relay.bootstrap.RuntimeDependencies
 import io.github.magisk317.relay.domain.system.RuntimeSettingsCache
 import io.github.magisk317.xposed.logging.MagiskOtel
 
+object BatteryReminderSchedulePolicy {
+    fun shouldSchedule(lowEnabled: Boolean, fullEnabled: Boolean, chargingChangeEnabled: Boolean): Boolean =
+        lowEnabled || fullEnabled || chargingChangeEnabled
+
+    fun isChargingEdge(previous: Int, currentPlugged: Int): Boolean =
+        previous >= 0 && (previous != 0) != (currentPlugged != 0)
+}
+
 object LowBatteryReminderScheduler {
 
     private const val REQUEST_CODE = 4101
@@ -22,7 +30,12 @@ object LowBatteryReminderScheduler {
         val settings = RuntimeSettingsCache.getSpecialAlertSettings(
             RuntimeDependencies.get().settingsRepository,
         )
-        if (settings.lowBatteryReminderEnabled || settings.fullBatteryReminderEnabled) {
+        if (BatteryReminderSchedulePolicy.shouldSchedule(
+                lowEnabled = settings.lowBatteryReminderEnabled,
+                fullEnabled = settings.fullBatteryReminderEnabled,
+                chargingChangeEnabled = settings.chargingChangeReminderEnabled,
+            )
+        ) {
             scheduleNext(context, reason = "sync:$reason", immediate = false)
         } else {
             cancel(context, reason = "sync:$reason")

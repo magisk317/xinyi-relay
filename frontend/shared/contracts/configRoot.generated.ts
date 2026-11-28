@@ -4,15 +4,20 @@
 
 import type { SenderActiveSchedule } from '../senderActiveSchedule'
 
+export type HandlingMode = 'OFF' | 'LOCAL_ONLY' | 'FORWARD';
+
+export type SenderSubscription = 'sms_code' | 'sms_plain' | 'app_notify' | 'call_notify';
+
+export type AppSourceMode = 'UNCONFIGURED' | 'ENABLED' | 'DISABLED';
+
 export interface RemoteConfigRoot extends Record<string, unknown> {
-  general: GeneralSettingsSnapshot
-  verification: VerificationSettingsSnapshot
-  relay: RelaySettingsSnapshot
+  controlPlane: ControlPlaneConfigSnapshot
+  general: MirrorGeneralSettings
+  verification: MirrorVerificationSettings
+  relay: MirrorRelaySettings
   diagnostics: DiagnosticsSettingsSnapshot
   advanced: AdvancedSettingsSnapshot
   specialAlerts: SpecialAlertSettingsSnapshot
-  messageTypeGates: MessageTypeGateSnapshot
-  forwardTypeGates: ForwardTypeGateSnapshot
   records: RecordSettingsSnapshot
   smsBlacklist: SmsBlacklistSettingsSnapshot
   simRemarks: SimRemarkSettingsSnapshot
@@ -26,6 +31,23 @@ export interface RemoteConfigRoot extends Record<string, unknown> {
   deviceAppInfos?: Record<string, Array<SnapshotAppInfo>> | null
   notifyRoutes: Array<SnapshotNotifyRouteRule>
   forwardFilters: Array<SnapshotForwardFilterRule>
+  scheduledTasks?: Array<SnapshotScheduledTask> | null
+}
+
+export interface SnapshotScheduledTask {
+  syncId?: string
+  name?: string
+  taskType?: string
+  cronExpression?: string
+  simSlot?: number
+  mobiles?: string
+  content?: string
+  status?: number
+  createdAt?: number
+  conflictId?: string | null
+  conflictSide?: string
+  conflictPreviousStatus?: number | null
+  syncDeleted?: boolean
 }
 
 export interface SnapshotForwardFilterRule {
@@ -53,8 +75,7 @@ export interface SnapshotAppInfo {
   packageName: string
   label?: string | null
   blocked: boolean
-  forwarding: boolean
-  forwardingConfigured: boolean
+  sourceMode: AppSourceMode
   notifyTemplate: string
 }
 
@@ -92,10 +113,7 @@ export interface SnapshotSender {
   jsonSetting: string
   status: number
   time?: number
-  receiveCode: number
-  receiveNonCode: number
-  receiveAppNotify: number
-  receiveCallNotify: number
+  subscriptions: Array<SenderSubscription>
   activeSchedule?: SenderActiveSchedule
   priority?: number
   customTemplate?: string
@@ -154,21 +172,6 @@ export interface RecordSettingsSnapshot {
   smsBlacklistHitHistoryLimit?: string
 }
 
-export interface ForwardTypeGateSnapshot {
-  smsCodeEnabled: boolean
-  smsPlainEnabled: boolean
-  appNotifyEnabled: boolean
-  callNotifyEnabled: boolean
-  callNotifyFinalEnabled: boolean
-}
-
-export interface MessageTypeGateSnapshot {
-  smsCodeEnabled: boolean
-  smsPlainEnabled: boolean
-  appNotifyEnabled: boolean
-  callNotifyEnabled: boolean
-}
-
 export interface SpecialAlertSettingsSnapshot {
   lowBatteryReminderEnabled: boolean
   lowBatteryThreshold: number
@@ -213,14 +216,12 @@ export interface DiagnosticsSettingsSnapshot {
   keepAliveDedicatedService: boolean
 }
 
-export interface RelaySettingsSnapshot {
-  relayFeaturesEnabled: boolean
+export interface MirrorRelaySettings {
   forwardContentMaskEnabled: boolean
   smsForwardDedupWindowSec: number
 }
 
-export interface VerificationSettingsSnapshot {
-  verificationFeaturesEnabled: boolean
+export interface MirrorVerificationSettings {
   copyToClipboard: boolean
   showToast: boolean
   showCodeNotification: boolean
@@ -232,9 +233,26 @@ export interface VerificationSettingsSnapshot {
   autoInputInterval: string
   relayKeywords: string
   blockSmsEnabled: boolean
+  markAsReadEnabled: boolean
+  deleteSmsEnabled: boolean
 }
 
-export interface GeneralSettingsSnapshot {
-  moduleEnabled: boolean
+export interface MirrorGeneralSettings {
   accordionMode: boolean
+}
+
+export interface ControlPlaneConfigSnapshot {
+  schemaVersion: number
+  moduleEnabled: boolean
+  verificationFeaturesEnabled: boolean
+  externalDeliveryEnabled: boolean
+  categories: CategoryHandlingModes
+}
+
+export interface CategoryHandlingModes {
+  smsCode: HandlingMode
+  smsPlain: HandlingMode
+  appNotify: HandlingMode
+  callStart: HandlingMode
+  callFinal: HandlingMode
 }

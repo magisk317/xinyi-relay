@@ -43,7 +43,7 @@ class SmsCodeApplication : Application() {
         MagiskLogPolicy.install(
             // -PminifyDebug makes the debug variant non-debuggable, which clears
             // BuildConfig.DEBUG; the build type still identifies the capture channel.
-            isDiagnosticBuild = BuildConfig.DEBUG || BuildConfig.IS_CI_BUILD,
+            isDiagnosticBuild = BuildConfig.DEBUG || BuildConfig.IS_CI_BUILD || BuildConfig.BUILD_TYPE == "debug",
         )
         RuntimeCrashLogs.install(this)
         AppPreferencesDataStore.install(RelayPreferenceHooks)

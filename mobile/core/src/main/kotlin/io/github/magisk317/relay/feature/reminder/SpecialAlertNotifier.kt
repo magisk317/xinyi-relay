@@ -27,6 +27,7 @@ object SpecialAlertNotifier {
         .setUsage(AudioAttributes.USAGE_NOTIFICATION)
         .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
         .build()
+    private val notificationPermissionRepair = NotificationPermissionRepairCoordinator()
 
     suspend fun notifySmsKeywordAlert(
         context: Context,
@@ -117,7 +118,7 @@ object SpecialAlertNotifier {
             RuntimeGraph.from(context).settingsRepository,
         )
 
-    private fun notifyInternal(
+    private suspend fun notifyInternal(
         context: Context,
         dedupKey: String,
         title: String,
@@ -137,8 +138,17 @@ object SpecialAlertNotifier {
             XLog.i(message = "Special alert deduplicated key=%s", dedupKey)
             return
         }
-        if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) {
+        val permissionResult = notificationPermissionRepair.ensureNotificationPermission(context)
+        if (permissionResult == NotificationPermissionRepairResult.NotificationsDisabled) {
             XLog.w(message = "Special alert skipped: notifications disabled key=%s", dedupKey)
+            return
+        }
+        if (permissionResult !in setOf(
+                NotificationPermissionRepairResult.AlreadyGranted,
+                NotificationPermissionRepairResult.Granted,
+            )
+        ) {
+            XLog.w(message = "Special alert skipped: notification permission repair result=%s key=%s", permissionResult, dedupKey)
             return
         }
         val channelId = ensureChannel(context, soundEnabled = soundEnabled, vibrateEnabled = vibrateEnabled)
@@ -156,14 +166,6 @@ object SpecialAlertNotifier {
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(category)
             .setAutoCancel(true)
-        if (
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
-            PackageManager.PERMISSION_GRANTED
-        ) {
-            XLog.w("Special alert notify skipped: POST_NOTIFICATIONS not granted")
-            return
-        }
         @SuppressLint("MissingPermission")
         runCatching {
             NotificationManagerCompat.from(context).notify(dedupKey.hashCode(), builder.build())

@@ -13,7 +13,7 @@ SMOKE_IMAGE="${RELAY_SMOKE_API_IMAGE:-relay-backend-smoke:local}"
 smoke_curl() {
   # The smoke target is an internal Docker service and must not go through the
   # runner's outbound proxy.
-  curl -kfsS --noproxy '*' "$@"
+  curl -ksS --fail-with-body --noproxy '*' "$@"
 }
 
 append_proxy_build_args() {
@@ -196,7 +196,7 @@ echo "[smoke] heartbeat"
 smoke_curl -X POST "$BASE_URL/api/v1/agent/heartbeat" \
   -H "Authorization: Bearer $DEVICE_TOKEN" \
   -H 'Content-Type: application/json' \
-  -d '{"appVersion":"0.0.4","localAddresses":["http://192.168.1.2:8088"],"capabilities":{"remoteConfig":true,"recordUpload":true}}' | jq .
+  -d '{"appVersion":"0.0.4","localAddresses":["http://192.168.1.2:8088"],"capabilities":{"remoteConfig":true,"recordUpload":true,"deviceConfigV2":true}}' | jq .
 
 echo "[smoke] fetch device config mirror"
 web_curl "$BASE_URL/api/v1/devices/$DEVICE_ID/config" >/tmp/relay_device_config.json

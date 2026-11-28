@@ -66,6 +66,16 @@
         </receiver>
 
         <receiver
+            android:name="io.github.magisk317.relay.receiver.BatteryPowerChangeReceiver"
+            android:exported="true"
+            android:permission="android.permission.BATTERY_STATS">
+            <intent-filter>
+                <action android:name="android.intent.action.ACTION_POWER_CONNECTED" />
+                <action android:name="android.intent.action.ACTION_POWER_DISCONNECTED" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
             android:name="io.github.magisk317.relay.receiver.BootCompletedReceiver"
             android:exported="true"
             android:directBootAware="false">

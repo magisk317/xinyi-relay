@@ -65,6 +65,7 @@ dependencies {
     api(project(":magisk-ui-kit:backup"))
     implementation(project(":magisk-xposed-kit:logging"))
     implementation(project(":magisk-xposed-kit:capability"))
+    implementation(project(":magisk-xposed-kit:permission"))
     implementation(project(":policy"))
     implementation(project(":runtime"))
     implementation(project(":magisk-forward-core:runtime"))

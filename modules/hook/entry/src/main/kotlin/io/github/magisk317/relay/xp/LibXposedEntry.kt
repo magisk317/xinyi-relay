@@ -19,7 +19,8 @@ import io.github.magisk317.relay.xp.hook.mms.MmsMessagesHook
 import io.github.magisk317.relay.xp.hook.helper.XinyiBugleReadStateHost
 import io.github.magisk317.smscode.xposed.hook.vendor.MiuiBugleReadStateHook
 import io.github.magisk317.relay.xp.hook.helper.XinyiHookHostCapabilities
-import io.github.magisk317.relay.xp.hook.keepalive.RelayKeepAliveHook
+import io.github.magisk317.relay.xp.hook.battery.RelayBatteryServiceProbeHook
+import io.github.magisk317.relay.xp.hook.forward.SystemForwardWakeHook
 import io.github.magisk317.relay.xp.hook.telephony.SmsProviderHook
 import io.github.magisk317.relay.xp.hook.telephony.SmsConsentBypassHook
 import io.github.magisk317.relay.xp.runtime.RuntimeBridgeFactory
@@ -67,14 +68,15 @@ class LibXposedEntry : BaseLibXposedEntry {
         RelayNotificationCaptureHook(XinyiHookHostCapabilities),
         SmsProviderHook(),
         SmsConsentBypassHook(),
-        RelayKeepAliveHook(),
+        SystemForwardWakeHook(),
+        RelayBatteryServiceProbeHook(),
     )
 
     override fun installModuleRuntime(module: XposedModule, hookApi: LibXposedHookApi) {
         // The hook process is its own JVM: nothing installed in the app process reaches it,
         // so the policy has to be evaluated from these build flags before the first hook log.
         val logPolicy = MagiskLogPolicy.install(
-            isDiagnosticBuild = BuildConfig.DEBUG || BuildConfig.IS_CI_BUILD,
+            isDiagnosticBuild = BuildConfig.DEBUG || BuildConfig.IS_CI_BUILD || BuildConfig.BUILD_TYPE == "debug",
         )
         installCoreRuntime()
         XpHookDiagnostics.installRuntimeBridge(AndroidXpDiagnosticsBridge)
