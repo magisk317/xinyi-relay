@@ -1,1 +1,7 @@
-修复网络短信绕过黑名单的问题。#307
+- 升级至 0.4.5（58）。
+- 修复转发、通知与电量提醒链路。#274 #275
+- 完善设备任务同步与跨端控制。
+- 扩展发送渠道与桌面/Web 控制台。
+- 对齐 OTA 检查与 Telegram 发布标记。
+- 升级 Kotlin、Gradle、AGP、Bun 与相关依赖。
+- https://gitlab.com/magisk3171/xinyi-relay/-/releases

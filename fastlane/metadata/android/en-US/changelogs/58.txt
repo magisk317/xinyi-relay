@@ -1,0 +1,7 @@
+- Updated to 0.4.5 (58).
+- Fixed forwarding, notification, and battery reminder flows. #274 #275
+- Improved device task sync and cross-platform control.
+- Expanded sender channels and desktop/Web consoles.
+- Aligned OTA checks and Telegram release markers.
+- Updated Kotlin, Gradle, AGP, Bun, and related dependencies.
+- https://gitlab.com/magisk3171/xinyi-relay/-/releases

@@ -2,6 +2,19 @@
 
 本日志记录了项目近期的主要变更。 
 
+
+---
+
+## [v0.4.5] - 2026-11-28
+- 版本：`versionCode 58` / `versionName 0.4.5`。
+- `[fix]` 修复转发、通知与电量提醒链路。#274 #275
+- `[feat]` 完善设备任务同步与跨端控制。
+- `[feat]` 扩展发送渠道与桌面/Web 控制台。
+- `[ci]` 对齐 OTA 检查与 Telegram 发布标记。
+- `[deps]` 升级 Kotlin、Gradle、AGP、Bun 与相关依赖。
+
+> Full Changelog: https://gitlab.com/magisk3171/xinyi-relay/-/compare/v0.4.4...v0.4.5
+
 ---
 ## [v0.4.4] - 2026-11-16
 - 版本：`versionCode 57` / `versionName 0.4.4`。
