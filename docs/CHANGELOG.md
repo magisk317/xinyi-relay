@@ -1,7 +1,19 @@
 # 更新日志 (CHANGELOG)
 
-本日志记录了项目近期的主要变更。 
+本日志记录了项目近期的主要变更。
 
+---
+
+## [v27.1.0]
+
+- 版本：`versionCode 59` / `versionName 27.1.0`。
+- `[feat]` 支持转发 MMS 通知。
+- `[feat]` 扩展发送渠道与模板标签预览。
+- `[feat]` 概览与设置改版，双轨风格统一。
+- `[fix]` 修复低版本机型玻璃效果启动闪退。#310
+- `[deps]` 升级 Kotlin、Gradle、AGP、Bun 与相关依赖。
+
+> Full Changelog: https://gitlab.com/magisk3171/xinyi-relay/-/compare/v0.4.5...v27.1.0
 
 ---
 

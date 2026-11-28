@@ -1,16 +1,19 @@
 {
   "name": "xinyi-relay-webui",
   "private": true,
-  "version": "0.4.5",
+  "version": "27.1.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "bun check && vite build",
     "preview": "vite preview",
-    "lint": "cd .. && eslint webui/src shared",
+    "lint": "bun lint src ../shared --max-warnings=0",
     "typecheck": "bun check",
     "check": "bun check",
-    "test": "vitest run"
+    "test": "bun test",
+    "fmt": "bun fmt src ../shared",
+    "fmt:check": "bun fmt --check src ../shared",
+    "test:ci": "bun test --reporter=junit --reporter-outfile=junit.xml"
   },
   "dependencies": {
     "@radix-ui/react-tabs": "^1.1.13",
@@ -21,25 +24,19 @@
     "react-router-dom": "^7.1.1"
   },
   "devDependencies": {
-    "@eslint/js": "^10.0.0",
     "@tailwindcss/postcss": "^4.2.2",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
-    "@typescript-eslint/eslint-plugin": "^8.18.2",
-    "@typescript-eslint/parser": "^8.18.2",
     "@vitejs/plugin-react": "^6.0.0",
     "autoprefixer": "^10.4.20",
-    "eslint": "^10.0.0",
-    "eslint-plugin-react-hooks": "^7.0.0",
+    "bun-types": "1.5.0",
     "postcss": "^8.4.49",
     "tailwindcss": "^4.2.2",
-    "@typescript/native": "npm:typescript@^7.0.2",
-    "typescript": "npm:@typescript/typescript6@^6.0.2",
-    "vite": "^8.0.1",
-    "vitest": "^5.0.0"
+    "typescript": "^7.1.2",
+    "vite": "^8.0.1"
   },
   "engines": {
     "node": ">=20"
   },
-  "packageManager": "bun@1.4.5"
+  "packageManager": "bun@1.5.0"
 }

@@ -1,0 +1,5 @@
+- Updated to 27.1.0 (59).
+- MMS notification forwarding.
+- Expanded sender channels and regex template tags.
+- Fixed a startup crash on Android 12. #310
+- https://gitlab.com/magisk3171/xinyi-relay/-/releases
