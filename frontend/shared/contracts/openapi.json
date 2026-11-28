@@ -666,6 +666,9 @@
               "null"
             ]
           },
+          "timeZone": {
+            "type": "string"
+          },
           "updatedAt": {
             "type": "string"
           },
@@ -750,6 +753,9 @@
               "type": "string"
             },
             "type": "array"
+          },
+          "timeZone": {
+            "type": "string"
           }
         },
         "required": [
@@ -1120,7 +1126,7 @@
   "info": {
     "description": "Contract for the Xinyi Relay backend, Android agent, Web console, and Desktop console.",
     "title": "Xinyi Relay Remote API",
-    "version": "0.4.4"
+    "version": "0.4.5"
   },
   "openapi": "3.1.0",
   "paths": {
