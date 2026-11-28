@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { appendPendingCommand, deriveEffectiveConfigRoot, latestEffectiveRevision } from '../../../shared/deviceConfigCommands'
-import type { DeviceConfigCommandState, DeviceConfigState } from '../../../shared/contracts/console'
+import type { DeviceConfigCommandState, DeviceConfigState, SnapshotSender } from '../../../shared/contracts/console'
 
 describe('shared device config command helpers', () => {
   it('uses the highest pending target revision as the next command base', () => {
@@ -120,16 +120,13 @@ function pendingCommand(overrides: Partial<DeviceConfigCommandState> = {}): Devi
   }
 }
 
-function sender(id: number, name: string) {
+function sender(id: number, name: string): SnapshotSender {
   return {
     id,
     type: 4,
     name,
     jsonSetting: '{}',
     status: 1,
-    receiveCode: 1,
-    receiveNonCode: 1,
-    receiveAppNotify: 1,
-    receiveCallNotify: 0
+    subscriptions: ['sms_code', 'sms_plain', 'app_notify'] as SnapshotSender['subscriptions']
   }
 }

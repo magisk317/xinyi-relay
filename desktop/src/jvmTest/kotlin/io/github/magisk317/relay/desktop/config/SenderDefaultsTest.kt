@@ -2,6 +2,7 @@ package io.github.magisk317.relay.desktop.config
 
 import io.github.magisk317.forward.contract.model.SenderActiveScheduleRule
 import io.github.magisk317.relay.contract.model.SnapshotSender
+import io.github.magisk317.forward.contract.constant.SenderSubscription
 import io.github.magisk317.relay.desktop.i18n.DesktopLocale
 import io.github.magisk317.forward.sender.SenderSettingFieldType
 import io.github.magisk317.forward.sender.SenderSettingSchemas
@@ -140,6 +141,20 @@ class SenderDefaultsTest {
     }
 
     @Test
+    fun wechatRegionalApiBase_survivesDesktopFormRoundTrip() {
+        val json = normalizeSenderJson(
+            21,
+            """{"botToken":"token","ilinkUserId":"user","apiBaseUrl":"https://region.weixin.qq.com"}""",
+        )
+
+        assertEquals(
+            "https://region.weixin.qq.com",
+            parseObject(buildSenderJsonFromFormState(21, parseSenderFormState(21, json)))
+                ["apiBaseUrl"]?.jsonPrimitive?.content,
+        )
+    }
+
+    @Test
     fun formState_dropsInvalidNumberInput() {
         val formState = parseSenderFormState(8, """{"simSlot":"abc","mobiles":"13800000000"}""")
         val built = parseObject(buildSenderJsonFromFormState(8, formState))
@@ -176,16 +191,11 @@ class SenderDefaultsTest {
     @Test
     fun normalizeSender_coercesIdsNamesFlagsAndSchedule() {
         val normalized = normalizeSnapshotSender(
-            sender(id = -4, name = "  DingTalk  ").copy(
-                receiveCode = 2,
-                receiveCallNotify = 7,
-            ),
+            sender(id = -4, name = "  DingTalk  ").copy(subscriptions = sender(id = 4).subscriptions + sender(id = 4).subscriptions),
         )
         assertEquals(0L, normalized.id)
         assertEquals("DingTalk", normalized.name)
-        assertEquals(0, normalized.receiveCode)
-        assertEquals(0, normalized.receiveCallNotify)
-        assertEquals(1, normalized.receiveAppNotify)
+        assertEquals(sender(id = 4).subscriptions, normalized.subscriptions)
         assertFalse(normalized.activeSchedule.sms.enabled)
 
         val withBadRange = normalizeSnapshotSender(
@@ -216,7 +226,16 @@ class SenderDefaultsTest {
     }
 
     private fun sender(id: Long, name: String = "sender-$id"): SnapshotSender =
-        SnapshotSender(id = id, name = name, type = 4)
+        SnapshotSender(
+            id = id,
+            name = name,
+            type = 4,
+            subscriptions = listOf(
+                SenderSubscription.SMS_CODE,
+                SenderSubscription.SMS_PLAIN,
+                SenderSubscription.APP_NOTIFY,
+            ),
+        )
 
     private fun parseObject(raw: String): JsonObject = Json.parseToJsonElement(raw).jsonObject
 }

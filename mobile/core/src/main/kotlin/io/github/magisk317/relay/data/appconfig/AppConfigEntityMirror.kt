@@ -1,6 +1,7 @@
 package io.github.magisk317.relay.data.appconfig
 
 import android.content.Context
+import io.github.magisk317.forward.contract.constant.AppSourceMode
 import io.github.magisk317.forward.engine.model.AppInfoData
 import io.github.magisk317.forward.engine.service.AppConfigRepository
 import io.github.magisk317.relay.android.data.db.legacy.entity.LegacyAppInfo as AppInfo
@@ -13,7 +14,7 @@ import io.github.magisk317.relay.android.data.store.EntityType
  * anything else stays a purely local UI override.
  */
 fun appInfoHasEffectiveConfig(appInfo: AppInfoData): Boolean =
-    appInfo.blocked || appInfo.forwardingConfigured || appInfo.notifyTemplate.isNotBlank()
+    appInfo.blocked || appInfo.sourceMode != AppSourceMode.UNCONFIGURED || appInfo.notifyTemplate.isNotBlank()
 
 /**
  * Repository-side owner of the hook-side app-config entity mirror.

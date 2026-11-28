@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import io.github.magisk317.relay.android.data.datasource.PreferenceDataSource
 import io.github.magisk317.relay.android.data.db.AppDatabase
 import io.github.magisk317.forward.db.ForwardDatabase
+import io.github.magisk317.forward.db.ForwardScheduledTaskEntity
 import io.github.magisk317.relay.platform.ipc.ForwardDatabaseBootstrapper
 import io.github.magisk317.relay.android.data.mapper.ConfigMapper.toDomain
 import io.github.magisk317.relay.android.data.mapper.ConfigMapper.toEntity
@@ -16,15 +17,17 @@ import io.github.magisk317.relay.contract.model.LocalConfigMirrorPayload
 import io.github.magisk317.relay.contract.model.LocalConfigMirror
 import io.github.magisk317.relay.contract.model.LocalConfigRevision
 import io.github.magisk317.relay.contract.model.LocalDirtyState
+import io.github.magisk317.relay.contract.model.MirrorGeneralSettings
+import io.github.magisk317.relay.contract.model.MirrorRelaySettings
+import io.github.magisk317.relay.contract.model.MirrorVerificationSettings
 import io.github.magisk317.relay.contract.model.SnapshotAppInfo
+import io.github.magisk317.relay.contract.model.SnapshotScheduledTask
 import io.github.magisk317.relay.contract.repository.LocalConfigRepository
 import io.github.magisk317.relay.contract.repository.LocalConfigMirrorRejectedException
 import io.github.magisk317.relay.contract.repository.SettingsPreferencesRepository
 import io.github.magisk317.relay.contract.settings.AdvancedSettingsUpdate
 import io.github.magisk317.relay.contract.settings.DiagnosticsSettingsUpdate
-import io.github.magisk317.relay.contract.settings.ForwardTypeGateUpdate
 import io.github.magisk317.relay.contract.settings.GeneralSettingsUpdate
-import io.github.magisk317.relay.contract.settings.MessageTypeGateUpdate
 import io.github.magisk317.relay.contract.settings.OverviewSettingsUpdate
 import io.github.magisk317.relay.contract.settings.RecordSettingsUpdate
 import io.github.magisk317.relay.contract.settings.RelaySettingsUpdate
@@ -35,8 +38,10 @@ import io.github.magisk317.relay.contract.settings.VerificationSettingsUpdate
 import io.github.magisk317.relay.data.remote.toSnapshotDomain
 import io.github.magisk317.relay.data.remote.toSnapshotEntity
 import io.github.magisk317.relay.data.remote.toSnapshot
+import io.github.magisk317.relay.domain.schedule.ScheduledTaskManager
 import io.github.magisk317.forward.engine.model.AppInfoData
 import io.github.magisk317.forward.engine.model.AppInfoImpl
+import io.github.magisk317.forward.contract.constant.AppSourceMode
 import io.github.magisk317.forward.engine.model.ForwardFilterRule
 import io.github.magisk317.forward.engine.service.AppConfigRepository
 import kotlinx.coroutines.channels.BufferOverflow
@@ -45,6 +50,8 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.buildJsonObject
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -124,31 +131,50 @@ class LocalConfigRepositoryImpl(
         mirrorContent: JsonObject,
         revision: Long,
         source: String,
+    ): LocalConfigMirror = applyMirrorInternal(mirrorContent, revision, source, allowDirty = false)
+
+    override suspend fun applyMergedMirror(
+        mirrorContent: JsonObject,
+        revision: Long,
+        source: String,
+    ): LocalConfigMirror = applyMirrorInternal(mirrorContent, revision, source, allowDirty = true)
+
+    override suspend fun pruneSyncedScheduledTaskTombstones() {
+        val dao = forwardDatabase.forwardScheduledTaskDao()
+        dao.all().filter { it.syncDeleted && it.conflictId == null }.forEach { dao.deleteById(it.id) }
+    }
+
+    private suspend fun applyMirrorInternal(
+        mirrorContent: JsonObject,
+        revision: Long,
+        source: String,
+        allowDirty: Boolean,
     ): LocalConfigMirror {
         val dirtyState = getDirtyState()
-        when {
+        if (!allowDirty) when {
             dirtyState.dirty -> throw LocalConfigMirrorRejectedException("local_dirty")
             revision < dirtyState.revision.value -> throw LocalConfigMirrorRejectedException("stale_local_revision")
         }
         applyingMirrorImportDepth.incrementAndGet()
         try {
+            val migratedIncoming = migrateLegacyControlPlaneMirror(mirrorContent).jsonObject
             val payload = RelayJson.decode(
                 LocalConfigMirrorPayload.serializer(),
                 mergeRemoteConfigJson(
                     base = exportMirror().content,
-                    incoming = mirrorContent,
+                    incoming = migratedIncoming,
                 ).toString(),
             )
 
+            settingsRepository.updateControlPlaneConfig(payload.controlPlane)
+
             settingsRepository.updateGeneralSettings(
                 GeneralSettingsUpdate(
-                    moduleEnabled = payload.general.moduleEnabled,
                     accordionMode = payload.general.accordionMode,
                 ),
             )
             settingsRepository.updateVerificationSettings(
                 VerificationSettingsUpdate(
-                    verificationFeaturesEnabled = payload.verification.verificationFeaturesEnabled,
                     copyToClipboard = payload.verification.copyToClipboard,
                     showToast = payload.verification.showToast,
                     showCodeNotification = payload.verification.showCodeNotification,
@@ -164,7 +190,6 @@ class LocalConfigRepositoryImpl(
             )
             settingsRepository.updateRelaySettings(
                 RelaySettingsUpdate(
-                    relayFeaturesEnabled = payload.relay.relayFeaturesEnabled,
                     forwardContentMaskEnabled = payload.relay.forwardContentMaskEnabled,
                     smsForwardDedupWindowSec = payload.relay.smsForwardDedupWindowSec,
                 ),
@@ -211,23 +236,6 @@ class LocalConfigRepositoryImpl(
                     appKeywordNotificationEnabled = payload.specialAlerts.appKeywordNotificationEnabled,
                     appKeywordSoundEnabled = payload.specialAlerts.appKeywordSoundEnabled,
                     appKeywordVibrateEnabled = payload.specialAlerts.appKeywordVibrateEnabled,
-                ),
-            )
-            settingsRepository.updateMessageTypeGates(
-                MessageTypeGateUpdate(
-                    smsCodeEnabled = payload.messageTypeGates.smsCodeEnabled,
-                    smsPlainEnabled = payload.messageTypeGates.smsPlainEnabled,
-                    appNotifyEnabled = payload.messageTypeGates.appNotifyEnabled,
-                    callNotifyEnabled = payload.messageTypeGates.callNotifyEnabled,
-                ),
-            )
-            settingsRepository.updateForwardTypeGates(
-                ForwardTypeGateUpdate(
-                    smsCodeEnabled = payload.forwardTypeGates.smsCodeEnabled,
-                    smsPlainEnabled = payload.forwardTypeGates.smsPlainEnabled,
-                    appNotifyEnabled = payload.forwardTypeGates.appNotifyEnabled,
-                    callNotifyEnabled = payload.forwardTypeGates.callNotifyEnabled,
-                    callNotifyFinalEnabled = payload.forwardTypeGates.callNotifyFinalEnabled,
                 ),
             )
             settingsRepository.updateRecordSettings(
@@ -295,6 +303,7 @@ class LocalConfigRepositoryImpl(
             configRepository.insertNotifyRouteRules(payload.notifyRoutes.map { it.toSnapshotDomain() })
             configRepository.clearAllForwardFilterRules()
             payload.forwardFilters.forEach { configRepository.insertForwardFilterRule(it.toSnapshotDomain()) }
+            payload.scheduledTasks?.let { applyScheduledTasksSnapshot(it) }
             configRepository.checkpoint()
 
             preferenceDataSource.setString(PrefConst.KEY_LOCAL_CONFIG_REVISION, revision.toString())
@@ -310,15 +319,34 @@ class LocalConfigRepositoryImpl(
 
     private suspend fun buildLocalMirrorModel(): LocalConfigMirrorPayload {
         ForwardDatabaseBootstrapper.awaitReady()
+        val general = settingsRepository.getGeneralSettings()
+        val verification = settingsRepository.getVerificationSettings()
+        val relay = settingsRepository.getRelaySettings()
         return LocalConfigMirrorPayload(
-            general = settingsRepository.getGeneralSettings(),
-            verification = settingsRepository.getVerificationSettings(),
-            relay = settingsRepository.getRelaySettings(),
+            controlPlane = settingsRepository.getControlPlaneConfig(),
+            general = MirrorGeneralSettings(accordionMode = general.accordionMode),
+            verification = MirrorVerificationSettings(
+                copyToClipboard = verification.copyToClipboard,
+                showToast = verification.showToast,
+                showCodeNotification = verification.showCodeNotification,
+                autoCancelNotification = verification.autoCancelNotification,
+                notificationRetentionTime = verification.notificationRetentionTime,
+                autoInputEnabled = verification.autoInputEnabled,
+                autoEnterEnabled = verification.autoEnterEnabled,
+                autoInputDelay = verification.autoInputDelay,
+                autoInputInterval = verification.autoInputInterval,
+                relayKeywords = verification.relayKeywords,
+                blockSmsEnabled = verification.blockSmsEnabled,
+                markAsReadEnabled = verification.markAsReadEnabled,
+                deleteSmsEnabled = verification.deleteSmsEnabled,
+            ),
+            relay = MirrorRelaySettings(
+                forwardContentMaskEnabled = relay.forwardContentMaskEnabled,
+                smsForwardDedupWindowSec = relay.smsForwardDedupWindowSec,
+            ),
             diagnostics = settingsRepository.getDiagnosticsSettings(),
             advanced = settingsRepository.getAdvancedSnapshot(),
             specialAlerts = settingsRepository.getSpecialAlertSettings(),
-            messageTypeGates = settingsRepository.getMessageTypeGates(),
-            forwardTypeGates = settingsRepository.getForwardTypeGates(),
             records = settingsRepository.getRecordSettings(),
             smsBlacklist = settingsRepository.getSmsBlacklistSettings(),
             simRemarks = settingsRepository.getSimRemarkSettings(),
@@ -346,7 +374,63 @@ class LocalConfigRepositoryImpl(
             },
             notifyRoutes = forwardDatabase.forwardRouteRuleDao().all().map { it.toDomain().toSnapshot() },
             forwardFilters = forwardDatabase.forwardFilterRuleDao().all().map { it.toDomain().toSnapshot() },
+            scheduledTasks = forwardDatabase.forwardScheduledTaskDao().all().map { task ->
+                SnapshotScheduledTask(
+                    syncId = task.syncId,
+                    name = task.name,
+                    taskType = task.taskType,
+                    cronExpression = task.cronExpression,
+                    simSlot = task.simSlot,
+                    mobiles = task.mobiles,
+                    content = task.content,
+                    status = task.status,
+                    createdAt = task.createdAt,
+                    conflictId = task.conflictId,
+                    conflictSide = task.conflictSide,
+                    conflictPreviousStatus = task.conflictPreviousStatus,
+                    syncDeleted = task.syncDeleted,
+                )
+            },
         )
+    }
+
+    private suspend fun applyScheduledTasksSnapshot(tasks: List<SnapshotScheduledTask>) {
+        val dao = forwardDatabase.forwardScheduledTaskDao()
+        val existing = dao.all()
+        val manager = ScheduledTaskManager(appContext, forwardDatabase)
+        existing.forEach { manager.cancelTask(it.id) }
+
+        val existingBySyncId = existing.associateBy(ForwardScheduledTaskEntity::syncId)
+        val incomingIds = tasks.mapTo(mutableSetOf(), SnapshotScheduledTask::syncId)
+        tasks.forEach { task ->
+            require(task.syncId.isNotBlank()) { "scheduled task syncId is required" }
+            val previous = existingBySyncId[task.syncId]
+            val entity = ForwardScheduledTaskEntity(
+                id = previous?.id ?: 0L,
+                name = task.name,
+                taskType = task.taskType,
+                cronExpression = task.cronExpression,
+                simSlot = task.simSlot,
+                mobiles = task.mobiles,
+                content = task.content,
+                status = task.status,
+                lastRunTime = previous?.lastRunTime ?: 0L,
+                nextRunTime = 0L,
+                createdAt = task.createdAt,
+                syncId = task.syncId,
+                conflictId = task.conflictId,
+                conflictSide = task.conflictSide,
+                conflictPreviousStatus = task.conflictPreviousStatus,
+                syncDeleted = task.syncDeleted,
+            )
+            if (previous == null) {
+                dao.insert(entity)
+            } else {
+                dao.update(entity)
+            }
+        }
+        existing.filterNot { it.syncId in incomingIds }.forEach { dao.deleteById(it.id) }
+        manager.scheduleAllActiveTasks()
     }
 
     private fun resolveInstalledAppCatalog(existingConfigs: List<AppInfoData>): List<AppInfoData> {
@@ -369,8 +453,7 @@ class LocalConfigRepositoryImpl(
                     packageName = packageName,
                     label = label,
                     blocked = existing?.blocked ?: false,
-                    forwarding = existing?.forwarding ?: false,
-                    forwardingConfigured = existing?.forwardingConfigured ?: false,
+                    sourceMode = existing?.sourceMode ?: AppSourceMode.UNCONFIGURED,
                     notifyTemplate = existing?.notifyTemplate.orEmpty(),
                 )
             }

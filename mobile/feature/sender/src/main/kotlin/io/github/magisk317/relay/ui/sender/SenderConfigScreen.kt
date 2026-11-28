@@ -144,6 +144,8 @@ fun SenderConfigScreen(
             SenderType.PUSHDEER -> PushdeerConfigForm(senderId, handleBack, viewModel)
             SenderType.YUNHU -> YunhuConfigForm(senderId, handleBack, viewModel)
             SenderType.MATRIX -> MatrixConfigForm(senderId, handleBack, viewModel)
+            SenderType.QQ_BOT -> QqBotConfigForm(senderId, handleBack, viewModel)
+            SenderType.WECHAT_CLAWBOT -> WechatClawBotConfigForm(senderId, handleBack, viewModel)
 
             else -> DingtalkConfigForm(senderId, handleBack, viewModel)
         }

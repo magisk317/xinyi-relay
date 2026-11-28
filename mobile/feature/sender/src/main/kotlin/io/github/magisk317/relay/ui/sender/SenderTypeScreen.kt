@@ -45,6 +45,8 @@ fun SenderTypeScreen(
         SenderType.PUSHDEER to getSenderTypeName(context, SenderType.PUSHDEER),
         SenderType.MATRIX to getSenderTypeName(context, SenderType.MATRIX),
         SenderType.YUNHU to getSenderTypeName(context, SenderType.YUNHU),
+        SenderType.QQ_BOT to getSenderTypeName(context, SenderType.QQ_BOT),
+        SenderType.WECHAT_CLAWBOT to getSenderTypeName(context, SenderType.WECHAT_CLAWBOT),
         SenderType.EMAIL to getSenderTypeName(context, SenderType.EMAIL),
         SenderType.URL_SCHEME to getSenderTypeName(context, SenderType.URL_SCHEME),
         SenderType.SOCKET to getSenderTypeName(context, SenderType.SOCKET),
@@ -66,7 +68,7 @@ fun SenderTypeScreen(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            items(supportedTypes, key = { it.first }) { (type, name) ->
+            items(supportedTypes.filter { isSenderTypeVisibleInPicker(it.first) }, key = { it.first }) { (type, name) ->
                 AppPrimaryButton(
                     onClick = { onAddClick(type) },
                     modifier = Modifier.fillMaxWidth(),

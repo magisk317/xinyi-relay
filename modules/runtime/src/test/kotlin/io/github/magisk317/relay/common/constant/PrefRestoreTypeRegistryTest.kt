@@ -44,5 +44,6 @@ class PrefRestoreTypeRegistryTest {
     @Test
     fun typeOf_unknownKey_defaultsToString() {
         assertEquals(PrefValueType.STRING, PrefRestoreTypeRegistry.typeOf("unknown_pref_key"))
+        assertEquals(PrefValueType.STRING, PrefRestoreTypeRegistry.typeOf(PrefConst.KEY_CONTROL_PLANE_CONFIG_V2))
     }
 }

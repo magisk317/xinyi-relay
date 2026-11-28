@@ -21,6 +21,16 @@ SOURCES = [
     ),
     resolve_source(
         "forward/core/contract",
+        "io/github/magisk317/forward/contract/constant",
+        "AppSourceMode.kt",
+    ),
+    resolve_source(
+        "forward/core/contract",
+        "io/github/magisk317/forward/contract/constant",
+        "SenderSubscription.kt",
+    ),
+    resolve_source(
+        "forward/core/contract",
         "io/github/magisk317/forward/contract/model",
         "SenderActiveSchedule.kt",
     ),
@@ -33,6 +43,11 @@ SOURCES = [
         "modules/relay/contract",
         f"{CONTRACT_PACKAGE}/settings",
         "SettingsModels.kt",
+    ),
+    resolve_source(
+        "modules/relay/contract",
+        f"{CONTRACT_PACKAGE}/settings",
+        "ControlPlaneConfig.kt",
     ),
 ]
 OUTPUT = ROOT / "frontend/shared/contracts/configRoot.generated.ts"
@@ -64,10 +79,7 @@ REQUIRED_FIELD_OVERRIDES: dict[str, set[str]] = {
         "name",
         "jsonSetting",
         "status",
-        "receiveCode",
-        "receiveNonCode",
-        "receiveAppNotify",
-        "receiveCallNotify",
+        "subscriptions",
     },
     "SnapshotRule": {
         "id",
@@ -82,9 +94,22 @@ REQUIRED_FIELD_OVERRIDES: dict[str, set[str]] = {
     "SnapshotAppInfo": {
         "packageName",
         "blocked",
-        "forwarding",
-        "forwardingConfigured",
+        "sourceMode",
         "notifyTemplate",
+    },
+    "ControlPlaneConfigSnapshot": {
+        "schemaVersion",
+        "moduleEnabled",
+        "verificationFeaturesEnabled",
+        "externalDeliveryEnabled",
+        "categories",
+    },
+    "CategoryHandlingModes": {
+        "smsCode",
+        "smsPlain",
+        "appNotify",
+        "callStart",
+        "callFinal",
     },
     "SnapshotSmsCodeRule": {
         "id",
@@ -116,6 +141,9 @@ REQUIRED_FIELD_OVERRIDES: dict[str, set[str]] = {
         "chartType",
         "chartWindow",
     },
+    "RemoteConfigRoot": {
+        "controlPlane",
+    },
 }
 
 HEADER = """// Generated from Kotlin config models by
@@ -138,6 +166,12 @@ class KotlinField:
 class KotlinClass:
     name: str
     fields: list[KotlinField]
+
+
+@dataclass
+class KotlinEnum:
+    name: str
+    values: list[str]
 
 
 def split_top_level(value: str, delimiter: str = ",") -> list[str]:
@@ -258,7 +292,25 @@ def parse_kotlin_classes() -> dict[str, KotlinClass]:
     return classes
 
 
-def map_type(type_name: str) -> str:
+def parse_kotlin_enums() -> dict[str, KotlinEnum]:
+    enums: dict[str, KotlinEnum] = {}
+    enum_pattern = re.compile(r"\benum\s+class\s+(\w+)(?:\s*\([^{}]*\))?\s*\{([^}]*)\}", re.DOTALL)
+    for path in SOURCES:
+        source = path.read_text(encoding="utf-8")
+        for match in enum_pattern.finditer(source):
+            name, body = match.groups()
+            values = []
+            for raw_value in split_top_level(body):
+                serial_match = re.search(r"@SerialName\(\"([^\"]+)\"\)", raw_value)
+                value_match = re.search(r"\b([A-Z][A-Z0-9_]*)\b", raw_value)
+                if value_match:
+                    values.append(serial_match.group(1) if serial_match else value_match.group(1))
+            if values:
+                enums[name] = KotlinEnum(name=name, values=values)
+    return enums
+
+
+def map_type(type_name: str, enum_types: set[str]) -> str:
     nullable = type_name.endswith("?")
     base = type_name[:-1].strip() if nullable else type_name.strip()
 
@@ -268,37 +320,46 @@ def map_type(type_name: str) -> str:
         mapped = SPECIAL_TYPES[base]
     elif base.startswith("List<") and base.endswith(">"):
         inner = base[5:-1].strip()
-        mapped = f"Array<{map_type(inner)}>"
+        mapped = f"Array<{map_type(inner, enum_types)}>"
     elif base.startswith("Map<") and base.endswith(">"):
         key_value = split_top_level(base[4:-1])
         if len(key_value) == 2:
             _, value_type = key_value
-            mapped = f"Record<string, {map_type(value_type)}>"
+            mapped = f"Record<string, {map_type(value_type, enum_types)}>"
         else:
             mapped = "Record<string, unknown>"
     else:
         mapped = TYPE_ALIASES.get(base, base)
+
+    if base in enum_types:
+        mapped = base
 
     if nullable:
         return f"{mapped} | null"
     return mapped
 
 
-def emit_interface(kotlin_class: KotlinClass) -> str:
+def emit_interface(kotlin_class: KotlinClass, enum_types: set[str]) -> str:
     output_name = TYPE_ALIASES.get(kotlin_class.name, kotlin_class.name)
     extends_clause = " extends Record<string, unknown>" if output_name == "RemoteConfigRoot" else ""
     required_fields = REQUIRED_FIELD_OVERRIDES.get(output_name, set())
     lines = [f"export interface {output_name}{extends_clause} {{"]
     for field in kotlin_class.fields:
         optional = "" if field.name in required_fields or not field.has_default else "?"
-        lines.append(f"  {field.name}{optional}: {map_type(field.type_name)}")
+        lines.append(f"  {field.name}{optional}: {map_type(field.type_name, enum_types)}")
     lines.append("}")
     return "\n".join(lines)
 
 
-def collect_reachable_types(classes: dict[str, KotlinClass], root_name: str) -> list[str]:
+def collect_reachable_types(
+    classes: dict[str, KotlinClass],
+    enums: dict[str, KotlinEnum],
+    root_name: str,
+) -> tuple[list[str], list[str]]:
     reachable: list[str] = []
     seen: set[str] = set()
+    reachable_enums: list[str] = []
+    seen_enums: set[str] = set()
 
     def visit(type_name: str) -> None:
         nullable = type_name.endswith("?")
@@ -313,6 +374,11 @@ def collect_reachable_types(classes: dict[str, KotlinClass], root_name: str) -> 
             return
         if base in PRIMITIVE_TYPES or base in SPECIAL_TYPES:
             return
+        if base in enums:
+            if base not in seen_enums:
+                seen_enums.add(base)
+                reachable_enums.append(base)
+            return
         if base not in classes or base in seen:
             return
         seen.add(base)
@@ -321,15 +387,19 @@ def collect_reachable_types(classes: dict[str, KotlinClass], root_name: str) -> 
         reachable.append(base)
 
     visit(root_name)
-    return list(reversed(reachable))
+    return list(reversed(reachable)), reachable_enums
 
 
 def generate_contract() -> str:
     classes = parse_kotlin_classes()
-    order = collect_reachable_types(classes, "LocalConfigMirrorPayload")
+    enums = parse_kotlin_enums()
+    order, reachable_enums = collect_reachable_types(classes, enums, "LocalConfigMirrorPayload")
     blocks = [HEADER.rstrip()]
+    for enum_name in reachable_enums:
+        values = " | ".join(f"'{value}'" for value in enums[enum_name].values)
+        blocks.append(f"export type {enum_name} = {values};")
     for class_name in order:
-        blocks.append(emit_interface(classes[class_name]).rstrip())
+        blocks.append(emit_interface(classes[class_name], set(enums)).rstrip())
     return "\n\n".join(blocks) + "\n"
 
 

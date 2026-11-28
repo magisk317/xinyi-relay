@@ -5,6 +5,10 @@ import io.mockk.coEvery
 import io.mockk.mockk
 import io.github.magisk317.forward.contract.constant.MessageType
 import io.github.magisk317.relay.contract.constant.RelayPrefConst as PrefConst
+import io.github.magisk317.relay.contract.repository.SettingsPreferencesRepository
+import io.github.magisk317.relay.contract.settings.CategoryHandlingModes
+import io.github.magisk317.relay.contract.settings.ControlPlaneConfigSnapshot
+import io.github.magisk317.relay.contract.settings.HandlingMode
 import io.github.magisk317.xposed.logging.XLog
 import io.github.magisk317.relay.android.data.datasource.PreferenceDataSource
 import io.github.magisk317.forward.db.ForwardDatabase
@@ -41,7 +45,7 @@ class EventGatekeeperTest {
         val decision = gatekeeper.check(appNotify(packageName = "com.tencent.mm"), traceId = "t1")
 
         assertFalse(decision.allowed)
-        assertEquals("app_source_missing", decision.reason)
+        assertEquals("app_source_unconfigured", decision.reason)
     }
 
     @Test
@@ -49,8 +53,7 @@ class EventGatekeeperTest {
         val gatekeeper = createGatekeeper(
             appInfo = ForwardAppInfoEntity(
                 packageName = "com.tencent.mm",
-                forwarding = false,
-                forwardingConfigured = true,
+                sourceMode = "DISABLED",
                 notifyTemplate = "x",
             ),
         )
@@ -66,8 +69,7 @@ class EventGatekeeperTest {
         val gatekeeper = createGatekeeper(
             appInfo = ForwardAppInfoEntity(
                 packageName = "com.tencent.mm",
-                forwarding = true,
-                forwardingConfigured = true,
+                sourceMode = "ENABLED",
             ),
         )
 
@@ -78,12 +80,11 @@ class EventGatekeeperTest {
     }
 
     @Test
-    fun appNotify_templateOnlyConfig_withoutForwardingChoice_isTreatedAsMissing() = runBlocking {
+    fun appNotify_templateOnlyConfig_withoutForwardingChoice_isTreatedAsUnconfigured() = runBlocking {
         val gatekeeper = createGatekeeper(
             appInfo = ForwardAppInfoEntity(
                 packageName = "com.tencent.mm",
-                forwarding = false,
-                forwardingConfigured = false,
+                sourceMode = "UNCONFIGURED",
                 notifyTemplate = "x",
             ),
         )
@@ -91,7 +92,58 @@ class EventGatekeeperTest {
         val decision = gatekeeper.check(appNotify(packageName = "com.tencent.mm"), traceId = "t4")
 
         assertFalse(decision.allowed)
-        assertEquals("app_source_missing", decision.reason)
+        assertEquals("app_source_unconfigured", decision.reason)
+    }
+
+    @Test
+    fun appNotify_categoryOff_isBlockedWithoutSourceQuery() = runBlocking {
+        val gatekeeper = createGatekeeper(
+            appInfo = null,
+            config = defaultConfig().let {
+                it.copy(
+                    categories = it.categories.copy(appNotify = HandlingMode.OFF),
+                )
+            },
+        )
+
+        val decision = gatekeeper.check(appNotify(packageName = "com.tencent.mm"), traceId = "t6")
+
+        assertFalse(decision.allowed)
+        assertEquals("category_off", decision.reason)
+    }
+
+    @Test
+    fun appNotify_localOnlyCategory_isAllowedWithoutDispatch() = runBlocking {
+        val gatekeeper = createGatekeeper(
+            appInfo = ForwardAppInfoEntity(
+                packageName = "com.tencent.mm",
+                sourceMode = "ENABLED",
+            ),
+            config = defaultConfig().let {
+                it.copy(
+                    categories = it.categories.copy(appNotify = HandlingMode.LOCAL_ONLY),
+                )
+            },
+        )
+
+        val decision = gatekeeper.check(appNotify(packageName = "com.tencent.mm"), traceId = "t7")
+
+        assertTrue(decision.allowed)
+        assertFalse(decision.dispatchAllowed)
+        assertEquals("local_only", decision.reason)
+    }
+
+    @Test
+    fun appNotify_moduleDisabled_isBlocked() = runBlocking {
+        val gatekeeper = createGatekeeper(
+            appInfo = null,
+            config = defaultConfig().copy(moduleEnabled = false),
+        )
+
+        val decision = gatekeeper.check(appNotify(packageName = "com.tencent.mm"), traceId = "t8")
+
+        assertFalse(decision.allowed)
+        assertEquals("module_disabled", decision.reason)
     }
 
     @Test
@@ -105,8 +157,7 @@ class EventGatekeeperTest {
             queryThreadId = Thread.currentThread().threadId()
             ForwardAppInfoEntity(
                 packageName = "com.tencent.mm",
-                forwarding = true,
-                forwardingConfigured = true,
+                sourceMode = "ENABLED",
             )
         }
 
@@ -114,15 +165,14 @@ class EventGatekeeperTest {
         every { database.forwardAppInfoDao() } returns appInfoDao
 
         val preferences = mockk<PreferenceDataSource>(relaxed = true)
-        coEvery { preferences.getBoolean(PrefConst.KEY_ENABLE, true) } returns true
         coEvery {
             preferences.getBoolean(
-                PrefConst.KEY_MSG_TYPE_APP_NOTIFY_ENABLED,
-                true,
+                PrefConst.KEY_MOBILE_ENTITLEMENT_AUTOMATION_ALLOWED,
+                PrefConst.DEFAULT_MOBILE_ENTITLEMENT_AUTOMATION_ALLOWED,
             )
         } returns true
 
-        val decision = EventGatekeeper(database, preferences)
+        val decision = EventGatekeeper(database, settingsRepository(), preferences)
             .check(appNotify(packageName = "com.tencent.mm"), traceId = "t5")
 
         assertTrue(decision.allowed)
@@ -131,7 +181,18 @@ class EventGatekeeperTest {
         assertFalse(queryThreadId == callerThreadId)
     }
 
-    private fun createGatekeeper(appInfo: ForwardAppInfoEntity?): EventGatekeeper {
+    private fun settingsRepository(
+        config: ControlPlaneConfigSnapshot = defaultConfig(),
+    ): SettingsPreferencesRepository {
+        val settings = mockk<SettingsPreferencesRepository>(relaxed = true)
+        coEvery { settings.getControlPlaneConfig() } returns config
+        return settings
+    }
+
+    private fun createGatekeeper(
+        appInfo: ForwardAppInfoEntity?,
+        config: ControlPlaneConfigSnapshot = defaultConfig(),
+    ): EventGatekeeper {
         val appInfoDao = mockk<ForwardAppInfoDao>(relaxed = true)
         coEvery { appInfoDao.byPackage("com.tencent.mm") } returns appInfo
 
@@ -139,16 +200,29 @@ class EventGatekeeperTest {
         every { database.forwardAppInfoDao() } returns appInfoDao
 
         val preferences = mockk<PreferenceDataSource>(relaxed = true)
-        coEvery { preferences.getBoolean(PrefConst.KEY_ENABLE, true) } returns true
         coEvery {
             preferences.getBoolean(
-                PrefConst.KEY_MSG_TYPE_APP_NOTIFY_ENABLED,
-                true,
+                PrefConst.KEY_MOBILE_ENTITLEMENT_AUTOMATION_ALLOWED,
+                PrefConst.DEFAULT_MOBILE_ENTITLEMENT_AUTOMATION_ALLOWED,
             )
         } returns true
 
-        return EventGatekeeper(database, preferences)
+        return EventGatekeeper(database, settingsRepository(config), preferences)
     }
+
+    private fun defaultConfig(): ControlPlaneConfigSnapshot = ControlPlaneConfigSnapshot(
+        schemaVersion = ControlPlaneConfigSnapshot.CURRENT_SCHEMA_VERSION,
+        moduleEnabled = true,
+        verificationFeaturesEnabled = true,
+        externalDeliveryEnabled = true,
+        categories = CategoryHandlingModes(
+            smsCode = HandlingMode.FORWARD,
+            smsPlain = HandlingMode.FORWARD,
+            appNotify = HandlingMode.FORWARD,
+            callStart = HandlingMode.FORWARD,
+            callFinal = HandlingMode.FORWARD,
+        ),
+    )
 
     private fun appNotify(packageName: String): RelayEvent = RelayEvent(
         messageType = MessageType.APP_NOTIFY,

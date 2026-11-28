@@ -1,6 +1,8 @@
 package io.github.magisk317.relay.platform.ipc
 
 import android.content.Context
+import io.github.magisk317.forward.contract.constant.AppSourceMode
+import io.github.magisk317.forward.runtime.ingress.AppIngressMode
 import io.github.magisk317.relay.contract.constant.RelayPrefConst as PrefConst
 import io.github.magisk317.forward.engine.event.RelayEvent
 import io.github.magisk317.forward.runtime.ingress.AppForwardingState
@@ -14,6 +16,8 @@ import io.github.magisk317.relay.android.platform.metadata.SourceMetadataResolve
 import io.github.magisk317.relay.android.sms.SmsCodeUtils
 import io.github.magisk317.relay.bootstrap.RuntimeDependencies
 import io.github.magisk317.relay.contract.xpbridge.XpSmsBlacklistHitRecord
+import io.github.magisk317.relay.contract.settings.ControlPlaneConfigMigrator
+import io.github.magisk317.relay.contract.settings.HandlingMode
 import io.github.magisk317.relay.domain.system.RuntimeRecordFacade
 import io.github.magisk317.relay.domain.system.RuntimeSettingsCache
 
@@ -58,28 +62,33 @@ class RelayForwardIngressEnvironment(
         ) ?: PrefConst.SMS_FORWARD_DEDUP_WINDOW_SEC_DEFAULT
     }.getOrDefault(PrefConst.SMS_FORWARD_DEDUP_WINDOW_SEC_DEFAULT)
 
-    override suspend fun isAppNotifyMessageTypeEnabled(): Boolean = runCatching {
-        RuntimeDependencies.get().preferenceDataSource.getBoolean(
-            PrefConst.KEY_MSG_TYPE_APP_NOTIFY_ENABLED,
-            true,
-        )
-    }.getOrDefault(true)
-
-    override suspend fun isForwardAppNotifyEnabled(): Boolean = runCatching {
-        RuntimeDependencies.get().preferenceDataSource.getBoolean(
-            PrefConst.KEY_FORWARD_APP_NOTIFY_ENABLED,
-            true,
-        )
-    }.getOrDefault(true)
-
     override suspend fun appForwardingState(packageName: String): AppForwardingState? {
+        val deps = RuntimeDependencies.get()
+        val ingressMode = runCatching {
+            when (ControlPlaneConfigMigrator.effectiveModes(deps.settingsRepository.getControlPlaneConfig()).appNotify) {
+                HandlingMode.OFF -> AppIngressMode.DROP
+                HandlingMode.LOCAL_ONLY -> AppIngressMode.LOCAL_ONLY
+                HandlingMode.FORWARD -> AppIngressMode.FORWARD
+            }
+        }.getOrDefault(AppIngressMode.FORWARD)
         val appInfo = runCatching {
-            RuntimeDependencies.get().forwardDatabase.forwardAppInfoDao().byPackage(packageName)
-        }.getOrNull() ?: return null
-        val enabled = appInfo.forwarding == true
+            deps.forwardDatabase.forwardAppInfoDao().byPackage(packageName)
+        }.getOrNull()
+        if (appInfo == null) {
+            if (ingressMode == AppIngressMode.FORWARD) return null
+            return AppForwardingState(
+                sourceMode = AppSourceMode.UNCONFIGURED,
+                blocked = false,
+                ingressMode = ingressMode,
+            )
+        }
         return AppForwardingState(
-            forwarding = enabled,
-            forwardingConfigured = appInfo.forwardingConfigured == true || enabled,
+            sourceMode = runCatching { AppSourceMode.valueOf(appInfo.sourceMode) }
+                .getOrDefault(AppSourceMode.UNCONFIGURED),
+            // This legacy flag controls SMS-code auto-input interception only; it is orthogonal
+            // to app-notification collection and forwarding source policy.
+            blocked = appInfo.blocked,
+            ingressMode = ingressMode,
         )
     }
 

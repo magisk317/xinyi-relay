@@ -32,6 +32,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.focus.onFocusChanged
 import io.github.magisk317.forward.contract.model.SenderActiveSchedule
+import io.github.magisk317.forward.contract.constant.SenderSubscription
 import io.github.magisk317.relay.contract.model.SnapshotSender
 import io.github.magisk317.relay.desktop.config.SenderFieldKind
 import io.github.magisk317.relay.desktop.config.SenderFieldSchema
@@ -45,6 +46,7 @@ import io.github.magisk317.relay.desktop.config.normalizeSnapshotSender
 import io.github.magisk317.relay.desktop.config.parseSenderFormState
 import io.github.magisk317.relay.desktop.config.resolveSenderJsonForTypeChange
 import io.github.magisk317.relay.desktop.config.resolveSenderText
+import io.github.magisk317.relay.desktop.config.supportsDeviceConfigV2
 import io.github.magisk317.relay.desktop.i18n.DesktopLocale
 import io.github.magisk317.relay.desktop.i18n.DesktopMessages
 import io.github.magisk317.relay.desktop.remote.DesktopRealtimeFeed
@@ -100,6 +102,8 @@ private val SENDER_TYPE_TRANSLATION_KEYS = mapOf(
     17 to "senders.type.yunhu",
     18 to "senders.type.pushdeer",
     19 to "senders.type.matrix",
+    20 to "senders.type.qqBot",
+    21 to "senders.type.wechatClawBot",
 )
 
 /** Same translation table the webUI's translateSenderType uses. */
@@ -167,7 +171,9 @@ fun SendersPage(
     val senders = console.root.senders
     val rules = console.root.rules
     val enabledCount = senders.count { it.status == 1 }
-    val appNotifyCount = senders.count { it.receiveAppNotify == 1 }
+    val appNotifyCount = senders.count { it.status == 1 && SenderSubscription.APP_NOTIFY in it.subscriptions }
+    val selectedDevice = console.devices.firstOrNull { it.id == console.selectedDeviceId }
+    val deviceConfigV2 = supportsDeviceConfigV2(selectedDevice?.capabilities)
 
     val typeOptions = remember(locale) {
         SENDER_TYPE_OPTIONS.map { type ->
@@ -176,7 +182,7 @@ fun SendersPage(
     }
 
     fun persistSenders(nextSenders: List<SnapshotSender>, removedSenderId: Long? = null) {
-        if (console.selectedDeviceId == null || console.config == null) return
+        if (!deviceConfigV2 || console.selectedDeviceId == null || console.config == null) return
         scope.launch {
             runCatching {
                 console.queueMutation(
@@ -242,6 +248,11 @@ fun SendersPage(
         actions = actions,
     ) {
         ErrorBanner(message = console.error, locale = locale)
+        if (!deviceConfigV2) {
+            io.github.magisk317.relay.desktop.ui.NoticeCard(
+                text = DesktopMessages.t(locale, "settings.deviceConfigUpgradeRequired"),
+            )
+        }
 
         MetricRow(
             cards = listOf(
@@ -279,15 +290,18 @@ fun SendersPage(
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     OutlinedTextField(
                         value = draft.name,
-                        onValueChange = { value -> draft = draft.copy(name = value) },
+                        onValueChange = { value -> if (deviceConfigV2) draft = draft.copy(name = value) },
                         label = { Text(DesktopMessages.t(locale, "senders.namePlaceholder")) },
                         singleLine = true,
                         modifier = Modifier.weight(1f),
+                        enabled = deviceConfigV2 && !console.saving,
                     )
                     RelaySelect(
                         value = draft.type.toString(),
                         options = typeOptions,
+                        enabled = !console.saving && deviceConfigV2,
                         onValueChange = { value ->
+                            if (!deviceConfigV2) return@RelaySelect
                             val nextType = value.toIntOrNull() ?: return@RelaySelect
                             draft = draft.copy(
                                 type = nextType,
@@ -301,12 +315,14 @@ fun SendersPage(
                     type = draft.type,
                     jsonSetting = draft.jsonSetting,
                     locale = locale,
-                    onLiveChange = { value -> draft = draft.copy(jsonSetting = value) },
+                    enabled = deviceConfigV2 && !console.saving,
+                    onLiveChange = { value -> if (deviceConfigV2) draft = draft.copy(jsonSetting = value) },
                 )
                 SenderActiveScheduleEditor(
                     schedule = draft.activeSchedule,
                     locale = locale,
-                    onChange = { schedule -> draft = draft.copy(activeSchedule = schedule) },
+                    enabled = deviceConfigV2 && !console.saving,
+                    onChange = { schedule -> if (deviceConfigV2) draft = draft.copy(activeSchedule = schedule) },
                 )
                 ActionButton(
                     text = if (console.saving) {
@@ -326,16 +342,17 @@ fun SendersPage(
                             jsonSetting = draft.jsonSetting,
                             activeSchedule = draft.activeSchedule,
                             status = 1,
-                            receiveCode = 1,
-                            receiveNonCode = 1,
-                            receiveAppNotify = 1,
-                            receiveCallNotify = 0,
+                            subscriptions = listOf(
+                                SenderSubscription.SMS_CODE,
+                                SenderSubscription.SMS_PLAIN,
+                                SenderSubscription.APP_NOTIFY,
+                            ),
                         )
                         persistSenders(listOf(nextSender) + senders)
                         draft = senderDraft(draft.type)
                     },
                     tone = ActionTone.PRIMARY,
-                    enabled = !console.saving,
+                    enabled = !console.saving && deviceConfigV2,
                 )
             }
         }
@@ -352,6 +369,7 @@ fun SendersPage(
                         sender = sender,
                         locale = locale,
                         saving = console.saving,
+                        deviceConfigV2 = deviceConfigV2,
                         typeOptions = typeOptions,
                         linkedRuleCount = rules.count { it.senderId == sender.id },
                         onPersist = { updated ->
@@ -384,6 +402,7 @@ private fun SenderCard(
     sender: SnapshotSender,
     locale: DesktopLocale,
     saving: Boolean,
+    deviceConfigV2: Boolean,
     typeOptions: List<RelayOption>,
     linkedRuleCount: Int,
     onPersist: (SnapshotSender) -> Unit,
@@ -392,6 +411,7 @@ private fun SenderCard(
     var name by remember(sender.id, sender.name) { mutableStateOf(sender.name) }
 
     fun commitName() {
+        if (!deviceConfigV2) return
         val value = name.trim()
         if (value.isEmpty() || value == sender.name) return
         onPersist(sender.copy(name = value))
@@ -434,28 +454,40 @@ private fun SenderCard(
                 text = DesktopMessages.t(locale, "common.delete"),
                 onClick = onDeleteRequest,
                 tone = ActionTone.DANGER,
-                enabled = !saving,
+                enabled = !saving && deviceConfigV2,
             )
         }
 
-        Column(
+        if (sender.type == 20) {
+            ToggleRow(
+                label = DesktopMessages.t(locale, "common.enabled"),
+                checked = sender.status == 1,
+                onCheckedChange = { value ->
+                    if (deviceConfigV2) onPersist(sender.copy(status = if (value) 1 else 0))
+                },
+                enabled = !saving && deviceConfigV2,
+            )
+        } else Column(
             modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(
                     value = name,
-                    onValueChange = { value -> name = value },
+                    onValueChange = { value -> if (deviceConfigV2) name = value },
                     label = { Text(DesktopMessages.t(locale, "senders.namePlaceholder")) },
                     singleLine = true,
                     modifier = Modifier
                         .weight(1f)
                         .onFocusChanged { focus -> if (!focus.isFocused) commitName() },
+                    enabled = deviceConfigV2 && !saving,
                 )
                 RelaySelect(
                     value = sender.type.toString(),
                     options = typeOptions,
+                    enabled = deviceConfigV2 && !saving,
                     onValueChange = { value ->
+                        if (!deviceConfigV2) return@RelaySelect
                         val nextType = value.toIntOrNull() ?: return@RelaySelect
                         onPersist(
                             sender.copy(
@@ -473,31 +505,32 @@ private fun SenderCard(
             }
 
             listOf(
-                Triple(
-                    DesktopMessages.t(locale, "common.enabled"),
-                    sender.status == 1,
-                ) { value: Boolean -> onPersist(sender.copy(status = if (value) 1 else 0)) },
-                Triple(
-                    DesktopMessages.t(locale, "senders.receiveCode"),
-                    sender.receiveCode == 1,
-                ) { value: Boolean -> onPersist(sender.copy(receiveCode = if (value) 1 else 0)) },
-                Triple(
-                    DesktopMessages.t(locale, "senders.receivePlain"),
-                    sender.receiveNonCode == 1,
-                ) { value: Boolean -> onPersist(sender.copy(receiveNonCode = if (value) 1 else 0)) },
-                Triple(
-                    DesktopMessages.t(locale, "senders.receiveAppNotify"),
-                    sender.receiveAppNotify == 1,
-                ) { value: Boolean -> onPersist(sender.copy(receiveAppNotify = if (value) 1 else 0)) },
+                Triple(DesktopMessages.t(locale, "common.enabled"), null, sender.status == 1),
+                Triple(DesktopMessages.t(locale, "senders.subscription.smsCode"), SenderSubscription.SMS_CODE, SenderSubscription.SMS_CODE in sender.subscriptions),
+                Triple(DesktopMessages.t(locale, "senders.subscription.smsPlain"), SenderSubscription.SMS_PLAIN, SenderSubscription.SMS_PLAIN in sender.subscriptions),
+                Triple(DesktopMessages.t(locale, "senders.subscription.appNotify"), SenderSubscription.APP_NOTIFY, SenderSubscription.APP_NOTIFY in sender.subscriptions),
+                Triple(DesktopMessages.t(locale, "senders.subscription.callNotify"), SenderSubscription.CALL_NOTIFY, SenderSubscription.CALL_NOTIFY in sender.subscriptions),
             ).chunked(2).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    row.forEach { (label, checked, onCheckedChange) ->
+                    row.forEach { (label, subscription, checked) ->
                         Box(modifier = Modifier.weight(1f)) {
                             ToggleRow(
                                 label = label,
                                 checked = checked,
-                                onCheckedChange = onCheckedChange,
-                                enabled = !saving,
+                                onCheckedChange = { value ->
+                                    if (!deviceConfigV2) return@ToggleRow
+                                    if (subscription == null) {
+                                        onPersist(sender.copy(status = if (value) 1 else 0))
+                                    } else {
+                                        val nextSubscriptions = if (value) {
+                                            sender.subscriptions + subscription
+                                        } else {
+                                            sender.subscriptions - subscription
+                                        }
+                                        onPersist(sender.copy(subscriptions = nextSubscriptions.distinct()))
+                                    }
+                                },
+                                enabled = !saving && deviceConfigV2,
                             )
                         }
                     }
@@ -507,14 +540,17 @@ private fun SenderCard(
             SenderActiveScheduleEditor(
                 schedule = sender.activeSchedule,
                 locale = locale,
-                onChange = { schedule -> onPersist(sender.copy(activeSchedule = schedule)) },
+                enabled = deviceConfigV2 && !saving,
+                onChange = { schedule -> if (deviceConfigV2) onPersist(sender.copy(activeSchedule = schedule)) },
             )
 
             SenderFieldEditor(
                 type = sender.type,
                 jsonSetting = sender.jsonSetting,
                 locale = locale,
+                enabled = deviceConfigV2 && !saving,
                 onCommit = { value ->
+                    if (!deviceConfigV2) return@SenderFieldEditor
                     if (value != sender.jsonSetting) onPersist(sender.copy(jsonSetting = value))
                 },
             )
@@ -532,6 +568,7 @@ private fun SenderFieldEditor(
     type: Int,
     jsonSetting: String,
     locale: DesktopLocale,
+    enabled: Boolean = true,
     onLiveChange: (String) -> Unit = {},
     onCommit: (String) -> Unit = {},
 ) {
@@ -595,6 +632,7 @@ private fun SenderFieldEditor(
                                 locale = locale,
                                 onChange = { value, commit -> updateField(schema, value, commit) },
                                 onCommit = { commitCurrentForm() },
+                                enabled = enabled,
                             )
                         }
                     }
@@ -634,6 +672,7 @@ private fun SenderFieldInput(
     locale: DesktopLocale,
     onChange: (JsonElement, Boolean) -> Unit,
     onCommit: () -> Unit,
+    enabled: Boolean,
 ) {
     val primitive = value as? JsonPrimitive
     val text = if (primitive != null && primitive !is JsonNull) primitive.content else ""
@@ -648,6 +687,7 @@ private fun SenderFieldInput(
         when (schema.kind) {
             SenderFieldKind.BOOLEAN -> RelaySwitch(
                 checked = text == "true",
+                enabled = enabled,
                 onCheckedChange = { checked -> onChange(JsonPrimitive(checked), true) },
             )
 
@@ -658,6 +698,7 @@ private fun SenderFieldInput(
                 },
                 onValueChange = { next -> onChange(JsonPrimitive(next), true) },
                 modifier = Modifier.fillMaxWidth(),
+                enabled = enabled,
             )
 
             SenderFieldKind.TEXTAREA, SenderFieldKind.JSON -> OutlinedTextField(
@@ -665,6 +706,7 @@ private fun SenderFieldInput(
                 onValueChange = { next -> onChange(JsonPrimitive(next), false) },
                 label = { Text(label) },
                 minLines = schema.rows ?: 4,
+                enabled = enabled,
                 modifier = Modifier
                     .fillMaxWidth()
                     .onFocusChanged { focus -> if (!focus.isFocused) onCommit() },
@@ -692,6 +734,7 @@ private fun SenderFieldInput(
                     modifier = Modifier
                         .fillMaxWidth()
                         .onFocusChanged { focus -> if (!focus.isFocused) onCommit() },
+                    enabled = enabled,
                 )
             }
 
@@ -704,6 +747,7 @@ private fun SenderFieldInput(
                     keyboardType = if (schema.kind == SenderFieldKind.NUMBER) KeyboardType.Number else KeyboardType.Text,
                     imeAction = ImeAction.Done,
                 ),
+                enabled = enabled,
                 modifier = Modifier
                     .fillMaxWidth()
                     .onFocusChanged { focus -> if (!focus.isFocused) onCommit() },

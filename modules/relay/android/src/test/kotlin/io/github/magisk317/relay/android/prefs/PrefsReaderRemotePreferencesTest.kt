@@ -2,7 +2,11 @@ package io.github.magisk317.relay.android.prefs
 
 import android.content.Context
 import android.os.SystemClock
+import io.github.magisk317.forward.contract.constant.MessageType
 import io.github.magisk317.relay.contract.prefs.PrefsSource
+import io.github.magisk317.relay.contract.settings.CategoryHandlingModes
+import io.github.magisk317.relay.contract.settings.ControlPlaneConfigSnapshot
+import io.github.magisk317.relay.contract.settings.HandlingMode
 import io.github.magisk317.smscode.runtime.contract.prefs.PrefRead
 import io.mockk.mockk
 import io.mockk.every
@@ -78,6 +82,63 @@ class PrefsReaderRemotePreferencesTest {
         source.booleanRead = PrefRead.Hit(false, "remote_test")
         assertFalse(PrefsReader.resolveBooleanWithSourcesForTest(context, "changed", false, listOf(source)).value)
     }
+
+    @Test
+    fun controlPlaneLocalOnlyRemainsEnabledAtTheHookIngressBoundary() {
+        val config = controlPlane(
+            smsCode = HandlingMode.LOCAL_ONLY,
+            appNotify = HandlingMode.LOCAL_ONLY,
+            callStart = HandlingMode.LOCAL_ONLY,
+            callFinal = HandlingMode.OFF,
+            smsPlain = HandlingMode.OFF,
+            externalDeliveryEnabled = false,
+        )
+
+        assertTrue(PrefsReader.isMessageTypeEnabled(config, MessageType.SMS_CODE))
+        assertTrue(PrefsReader.isMessageTypeEnabled(config, MessageType.APP_NOTIFY))
+        assertTrue(PrefsReader.isMessageTypeEnabled(config, MessageType.CALL_NOTIFY))
+        assertFalse(PrefsReader.isMessageTypeEnabled(config, MessageType.SMS_PLAIN))
+    }
+
+    @Test
+    fun controlPlaneGlobalAndVerificationSwitchesDisableHookIngress() {
+        val moduleDisabled = controlPlane(moduleEnabled = false)
+        val verificationDisabled = controlPlane(verificationFeaturesEnabled = false)
+
+        assertFalse(moduleDisabled.moduleEnabled)
+        assertFalse(PrefsReader.isMessageTypeEnabled(moduleDisabled, MessageType.SMS_PLAIN))
+        assertFalse(PrefsReader.isMessageTypeEnabled(verificationDisabled, MessageType.SMS_CODE))
+        assertTrue(PrefsReader.isMessageTypeEnabled(verificationDisabled, MessageType.SMS_PLAIN))
+    }
+
+    @Test
+    fun controlPlaneHookDecoderDistinguishesMissingValidAndCorruptValues() {
+        val encoded = "{\"schemaVersion\":2,\"moduleEnabled\":true,\"verificationFeaturesEnabled\":true," +
+            "\"externalDeliveryEnabled\":false,\"categories\":{\"smsCode\":\"LOCAL_ONLY\",\"smsPlain\":\"FORWARD\"," +
+            "\"appNotify\":\"OFF\",\"callStart\":\"LOCAL_ONLY\",\"callFinal\":\"OFF\"}}"
+
+        assertEquals(null, PrefsReader.decodeControlPlaneConfig(""))
+        val decoded = PrefsReader.decodeControlPlaneConfig(encoded)?.getOrNull()
+        assertEquals(HandlingMode.OFF, decoded?.categories?.appNotify)
+        assertFalse(decoded?.externalDeliveryEnabled ?: true)
+        assertTrue(PrefsReader.decodeControlPlaneConfig("{broken")?.isFailure == true)
+    }
+
+    private fun controlPlane(
+        moduleEnabled: Boolean = true,
+        verificationFeaturesEnabled: Boolean = true,
+        externalDeliveryEnabled: Boolean = true,
+        smsCode: HandlingMode = HandlingMode.FORWARD,
+        smsPlain: HandlingMode = HandlingMode.FORWARD,
+        appNotify: HandlingMode = HandlingMode.FORWARD,
+        callStart: HandlingMode = HandlingMode.FORWARD,
+        callFinal: HandlingMode = HandlingMode.FORWARD,
+    ) = ControlPlaneConfigSnapshot(
+        moduleEnabled = moduleEnabled,
+        verificationFeaturesEnabled = verificationFeaturesEnabled,
+        externalDeliveryEnabled = externalDeliveryEnabled,
+        categories = CategoryHandlingModes(smsCode, smsPlain, appNotify, callStart, callFinal),
+    )
 
     private class MutableSource : PrefsSource {
         override val sourceName: String = "remote_test"

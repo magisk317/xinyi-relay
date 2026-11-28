@@ -81,7 +81,9 @@ const PROXY_OPTIONS = [
   { value: 'SOCKS', label: { en: 'SOCKS proxy', 'zh-CN': 'SOCKS 代理', 'zh-TW': 'SOCKS 代理' } },
 ] as const
 
-const FLAG_FIELDS = ['status', 'receiveCode', 'receiveNonCode', 'receiveAppNotify', 'receiveCallNotify'] as const
+const FLAG_FIELDS = ['status'] as const
+const SUBSCRIPTION_IDS = ['sms_code', 'sms_plain', 'app_notify', 'call_notify'] as const
+const LEGACY_RECEIVE_FIELDS = ['receiveCode', 'receiveNonCode', 'receiveAppNotify', 'receiveCallNotify'] as const
 
 const SENDER_FIELD_SCHEMAS: Record<number, SenderFieldSchema[]> = {
   0: [
@@ -341,6 +343,30 @@ const SENDER_FIELD_SCHEMAS: Record<number, SenderFieldSchema[]> = {
     field('proxyUsername', 'text', '代理用户名', 'Proxy username'),
     field('proxyPassword', 'text', '代理密码', 'Proxy password'),
   ],
+  20: [
+    field('appId', 'text', 'App ID', 'App ID'),
+    field('appSecret', 'text', 'App Secret', 'App secret'),
+    field('targetType', 'select', '目标类型', 'Target type', {
+      options: [
+        { value: 'group', label: { en: 'Group', 'zh-CN': '群聊', 'zh-TW': '群聊' } },
+        { value: 'user', label: { en: 'Private chat', 'zh-CN': '单聊', 'zh-TW': '單聊' } },
+      ],
+    }),
+    field('targetId', 'text', '目标 ID', 'Target ID'),
+    field('msgType', 'select', '消息类型', 'Message type', {
+      options: [
+        { value: 'text', label: { en: 'Text', 'zh-CN': '文本', 'zh-TW': '文字' } },
+        { value: 'markdown', label: { en: 'Markdown', 'zh-CN': 'Markdown', 'zh-TW': 'Markdown' } },
+      ],
+    }),
+    field('titleTemplate', 'text', '标题模板', 'Title template'),
+  ],
+  21: [
+    field('botToken', 'text', 'Bot Token', 'Bot Token'),
+    field('ilinkUserId', 'text', 'iLink 用户 ID', 'iLink user ID'),
+    field('titleTemplate', 'text', '标题模板', 'Title template'),
+    field('apiBaseUrl', 'text', 'iLink API 地址', 'iLink API base URL'),
+  ],
 }
 
 export function buildSenderDraftJson(type: number): string {
@@ -385,20 +411,49 @@ export function resolveSenderJsonForTypeChange(
 }
 
 export function normalizeSnapshotSender(sender: SnapshotSender): SnapshotSender {
-  const normalized: SnapshotSender = {
-    ...sender,
+  const rawSender = sender as SnapshotSender & Record<string, unknown>
+  const normalized = { ...rawSender }
+  for (const field of LEGACY_RECEIVE_FIELDS) {
+    delete normalized[field]
+  }
+  const result: SnapshotSender = {
+    ...normalized,
     id: Number.isFinite(sender.id) && sender.id > 0 ? Math.trunc(sender.id) : 0,
     type: Number.isFinite(sender.type) ? Math.trunc(sender.type) : 0,
     name: sender.name.trim(),
     jsonSetting: normalizePersistedSenderJson(sender.type, sender.jsonSetting),
     activeSchedule: normalizeSenderActiveSchedule(sender.activeSchedule),
+    subscriptions: normalizeSubscriptions(
+      Array.isArray(rawSender.subscriptions) ? rawSender.subscriptions : legacySubscriptions(rawSender),
+    ),
   }
 
   for (const field of FLAG_FIELDS) {
-    normalized[field] = normalized[field] === 1 ? 1 : 0
+    result[field] = result[field] === 1 ? 1 : 0
   }
 
-  return normalized
+  return result
+}
+
+function normalizeSubscriptions(value: unknown): SnapshotSender['subscriptions'] {
+  if (!Array.isArray(value)) return []
+  const allowed = new Set<string>(SUBSCRIPTION_IDS)
+  return [...new Set(value.filter((subscription): subscription is SnapshotSender['subscriptions'][number] =>
+    typeof subscription === 'string' && allowed.has(subscription),
+  ))]
+}
+
+function legacySubscriptions(sender: Record<string, unknown>): SnapshotSender['subscriptions'] {
+  const subscriptions: SnapshotSender['subscriptions'] = []
+  const enabled = (field: string, defaultValue: boolean): boolean => {
+    const value = sender[field]
+    return value === undefined ? defaultValue : value === 1 || value === true
+  }
+  if (enabled('receiveCode', true)) subscriptions.push('sms_code')
+  if (enabled('receiveNonCode', false)) subscriptions.push('sms_plain')
+  if (enabled('receiveAppNotify', true)) subscriptions.push('app_notify')
+  if (enabled('receiveCallNotify', false)) subscriptions.push('call_notify')
+  return subscriptions
 }
 
 function normalizePersistedSenderJson(type: number, rawJson: string): string {

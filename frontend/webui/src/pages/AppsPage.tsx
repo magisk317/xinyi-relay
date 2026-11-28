@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { buildReplaceDeviceAppsMutation } from '../../../shared/configMutations'
+import { supportsDeviceConfigV2 } from '../../../shared/controlPlane'
 import { useDeviceConfig } from '../deviceConfig'
 import { useRealtimeFeed } from '../realtime'
 import { trackEvent } from '../analytics'
@@ -13,6 +14,7 @@ import {
   PageShell,
   RelayBadge,
   SurfaceCard,
+  RelaySelect,
   ToggleRow
 } from '../template'
 import type {
@@ -21,6 +23,7 @@ import type {
   SnapshotNotifyRouteRule,
   SnapshotSmsCodeRule
 } from '../types'
+import type { AppSourceMode } from '../../../shared/contracts/configRoot.generated'
 
 const EMPTY_APP_INFOS: SnapshotAppInfo[] = []
 const EMPTY_NOTIFY_ROUTES: SnapshotNotifyRouteRule[] = []
@@ -51,6 +54,8 @@ export function AppsPage() {
     if (!root || !selectedDeviceId) return EMPTY_APP_INFOS
     return root.deviceAppInfos?.[String(selectedDeviceId)] ?? EMPTY_APP_INFOS
   }, [root, selectedDeviceId])
+  const selectedDevice = devices.find((device) => device.id === selectedDeviceId)
+  const deviceConfigV2 = supportsDeviceConfigV2(selectedDevice?.capabilities)
   const notifyRoutes = useMemo(() => root?.notifyRoutes ?? EMPTY_NOTIFY_ROUTES, [root?.notifyRoutes])
   const smsCodeRules = useMemo(() => root?.smsCodeRules ?? EMPTY_SMS_CODE_RULES, [root?.smsCodeRules])
   const forwardFilters = useMemo(() => root?.forwardFilters ?? EMPTY_FORWARD_FILTERS, [root?.forwardFilters])
@@ -100,6 +105,11 @@ export function AppsPage() {
   return (
     <PageShell title={t('apps.title')} description={t('apps.remoteDescription')} badge={t('apps.title')} actions={actions}>
       <ErrorBanner message={error} />
+      {!deviceConfigV2 && (
+        <div className="rounded-[18px] border border-[#e4d8ae] bg-[#fffaf0] px-4 py-3 text-sm leading-6 text-[#7a6540]">
+          {t('settings.deviceConfigUpgradeRequired')}
+        </div>
+      )}
 
       {devices.length > 0 && (
         <div className="mb-4">
@@ -120,7 +130,7 @@ export function AppsPage() {
       <div className="grid gap-4 md:grid-cols-4">
         <MetricCard title={t('apps.metric.tracked')} value={appInfos.length} helper={t('apps.metric.trackedHelper')} />
         <MetricCard title={t('apps.metric.blocked')} value={appInfos.filter((item) => item.blocked).length} tone="warning" helper={t('apps.metric.blockedHelper')} />
-        <MetricCard title={t('apps.metric.forwarding')} value={appInfos.filter((item) => item.forwarding).length} tone="success" helper={t('apps.metric.forwardingHelper')} />
+        <MetricCard title={t('apps.metric.enabledSources')} value={appInfos.filter((item) => item.sourceMode === 'ENABLED').length} tone="success" helper={t('apps.metric.enabledSourcesHelper')} />
         <MetricCard title={t('apps.metric.routingAssets')} value={notifyRoutes.length + smsCodeRules.length + forwardFilters.length} tone="info" helper={t('apps.metric.routingAssetsHelper')} />
       </div>
 
@@ -140,7 +150,7 @@ export function AppsPage() {
           />
           <ActionButton
             tone="primary"
-            disabled={saving}
+            disabled={saving || !deviceConfigV2}
             onClick={() => {
               const packageName = draftPackageName.trim()
               if (!packageName) {
@@ -151,8 +161,7 @@ export function AppsPage() {
                 packageName,
                 label: draftLabel.trim() || packageName,
                 blocked: false,
-                forwarding: false,
-                forwardingConfigured: false,
+                sourceMode: 'UNCONFIGURED',
                 notifyTemplate: ''
               }
               void persistApps([nextApp, ...appInfos.filter((item) => item.packageName !== packageName)]).then(() => {
@@ -196,8 +205,8 @@ export function AppsPage() {
                         <RelayBadge tone={item.blocked ? 'warning' : 'muted'}>
                           {item.blocked ? t('apps.badge.blocked') : t('apps.badge.allowed')}
                         </RelayBadge>
-                        <RelayBadge tone={item.forwarding ? 'success' : 'muted'}>
-                          {item.forwarding ? t('apps.badge.forwardingEnabled') : t('apps.badge.forwardingDisabled')}
+                        <RelayBadge tone={item.sourceMode === 'ENABLED' ? 'success' : item.sourceMode === 'DISABLED' ? 'warning' : 'muted'}>
+                          {t(`apps.sourceMode.${item.sourceMode}`)}
                         </RelayBadge>
                         <RelayBadge>{t('apps.badge.routes', { count: routeCount })}</RelayBadge>
                         <RelayBadge>{t('apps.badge.filters', { count: filterCount })}</RelayBadge>
@@ -206,6 +215,7 @@ export function AppsPage() {
                     <ActionButton
                       tone="danger"
                       className="px-3 py-2 text-xs"
+                      disabled={!deviceConfigV2 || saving}
                       onClick={() => {
                         if (!window.confirm(t('apps.deleteConfirm'))) return
                         void persistApps(appInfos.filter((app) => app.packageName !== item.packageName))
@@ -215,6 +225,7 @@ export function AppsPage() {
                     </ActionButton>
                   </div>
 
+                  <fieldset disabled={!deviceConfigV2 || saving} className="min-w-0 border-0 p-0">
                   <div className="grid gap-3 md:grid-cols-2">
                     <input
                       className="relay-input"
@@ -227,8 +238,18 @@ export function AppsPage() {
                         )
                       }}
                     />
-                    <div className="rounded-[24px] border border-[#d9e6b1] bg-[linear-gradient(180deg,#ffffff_0%,#f7fbe9_100%)] px-4 py-3.5 text-sm text-[#5d6c47] shadow-[0_12px_30px_-24px_rgba(98,122,28,0.2)]">
-                      {t('apps.forwardingConfigured')}: <span className="font-medium text-[#243115]">{item.forwardingConfigured ? t('common.yes') : t('common.no')}</span>
+                    <div>
+                      <div className="mb-1 text-xs font-medium text-[var(--relay-muted)]">{t('apps.table.sourceMode')}</div>
+                      <RelaySelect
+                        value={item.sourceMode}
+                        options={(['UNCONFIGURED', 'ENABLED', 'DISABLED'] as const).map((mode) => ({ value: mode, label: t(`apps.sourceMode.${mode}`) }))}
+                        onChange={(value) => {
+                          const sourceMode = value as AppSourceMode
+                          void persistApps(appInfos.map((app) => app.packageName === item.packageName ? { ...app, sourceMode } : app))
+                        }}
+                        className="w-full"
+                        disabled={saving || !deviceConfigV2}
+                      />
                     </div>
                   </div>
 
@@ -236,22 +257,10 @@ export function AppsPage() {
                     <ToggleRow
                       label={t('apps.table.blocked')}
                       checked={item.blocked}
+                      disabled={!deviceConfigV2 || saving}
                       onChange={(value) => {
                         void persistApps(
                           appInfos.map((app) => (app.packageName === item.packageName ? { ...app, blocked: value } : app))
-                        )
-                      }}
-                    />
-                    <ToggleRow
-                      label={t('apps.table.forwarding')}
-                      checked={item.forwarding}
-                      onChange={(value) => {
-                        void persistApps(
-                          appInfos.map((app) =>
-                            app.packageName === item.packageName
-                              ? { ...app, forwarding: value, forwardingConfigured: value || app.forwardingConfigured }
-                              : app
-                          )
                         )
                       }}
                     />
@@ -266,13 +275,12 @@ export function AppsPage() {
                       if (value === item.notifyTemplate) return
                       void persistApps(
                         appInfos.map((app) =>
-                          app.packageName === item.packageName
-                            ? { ...app, notifyTemplate: value, forwardingConfigured: value.trim().length > 0 || app.forwardingConfigured }
-                            : app
+                          app.packageName === item.packageName ? { ...app, notifyTemplate: value } : app
                         )
                       )
                     }}
                   />
+                  </fieldset>
                 </SurfaceCard>
               )
             })}

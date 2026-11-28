@@ -43,6 +43,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import io.github.magisk317.relay.mobile.core.R
 import io.github.magisk317.forward.engine.model.Sender
+import io.github.magisk317.forward.contract.constant.SenderSubscription
 import io.github.magisk317.forward.engine.sender.SenderActiveSchedule
 import io.github.magisk317.forward.sender.SenderSettingDraft
 import io.github.magisk317.forward.sender.SenderSettingDrafts
@@ -164,10 +165,15 @@ internal fun SchemaSenderConfigForm(
     var draft by remember(senderType) {
         mutableStateOf(normalizeDraft(SenderSettingDrafts.emptyWithDefaults(senderType)))
     }
-    var receiveCode by remember { mutableStateOf(true) }
-    var receiveNonCode by remember { mutableStateOf(true) }
-    var receiveAppNotify by remember { mutableStateOf(true) }
-    var receiveCallNotify by remember { mutableStateOf(false) }
+    var subscriptions by remember {
+        mutableStateOf(
+            setOf(
+                SenderSubscription.SMS_CODE,
+                SenderSubscription.SMS_PLAIN,
+                SenderSubscription.APP_NOTIFY,
+            ),
+        )
+    }
     var customTemplate by remember { mutableStateOf("") }
     var isLoaded by remember { mutableStateOf(false) }
     var currentSender by remember { mutableStateOf<Sender?>(null) }
@@ -183,10 +189,7 @@ internal fun SchemaSenderConfigForm(
             if (sender != null) {
                 currentSender = sender
                 name = sender.name
-                receiveCode = sender.receiveCode == 1
-                receiveNonCode = sender.receiveNonCode == 1
-                receiveAppNotify = sender.receiveAppNotify == 1
-                receiveCallNotify = sender.receiveCallNotify == 1
+                subscriptions = sender.subscriptions
                 customTemplate = sender.customTemplate
                 draft = normalizeDraft(SenderSettingDrafts.fromSenderWithDefaults(sender))
             }
@@ -194,10 +197,11 @@ internal fun SchemaSenderConfigForm(
             currentSender = null
             name = ""
             draft = normalizeDraft(SenderSettingDrafts.emptyWithDefaults(senderType))
-            receiveCode = true
-            receiveNonCode = true
-            receiveAppNotify = true
-            receiveCallNotify = false
+            subscriptions = setOf(
+                SenderSubscription.SMS_CODE,
+                SenderSubscription.SMS_PLAIN,
+                SenderSubscription.APP_NOTIFY,
+            )
             customTemplate = ""
         }
         isLoaded = true
@@ -212,10 +216,7 @@ internal fun SchemaSenderConfigForm(
             name = name,
             jsonSetting = jsonSetting,
             status = status,
-            receiveCode = if (receiveCode) 1 else 0,
-            receiveNonCode = if (receiveNonCode) 1 else 0,
-            receiveAppNotify = if (receiveAppNotify) 1 else 0,
-            receiveCallNotify = if (receiveCallNotify) 1 else 0,
+            subscriptions = subscriptions,
             customTemplate = customTemplate,
             activeSchedule = activeSchedule,
             time = Date(),
@@ -225,10 +226,7 @@ internal fun SchemaSenderConfigForm(
             name = name,
             jsonSetting = jsonSetting,
             status = status,
-            receiveCode = if (receiveCode) 1 else 0,
-            receiveNonCode = if (receiveNonCode) 1 else 0,
-            receiveAppNotify = if (receiveAppNotify) 1 else 0,
-            receiveCallNotify = if (receiveCallNotify) 1 else 0,
+            subscriptions = subscriptions,
             customTemplate = customTemplate,
             activeSchedule = activeSchedule,
             time = Date(),
@@ -304,14 +302,8 @@ internal fun SchemaSenderConfigForm(
             extraContent(draft) { nextDraft -> draft = normalizeDraft(nextDraft) }
             Spacer(modifier = Modifier.height(8.dp))
             ForwardToggleSection(
-                receiveCode = receiveCode,
-                onReceiveCodeChange = { receiveCode = it },
-                receiveNonCode = receiveNonCode,
-                onReceiveNonCodeChange = { receiveNonCode = it },
-                receiveAppNotify = receiveAppNotify,
-                onReceiveAppNotifyChange = { receiveAppNotify = it },
-                receiveCallNotify = receiveCallNotify,
-                onReceiveCallNotifyChange = { receiveCallNotify = it },
+                subscriptions = subscriptions,
+                onSubscriptionsChange = { subscriptions = it },
                 customTemplate = customTemplate,
                 onCustomTemplateChange = { customTemplate = it },
                 activeSchedule = activeSchedule,

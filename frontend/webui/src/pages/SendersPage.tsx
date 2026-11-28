@@ -13,6 +13,7 @@ import {
   resolveSenderJsonForTypeChange
 } from '../senderDefaults'
 import { buildDefaultSenderActiveSchedule } from '../../../shared/senderActiveSchedule'
+import { supportsDeviceConfigV2 } from '../../../shared/controlPlane'
 import {
   ActionButton,
   EmptyCard,
@@ -28,11 +29,17 @@ import {
 import type { SnapshotSender } from '../types'
 
 const SENDER_TYPE_OPTIONS = [3, 4, 5, 9, 13, 7, 16, 18, 19, 11, 10, 0, 12, 1, 2, 6, 8, 14, 15]
+const SENDER_SUBSCRIPTIONS = [
+  { id: 'sms_code', labelKey: 'senders.subscription.smsCode' },
+  { id: 'sms_plain', labelKey: 'senders.subscription.smsPlain' },
+  { id: 'app_notify', labelKey: 'senders.subscription.appNotify' },
+  { id: 'call_notify', labelKey: 'senders.subscription.callNotify' }
+] as const
 
 export function SendersPage() {
   const { t, locale } = useI18n()
   const { connected } = useRealtimeFeed()
-  const { config, root, loading, saving, error, setError, refreshConfig, queueMutation } = useDeviceConfig()
+  const { config, devices, root, loading, saving, error, setError, refreshConfig, selectedDeviceId, queueMutation } = useDeviceConfig()
   const [draft, setDraft] = useState(() => ({
     name: '',
     type: 4,
@@ -57,8 +64,10 @@ export function SendersPage() {
 
   const senders = root?.senders ?? []
   const rules = root?.rules ?? []
+  const selectedDevice = devices.find((device) => device.id === selectedDeviceId)
+  const deviceConfigV2 = supportsDeviceConfigV2(selectedDevice?.capabilities)
   const enabledCount = senders.filter((item) => item.status === 1).length
-  const appNotifyCount = senders.filter((item) => item.receiveAppNotify === 1).length
+  const appNotifyCount = senders.filter((item) => item.status === 1 && item.subscriptions.includes('app_notify')).length
 
   const actions = (
     <div className="flex flex-wrap items-center gap-3">
@@ -109,6 +118,7 @@ export function SendersPage() {
         <MetricCard title={t('senders.metric.appNotify')} value={appNotifyCount} tone="info" helper={t('senders.metric.appNotifyHelper')} />
       </div>
 
+      <fieldset disabled={!deviceConfigV2 || saving} className="min-w-0 border-0 p-0">
       <SurfaceCard title={t('senders.newTitle')} subtitle={t('senders.newSubtitle')}>
         <div className="grid gap-3 md:grid-cols-2">
           <input
@@ -153,7 +163,7 @@ export function SendersPage() {
         <div className="mt-4">
           <ActionButton
             tone="primary"
-            disabled={saving}
+            disabled={saving || !deviceConfigV2}
             onClick={() => {
               if (!root) return
               if (!draft.name.trim()) {
@@ -167,10 +177,7 @@ export function SendersPage() {
                 jsonSetting: draft.jsonSetting,
                 activeSchedule: draft.activeSchedule,
                 status: 1,
-                receiveCode: 1,
-                receiveNonCode: 1,
-                receiveAppNotify: 1,
-                receiveCallNotify: 0
+                subscriptions: ['sms_code', 'sms_plain', 'app_notify']
               }
               void persistSenders([nextSender, ...senders]).then(() => {
                 setDraft({
@@ -186,6 +193,7 @@ export function SendersPage() {
           </ActionButton>
         </div>
       </SurfaceCard>
+      </fieldset>
 
       {!senders.length ? (
         <EmptyCard title={t('senders.emptyTitle')} message={t('senders.emptyMessage')} />
@@ -209,6 +217,7 @@ export function SendersPage() {
                   <ActionButton
                     tone="danger"
                     className="px-3 py-2 text-xs"
+                    disabled={!deviceConfigV2 || saving}
                     onClick={() => {
                       if (!window.confirm(t('common.confirmDeleteSender'))) return
                       void persistSenders(senders.filter((sender) => sender.id !== item.id), item.id)
@@ -218,6 +227,19 @@ export function SendersPage() {
                   </ActionButton>
                 </div>
 
+                {item.type === 20 ? (
+                  <fieldset disabled={!deviceConfigV2 || saving} className="min-w-0 border-0 p-0">
+                    <ToggleRow
+                      label={t('common.enabled')}
+                      checked={item.status === 1}
+                      disabled={saving}
+                      onChange={(value) => {
+                        void persistSenders(senders.map((sender) => (sender.id === item.id ? { ...sender, status: value ? 1 : 0 } : sender)))
+                      }}
+                    />
+                  </fieldset>
+                ) : (
+                <fieldset disabled={!deviceConfigV2 || saving} className="min-w-0 border-0 p-0">
                 <div className="grid gap-3 md:grid-cols-2">
                   <input
                     className="relay-input"
@@ -251,35 +273,29 @@ export function SendersPage() {
                   />
                 </div>
 
-                <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+                <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-5">
                   <ToggleRow
                     label={t('common.enabled')}
                     checked={item.status === 1}
+                    disabled={saving}
                     onChange={(value) => {
                       void persistSenders(senders.map((sender) => (sender.id === item.id ? { ...sender, status: value ? 1 : 0 } : sender)))
                     }}
                   />
-                  <ToggleRow
-                    label={t('senders.receiveCode')}
-                    checked={item.receiveCode === 1}
-                    onChange={(value) => {
-                      void persistSenders(senders.map((sender) => (sender.id === item.id ? { ...sender, receiveCode: value ? 1 : 0 } : sender)))
-                    }}
-                  />
-                  <ToggleRow
-                    label={t('senders.receivePlain')}
-                    checked={item.receiveNonCode === 1}
-                    onChange={(value) => {
-                      void persistSenders(senders.map((sender) => (sender.id === item.id ? { ...sender, receiveNonCode: value ? 1 : 0 } : sender)))
-                    }}
-                  />
-                  <ToggleRow
-                    label={t('senders.receiveAppNotify')}
-                    checked={item.receiveAppNotify === 1}
-                    onChange={(value) => {
-                      void persistSenders(senders.map((sender) => (sender.id === item.id ? { ...sender, receiveAppNotify: value ? 1 : 0 } : sender)))
-                    }}
-                  />
+                  {SENDER_SUBSCRIPTIONS.map(({ id, labelKey }) => (
+                    <ToggleRow
+                      key={id}
+                      label={t(labelKey)}
+                      checked={item.subscriptions.includes(id)}
+                      disabled={saving}
+                      onChange={(value) => {
+                        const subscriptions = value
+                          ? [...item.subscriptions, id]
+                          : item.subscriptions.filter((subscription) => subscription !== id)
+                        void persistSenders(senders.map((sender) => (sender.id === item.id ? { ...sender, subscriptions } : sender)))
+                      }}
+                    />
+                  ))}
                 </div>
 
                 <div className="mt-4">
@@ -307,6 +323,8 @@ export function SendersPage() {
                     }}
                   />
                 </div>
+                </fieldset>
+                )}
               </SurfaceCard>
             )
           })}

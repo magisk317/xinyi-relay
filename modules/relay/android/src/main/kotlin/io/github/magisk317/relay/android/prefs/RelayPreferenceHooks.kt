@@ -19,6 +19,10 @@ object RelayPreferenceHooks : AppPreferencesHooks {
 
     override suspend fun publishRemoteEntries(context: Context, editor: SharedPreferences.Editor) {
             editor.putBoolean(PrefConst.KEY_ENABLE, AppPreferencesDataStore.getBoolean(context, PrefConst.KEY_ENABLE, true))
+            editor.putString(
+                PrefConst.KEY_CONTROL_PLANE_CONFIG_V2,
+                AppPreferencesDataStore.getString(context, PrefConst.KEY_CONTROL_PLANE_CONFIG_V2, ""),
+            )
             editor.putBoolean(
                 PrefConst.KEY_MOBILE_ENTITLEMENT_AUTOMATION_ALLOWED,
                 AppPreferencesDataStore.getBoolean(
@@ -268,6 +272,10 @@ object RelayPreferenceHooks : AppPreferencesHooks {
             editor.putString(
                 PrefConst.KEY_IPC_TOKEN,
                 AppPreferencesDataStore.getString(context, PrefConst.KEY_IPC_TOKEN, ""),
+            )
+            editor.putBoolean(
+                PrefConst.KEY_CHARGING_CHANGE_REMINDER_ENABLE,
+                AppPreferencesDataStore.getBoolean(context, PrefConst.KEY_CHARGING_CHANGE_REMINDER_ENABLE, false),
             )
             editor.putBoolean(
                 PrefConst.KEY_FORCE_STOP_RECOVERY,

@@ -1,6 +1,7 @@
 package io.github.magisk317.relay.ui.home.appconfig
 
 import io.github.magisk317.forward.engine.model.AppInfoData
+import io.github.magisk317.forward.contract.constant.AppSourceMode
 import io.github.magisk317.relay.data.appconfig.appInfoHasEffectiveConfig
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -118,18 +119,15 @@ private fun compareConfigPriority(first: AppInfoData, second: AppInfoData): Int 
         return if (firstHasConfig) -1 else 1
     }
 
-    if (first.blocked != second.blocked) {
-        return if (first.blocked) -1 else 1
-    }
-    if (first.forwarding != second.forwarding) {
-        return if (first.forwarding) -1 else 1
-    }
-    val firstHasTemplate = first.notifyTemplate.isNotBlank()
-    val secondHasTemplate = second.notifyTemplate.isNotBlank()
-    if (firstHasTemplate != secondHasTemplate) {
-        return if (firstHasTemplate) -1 else 1
-    }
-    return 0
+    return configPriorityRank(first).compareTo(configPriorityRank(second))
+}
+
+private fun configPriorityRank(app: AppInfoData): Int = when {
+    app.blocked -> 0
+    app.sourceMode == AppSourceMode.ENABLED -> 1
+    app.notifyTemplate.isNotBlank() -> 2
+    app.sourceMode == AppSourceMode.DISABLED -> 3
+    else -> 4
 }
 
 private fun compareString(first: String?, second: String?): Int {

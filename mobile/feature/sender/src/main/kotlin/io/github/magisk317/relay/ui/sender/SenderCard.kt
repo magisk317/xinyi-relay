@@ -40,7 +40,7 @@ fun SenderCard(
     val context = LocalContext.current
     AppCard(
         modifier = Modifier.fillMaxWidth(),
-        onClick = onEdit,
+        onClick = if (isSenderCardClickable(sender.type)) onEdit else null,
         tonalElevation = 2.dp,
     ) {
         Column(

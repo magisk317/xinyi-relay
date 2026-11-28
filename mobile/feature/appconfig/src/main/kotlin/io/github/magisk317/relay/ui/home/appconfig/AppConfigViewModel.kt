@@ -430,16 +430,19 @@ class AppConfigViewModel(
         setBlocked(item.packageName, blocked)
     }
 
-    fun setForwarding(item: AppInfoData, forwarding: Boolean) {
-        setForwarding(item.packageName, forwarding)
+    fun setSourceMode(item: AppInfoData, sourceMode: io.github.magisk317.forward.contract.constant.AppSourceMode) {
+        setSourceMode(item.packageName, sourceMode)
     }
 
     fun setBlocked(packageName: String, blocked: Boolean) {
         updateApp(packageName) { it.copy(blocked = blocked) }
     }
 
-    fun setForwarding(packageName: String, forwarding: Boolean) {
-        updateApp(packageName) { it.copy(forwarding = forwarding, forwardingConfigured = true) }
+    fun setSourceMode(
+        packageName: String,
+        sourceMode: io.github.magisk317.forward.contract.constant.AppSourceMode,
+    ) {
+        updateApp(packageName) { it.copy(sourceMode = sourceMode) }
     }
 
     fun setNotifyTemplate(packageName: String, notifyTemplate: String) {
@@ -653,8 +656,7 @@ class AppConfigViewModel(
                 if (config != null) {
                     appInfoBase.copy(
                         blocked = config.blocked,
-                        forwarding = config.forwarding,
-                        forwardingConfigured = config.forwardingConfigured,
+                        sourceMode = config.sourceMode,
                         notifyTemplate = config.notifyTemplate,
                     )
                 } else {
@@ -677,15 +679,13 @@ internal fun AppInfoData.copy(
     packageName: String = this.packageName,
     label: String? = this.label,
     blocked: Boolean = this.blocked,
-    forwarding: Boolean = this.forwarding,
-    forwardingConfigured: Boolean = this.forwardingConfigured,
+    sourceMode: io.github.magisk317.forward.contract.constant.AppSourceMode = this.sourceMode,
     notifyTemplate: String = this.notifyTemplate,
 ): AppInfoImpl = AppInfoImpl(
     packageName = packageName,
     label = label,
     blocked = blocked,
-    forwarding = forwarding,
-    forwardingConfigured = forwardingConfigured,
+    sourceMode = sourceMode,
     notifyTemplate = notifyTemplate,
 )
 
@@ -709,8 +709,7 @@ private fun preserveCurrentAppConfigs(
 
 private fun AppInfoData.withAppConfig(config: AppInfoData?): AppInfoData = copy(
     blocked = config?.blocked ?: false,
-    forwarding = config?.forwarding ?: false,
-    forwardingConfigured = config?.forwardingConfigured ?: false,
+    sourceMode = config?.sourceMode ?: io.github.magisk317.forward.contract.constant.AppSourceMode.UNCONFIGURED,
     notifyTemplate = config?.notifyTemplate.orEmpty(),
 )
 

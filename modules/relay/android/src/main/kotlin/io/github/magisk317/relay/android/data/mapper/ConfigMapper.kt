@@ -16,6 +16,8 @@ import io.github.magisk317.forward.engine.model.NotifyRouteRuleData
 import io.github.magisk317.forward.engine.model.ReadRecordData
 import io.github.magisk317.forward.engine.model.ReadRecordDataImpl
 import io.github.magisk317.forward.engine.model.NotifyRouteRuleImpl
+import io.github.magisk317.forward.contract.constant.AppSourceMode
+import io.github.magisk317.forward.contract.constant.SenderSubscription
 import io.github.magisk317.forward.engine.sender.SenderActiveSchedule
 import io.github.magisk317.forward.engine.sender.SenderActiveScheduleEvaluator
 import io.github.magisk317.forward.contract.json.RelayJson
@@ -68,10 +70,12 @@ object ConfigMapper {
         jsonSetting = jsonSetting,
         status = status,
         time = time,
-        receiveCode = receiveCode,
-        receiveNonCode = receiveNonCode,
-        receiveAppNotify = receiveAppNotify,
-        receiveCallNotify = receiveCallNotify,
+        subscriptions = buildSet {
+            if (receiveCode == 1) add(SenderSubscription.SMS_CODE)
+            if (receiveNonCode == 1) add(SenderSubscription.SMS_PLAIN)
+            if (receiveAppNotify == 1) add(SenderSubscription.APP_NOTIFY)
+            if (receiveCallNotify == 1) add(SenderSubscription.CALL_NOTIFY)
+        },
         activeSchedule = parseActiveSchedule(activeScheduleJson),
         priority = priority,
         customTemplate = customTemplate,
@@ -84,10 +88,10 @@ object ConfigMapper {
         jsonSetting = jsonSetting,
         status = status,
         time = time,
-        receiveCode = receiveCode,
-        receiveNonCode = receiveNonCode,
-        receiveAppNotify = receiveAppNotify,
-        receiveCallNotify = receiveCallNotify,
+        receiveCode = if (SenderSubscription.SMS_CODE in subscriptions) 1 else 0,
+        receiveNonCode = if (SenderSubscription.SMS_PLAIN in subscriptions) 1 else 0,
+        receiveAppNotify = if (SenderSubscription.APP_NOTIFY in subscriptions) 1 else 0,
+        receiveCallNotify = if (SenderSubscription.CALL_NOTIFY in subscriptions) 1 else 0,
         activeScheduleJson = RelayJson.encode(
             SenderActiveSchedule.serializer(),
             SenderActiveScheduleEvaluator.sanitize(activeSchedule),
@@ -100,8 +104,8 @@ object ConfigMapper {
         packageName = packageName,
         label = label,
         blocked = blocked,
-        forwarding = forwarding,
-        forwardingConfigured = forwardingConfigured,
+        forwarding = sourceMode == AppSourceMode.ENABLED,
+        forwardingConfigured = sourceMode != AppSourceMode.UNCONFIGURED,
         notifyTemplate = notifyTemplate,
     )
 
@@ -109,8 +113,11 @@ object ConfigMapper {
         packageName = packageName,
         label = label,
         blocked = blocked,
-        forwarding = forwarding,
-        forwardingConfigured = forwardingConfigured,
+        sourceMode = when {
+            forwarding -> AppSourceMode.ENABLED
+            forwardingConfigured -> AppSourceMode.DISABLED
+            else -> AppSourceMode.UNCONFIGURED
+        },
         notifyTemplate = notifyTemplate,
     )
 

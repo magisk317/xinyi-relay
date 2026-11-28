@@ -1682,14 +1682,6 @@
         "requiredForEnable": false
       },
       {
-        "name": "accessToken",
-        "type": "SECRET",
-        "aliases": [
-          "p"
-        ],
-        "requiredForEnable": false
-      },
-      {
         "name": "roomId",
         "type": "TEXT",
         "aliases": [
@@ -1781,6 +1773,115 @@
           "y"
         ],
         "requiredForEnable": false
+      }
+    ]
+  },
+  {
+    "senderType": 20,
+    "fields": [
+      {
+        "name": "appId",
+        "type": "TEXT",
+        "aliases": [
+          "o"
+        ],
+        "requiredForEnable": true
+      },
+      {
+        "name": "appSecret",
+        "type": "SECRET",
+        "aliases": [
+          "p"
+        ],
+        "requiredForEnable": true
+      },
+      {
+        "name": "targetType",
+        "type": "TEXT",
+        "aliases": [
+          "q"
+        ],
+        "requiredForEnable": false,
+        "defaultValue": "group",
+        "options": [
+          {
+            "value": "group"
+          },
+          {
+            "value": "user"
+          }
+        ]
+      },
+      {
+        "name": "targetId",
+        "type": "TEXT",
+        "aliases": [
+          "r"
+        ],
+        "requiredForEnable": true
+      },
+      {
+        "name": "msgType",
+        "type": "TEXT",
+        "aliases": [
+          "s"
+        ],
+        "requiredForEnable": false,
+        "defaultValue": "text",
+        "options": [
+          {
+            "value": "text"
+          },
+          {
+            "value": "markdown"
+          }
+        ]
+      },
+      {
+        "name": "titleTemplate",
+        "type": "TEXT",
+        "aliases": [
+          "t"
+        ],
+        "requiredForEnable": false
+      }
+    ]
+  },
+  {
+    "senderType": 21,
+    "fields": [
+      {
+        "name": "botToken",
+        "type": "SECRET",
+        "aliases": [
+          "o"
+        ],
+        "requiredForEnable": true
+      },
+      {
+        "name": "ilinkUserId",
+        "type": "TEXT",
+        "aliases": [
+          "p"
+        ],
+        "requiredForEnable": true
+      },
+      {
+        "name": "titleTemplate",
+        "type": "TEXT",
+        "aliases": [
+          "q"
+        ],
+        "requiredForEnable": false
+      },
+      {
+        "name": "apiBaseUrl",
+        "type": "TEXT",
+        "aliases": [
+          "r"
+        ],
+        "requiredForEnable": false,
+        "defaultValue": "https://ilinkai.weixin.qq.com"
       }
     ]
   }

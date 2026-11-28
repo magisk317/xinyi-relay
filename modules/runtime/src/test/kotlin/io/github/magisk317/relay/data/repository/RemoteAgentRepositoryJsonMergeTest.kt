@@ -146,6 +146,36 @@ class RemoteAgentRepositoryJsonMergeTest {
     }
 
     @Test
+    fun applyConfigMutationBatch_replaceScheduledTasks_preservesOtherDeviceConfig() {
+        val base = RelayJson.parseElement(
+            """
+            {
+              "senders":[{"id":1}],
+              "scheduledTasks":[{"syncId":"task-a","content":"old"}]
+            }
+            """.trimIndent(),
+        ).jsonObject
+        val mutation = RelayJson.parseElement(
+            """
+            {
+              "operations":[
+                {
+                  "type":"replace_scheduled_tasks",
+                  "tasks":[{"syncId":"task-a","content":"new"}]
+                }
+              ]
+            }
+            """.trimIndent(),
+        ).jsonObject
+
+        val applied = requireNotNull(applyConfigMutationBatch(base, mutation))
+
+        assertEquals("new", applied.getValue("scheduledTasks").jsonArray.single().jsonObject
+            .getValue("content").jsonPrimitive.content)
+        assertEquals(1, applied.getValue("senders").jsonArray.size)
+    }
+
+    @Test
     fun computeDeviceAppCatalogDigest_usesSelectedDeviceCatalogWithStableOrdering() {
         val mirrorContent = RelayJson.parseElement(
             """
@@ -165,8 +195,7 @@ class RemoteAgentRepositoryJsonMergeTest {
                     "packageName":"a.app",
                     "label":"Alpha",
                     "blocked":false,
-                    "forwarding":true,
-                    "forwardingConfigured":false,
+                    "sourceMode":"ENABLED",
                     "notifyTemplate":"A"
                   }
                 ]
@@ -178,8 +207,29 @@ class RemoteAgentRepositoryJsonMergeTest {
         val digest = computeDeviceAppCatalogDigest(mirrorContent, deviceId = "2")
 
         assertEquals(
-            """[["a.app","Alpha",false,true,false,"A"],["z.app","Zulu",true,false,true,"Z"]]""",
+            """[["a.app","Alpha",false,"ENABLED","A"],["z.app","Zulu",true,"DISABLED","Z"]]""",
             digest,
         )
+    }
+
+    @Test
+    fun unrelatedSenderMutationPreservesScheduledTasks() {
+        val base = RelayJson.parseElement(
+            """
+            {
+              "senders":[{"id":1}],
+              "scheduledTasks":[{"syncId":"task-a","content":"keep"}]
+            }
+            """.trimIndent(),
+        ).jsonObject
+        val mutation = RelayJson.parseElement(
+            """
+            {"operations":[{"type":"replace_senders","senders":[{"id":2}]}]}
+            """.trimIndent(),
+        ).jsonObject
+
+        val applied = requireNotNull(applyConfigMutationBatch(base, mutation))
+
+        assertEquals(base.getValue("scheduledTasks"), applied.getValue("scheduledTasks"))
     }
 }

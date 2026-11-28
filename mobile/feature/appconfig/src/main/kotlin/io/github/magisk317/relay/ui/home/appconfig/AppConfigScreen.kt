@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.magisk317.relay.mobile.core.R
 import io.github.magisk317.forward.engine.model.AppInfoData
+import io.github.magisk317.forward.contract.constant.AppSourceMode
 import io.github.magisk317.relay.ui.common.AppIconBitmapImage
 import io.github.magisk317.uikit.foundation.LoadingIndicatorTokens
 import io.github.magisk317.uikit.foundation.PolygonMorphLoadingIndicator
@@ -409,7 +410,7 @@ fun AppConfigItem(
 ) {
     val isDark = androidx.compose.foundation.isSystemInDarkTheme()
     val bgColor = when {
-        app.blocked && app.forwarding -> {
+        app.blocked && app.sourceMode == AppSourceMode.ENABLED -> {
             val base = appColor(AppColorRole.SecondaryContainer)
             if (isDark) base.copy(alpha = 0.25f) else base.copy(alpha = 0.4f)
         }
@@ -419,7 +420,7 @@ fun AppConfigItem(
             if (isDark) base.copy(alpha = 0.25f) else base.copy(alpha = 0.4f)
         }
 
-        app.forwarding -> {
+        app.sourceMode == AppSourceMode.ENABLED -> {
             val base = appColor(AppColorRole.PrimaryContainer)
             if (isDark) base.copy(alpha = 0.25f) else base.copy(alpha = 0.4f)
         }
@@ -461,11 +462,7 @@ fun AppConfigItem(
                 } else {
                     stringResource(R.string.app_input_status_off)
                 },
-                if (app.forwarding) {
-                    stringResource(R.string.app_notify_status_on)
-                } else {
-                    stringResource(R.string.app_notify_status_off)
-                },
+                stringResource(app.sourceMode.labelRes()),
                 if (appBoundSenderCount <= 0) {
                     stringResource(R.string.app_notify_channel_global_summary_short)
                 } else {

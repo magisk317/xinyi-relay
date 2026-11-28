@@ -2,7 +2,11 @@ package io.github.magisk317.relay.android.prefs
 
 import android.content.Context
 import io.github.magisk317.forward.contract.constant.MessageType
+import io.github.magisk317.forward.contract.json.RelayJson
 import io.github.magisk317.relay.contract.constant.RelayPrefConst as PrefConst
+import io.github.magisk317.relay.contract.settings.ControlPlaneConfigMigrator
+import io.github.magisk317.relay.contract.settings.ControlPlaneConfigSnapshot
+import io.github.magisk317.relay.contract.settings.HandlingMode
 import io.github.magisk317.xposed.logging.XLog
 import io.github.magisk317.relay.contract.prefs.NoopXpRuntimeBridge
 import io.github.magisk317.relay.contract.prefs.XpCapabilities
@@ -219,6 +223,9 @@ object PrefsReader {
     @JvmStatic
     fun isEnabled(context: Context): Boolean {
         val defaultValue = true
+        readControlPlaneConfig(context)?.let { result ->
+            return result.getOrElse { return false }.moduleEnabled
+        }
         return getBooleanViaProvider(context, PrefConst.KEY_ENABLE, defaultValue)
     }
 
@@ -228,11 +235,17 @@ object PrefsReader {
 
     @JvmStatic
     fun verificationFeaturesEnabled(context: Context): Boolean {
+        readControlPlaneConfig(context)?.let { result ->
+            return result.getOrElse { return false }.verificationFeaturesEnabled
+        }
         return getBooleanViaProvider(context, PrefConst.KEY_VERIFICATION_FEATURES_ENABLED, true)
     }
 
     @JvmStatic
     fun relayFeaturesEnabled(context: Context): Boolean {
+        readControlPlaneConfig(context)?.let { result ->
+            return result.getOrElse { return false }.externalDeliveryEnabled
+        }
         return getBooleanViaProvider(context, PrefConst.KEY_RELAY_FEATURES_ENABLED, true)
     }
 
@@ -465,12 +478,57 @@ object PrefsReader {
 
     @JvmStatic
     fun isMessageTypeEnabled(context: Context, messageType: MessageType): Boolean {
+        controlPlaneMessageTypeEnabled(context, messageType)?.let { return it }
         val defaultValue = defaultMessageTypeEnabled(messageType)
         val result = resolveBoolean(context, messageType.prefKey, defaultValue)
         if (messageType == MessageType.CALL_NOTIFY && result.source == "default") {
             return callAlertForwardEnabled(context)
         }
         return result.value
+    }
+
+    /**
+     * V2 control-plane settings are the authority once present. The hook only needs to decide
+     * whether to deliver the event to the app process: LOCAL_ONLY must remain enabled so the app
+     * can record and raise local alerts, while OFF is the only category-level drop here. Forward
+     * delivery, entitlement, and app-source checks remain in the app-side EventGatekeeper.
+     */
+    private fun controlPlaneMessageTypeEnabled(context: Context, messageType: MessageType): Boolean? {
+        val result = readControlPlaneConfig(context) ?: return null
+        val config = result.getOrElse {
+            return false
+        }
+        return isMessageTypeEnabled(config, messageType)
+    }
+
+    internal fun isMessageTypeEnabled(config: ControlPlaneConfigSnapshot, messageType: MessageType): Boolean {
+        val modes = ControlPlaneConfigMigrator.effectiveModes(config)
+        val mode = when (messageType) {
+            MessageType.SMS_CODE -> modes.smsCode
+            MessageType.SMS_PLAIN -> modes.smsPlain
+            MessageType.APP_NOTIFY -> modes.appNotify
+            MessageType.CALL_NOTIFY -> if (
+                modes.callStart == HandlingMode.OFF && modes.callFinal == HandlingMode.OFF
+            ) {
+                HandlingMode.OFF
+            } else {
+                HandlingMode.LOCAL_ONLY
+            }
+        }
+        return mode != HandlingMode.OFF
+    }
+
+    private fun readControlPlaneConfig(context: Context): Result<ControlPlaneConfigSnapshot>? {
+        val encoded = resolveString(context, PrefConst.KEY_CONTROL_PLANE_CONFIG_V2, "").value
+        val decoded = decodeControlPlaneConfig(encoded) ?: return null
+        return decoded.onFailure { error ->
+            safeWarn("Unable to decode control-plane config in hook: ${error.javaClass.simpleName}")
+        }
+    }
+
+    internal fun decodeControlPlaneConfig(encoded: String): Result<ControlPlaneConfigSnapshot>? {
+        if (encoded.isBlank()) return null
+        return runCatching { RelayJson.decode(ControlPlaneConfigSnapshot.serializer(), encoded) }
     }
 
     @JvmStatic

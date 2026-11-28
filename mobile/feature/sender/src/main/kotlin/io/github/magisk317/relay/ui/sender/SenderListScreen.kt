@@ -25,18 +25,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.magisk317.relay.mobile.core.R
-import io.github.magisk317.relay.contract.settings.ForwardTypeGateSnapshot
-import io.github.magisk317.relay.contract.settings.ForwardTypeGateUpdate
-import io.github.magisk317.relay.contract.settings.MessageTypeGateSnapshot
-import io.github.magisk317.relay.contract.settings.MessageTypeGateUpdate
-import io.github.magisk317.relay.contract.repository.SettingsPreferencesRepository
 import io.github.magisk317.forward.engine.sender.SenderType
 import io.github.magisk317.forward.engine.model.Sender
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
-import org.koin.compose.koinInject
 import io.github.magisk317.uikit.text.AppText
 import io.github.magisk317.uikit.theme.UiKitStyle
 import io.github.magisk317.uikit.theme.currentUiKitStyle
@@ -54,7 +48,6 @@ fun SenderListScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
-    val settingsRepository: SettingsPreferencesRepository = koinInject()
     val snackbarHostState = remember { AppSnackbarHostState() }
     val senders by viewModel.senderList.collectAsStateWithLifecycle()
     var displayedSenders by remember { mutableStateOf<List<Sender>>(emptyList()) }
@@ -64,8 +57,6 @@ fun SenderListScreen(
     val appNotifyTemplate by viewModel.appNotifyTemplate.collectAsStateWithLifecycle()
     val callNotifyTemplate by viewModel.callNotifyTemplate.collectAsStateWithLifecycle()
     val simRemarkSettings by viewModel.simRemarkSettings.collectAsStateWithLifecycle()
-    var messageTypeGates by remember { mutableStateOf<MessageTypeGateSnapshot?>(null) }
-    var forwardTypeGates by remember { mutableStateOf<ForwardTypeGateSnapshot?>(null) }
     var showGeneralConfigDialog by remember { mutableStateOf(false) }
     var showCommonConfigDialog by remember { mutableStateOf(false) }
     var showAppNotifyConfigDialog by remember { mutableStateOf(false) }
@@ -73,29 +64,6 @@ fun SenderListScreen(
     var priorityEditingSender by remember { mutableStateOf<Sender?>(null) }
     var simSlot1Remark by remember { mutableStateOf("") }
     var simSlot2Remark by remember { mutableStateOf("") }
-    val messageGateSnapshot = messageTypeGates ?: MessageTypeGateSnapshot(
-        smsCodeEnabled = true,
-        smsPlainEnabled = true,
-        appNotifyEnabled = true,
-        callNotifyEnabled = false,
-    )
-    val forwardGateSnapshot = forwardTypeGates ?: ForwardTypeGateSnapshot(
-        smsCodeEnabled = true,
-        smsPlainEnabled = true,
-        appNotifyEnabled = true,
-        callNotifyEnabled = false,
-        callNotifyFinalEnabled = false,
-    )
-    val updateMessageGate: (MessageTypeGateUpdate) -> Unit = { update ->
-        scope.launch {
-            messageTypeGates = settingsRepository.updateMessageTypeGates(update)
-        }
-    }
-    val updateForwardGate: (ForwardTypeGateUpdate) -> Unit = { update ->
-        scope.launch {
-            forwardTypeGates = settingsRepository.updateForwardTypeGates(update)
-        }
-    }
     LaunchedEffect(simRemarkSettings) {
         simSlot1Remark = simRemarkSettings.simSlot1Remark
         simSlot2Remark = simRemarkSettings.simSlot2Remark
@@ -105,31 +73,10 @@ fun SenderListScreen(
             displayedSenders = senders
         }
     }
-    LaunchedEffect(Unit) {
-        messageTypeGates = settingsRepository.getMessageTypeGates()
-        forwardTypeGates = settingsRepository.getForwardTypeGates()
-    }
-
     if (showCommonConfigDialog) {
         ForwardCommonConfigDialog(
             currentConfig = commonConfig,
             simRemarkSettings = simRemarkSettings,
-            smsCodeEnabled = messageGateSnapshot.smsCodeEnabled,
-            smsPlainEnabled = messageGateSnapshot.smsPlainEnabled,
-            onSmsCodeToggle = { enabled ->
-                updateMessageGate(MessageTypeGateUpdate(smsCodeEnabled = enabled))
-            },
-            onSmsPlainToggle = { enabled ->
-                updateMessageGate(MessageTypeGateUpdate(smsPlainEnabled = enabled))
-            },
-            forwardSmsCodeEnabled = forwardGateSnapshot.smsCodeEnabled,
-            forwardSmsPlainEnabled = forwardGateSnapshot.smsPlainEnabled,
-            onForwardSmsCodeToggle = { enabled ->
-                updateForwardGate(ForwardTypeGateUpdate(smsCodeEnabled = enabled))
-            },
-            onForwardSmsPlainToggle = { enabled ->
-                updateForwardGate(ForwardTypeGateUpdate(smsPlainEnabled = enabled))
-            },
             onDismiss = { showCommonConfigDialog = false },
             onSave = {
                 viewModel.saveForwardCommonConfig(it)
@@ -157,14 +104,6 @@ fun SenderListScreen(
             currentTemplate = appNotifyTemplate,
             currentCommonConfig = commonConfig,
             simRemarkSettings = simRemarkSettings,
-            appNotifyEnabled = messageGateSnapshot.appNotifyEnabled,
-            onAppNotifyToggle = { enabled ->
-                updateMessageGate(MessageTypeGateUpdate(appNotifyEnabled = enabled))
-            },
-            forwardAppNotifyEnabled = forwardGateSnapshot.appNotifyEnabled,
-            onForwardAppNotifyToggle = { enabled ->
-                updateForwardGate(ForwardTypeGateUpdate(appNotifyEnabled = enabled))
-            },
             onDismiss = { showAppNotifyConfigDialog = false },
             onSave = {
                 viewModel.saveAppNotifyTemplate(it)
@@ -178,18 +117,6 @@ fun SenderListScreen(
             currentTemplate = callNotifyTemplate,
             currentCommonConfig = commonConfig,
             simRemarkSettings = simRemarkSettings,
-            callNotifyEnabled = messageGateSnapshot.callNotifyEnabled,
-            onCallNotifyToggle = { enabled ->
-                updateMessageGate(MessageTypeGateUpdate(callNotifyEnabled = enabled))
-            },
-            forwardCallNotifyEnabled = forwardGateSnapshot.callNotifyEnabled,
-            onForwardCallNotifyToggle = { enabled ->
-                updateForwardGate(ForwardTypeGateUpdate(callNotifyEnabled = enabled))
-            },
-            forwardCallNotifyFinalEnabled = forwardGateSnapshot.callNotifyFinalEnabled,
-            onForwardCallNotifyFinalToggle = { enabled ->
-                updateForwardGate(ForwardTypeGateUpdate(callNotifyFinalEnabled = enabled))
-            },
             onDismiss = { showCallNotifyConfigDialog = false },
             onSave = {
                 viewModel.saveCallNotifyTemplate(it)

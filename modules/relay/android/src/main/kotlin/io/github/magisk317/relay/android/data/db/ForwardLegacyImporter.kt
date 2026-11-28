@@ -4,7 +4,11 @@ import io.github.magisk317.forward.db.ForwardDatabase
 import io.github.magisk317.forward.db.ForwardFilterRuleEntity
 import io.github.magisk317.forward.db.ForwardRouteRuleEntity
 import io.github.magisk317.forward.db.ForwardScheduledTaskEntity
+import java.nio.charset.StandardCharsets
+import java.util.UUID
 import io.github.magisk317.forward.db.ForwardSenderEntity
+import io.github.magisk317.forward.contract.constant.AppSourceMode
+import io.github.magisk317.forward.contract.constant.SenderSubscription
 import io.github.magisk317.forward.db.ForwardEventEntity
 import io.github.magisk317.forward.db.ForwardAppInfoEntity
 import io.github.magisk317.forward.db.ForwardRuleEntity
@@ -162,9 +166,14 @@ object ForwardLegacyImporter {
 
     fun projectSender(sender: Sender): ForwardSenderEntity = ForwardSenderEntity(
         id = sender.id, type = sender.type, name = sender.name, jsonSetting = sender.jsonSetting,
-        status = sender.status, time = sender.time, receiveCode = sender.receiveCode,
-        receiveNonCode = sender.receiveNonCode, receiveAppNotify = sender.receiveAppNotify,
-        receiveCallNotify = sender.receiveCallNotify, activeScheduleJson = sender.activeScheduleJson,
+        status = sender.status, time = sender.time,
+        subscriptionsMask = SenderSubscription.maskOf(buildList {
+            if (sender.receiveCode == 1) add(SenderSubscription.SMS_CODE)
+            if (sender.receiveNonCode == 1) add(SenderSubscription.SMS_PLAIN)
+            if (sender.receiveAppNotify == 1) add(SenderSubscription.APP_NOTIFY)
+            if (sender.receiveCallNotify == 1) add(SenderSubscription.CALL_NOTIFY)
+        }),
+        activeScheduleJson = sender.activeScheduleJson,
         priority = sender.priority, customTemplate = sender.customTemplate,
     )
 
@@ -186,11 +195,18 @@ object ForwardLegacyImporter {
         simSlot = task.simSlot, mobiles = task.mobiles, content = task.content,
         status = task.status, lastRunTime = task.lastRunTime, nextRunTime = task.nextRunTime,
         createdAt = task.createdAt,
+        syncId = UUID.nameUUIDFromBytes(
+            "xinyi-relay:scheduled-task:${task.id}".toByteArray(StandardCharsets.UTF_8),
+        ).toString(),
     )
 
     fun projectAppInfo(info: io.github.magisk317.relay.android.data.db.legacy.entity.LegacyAppInfo): ForwardAppInfoEntity = ForwardAppInfoEntity(
         packageName = info.packageName, label = info.label, blocked = info.blocked,
-        forwarding = info.forwarding, forwardingConfigured = info.forwardingConfigured,
+        sourceMode = when {
+            info.forwarding -> AppSourceMode.ENABLED.name
+            info.forwardingConfigured -> AppSourceMode.DISABLED.name
+            else -> AppSourceMode.UNCONFIGURED.name
+        },
         notifyTemplate = info.notifyTemplate,
     )
 

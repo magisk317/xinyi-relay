@@ -14,6 +14,7 @@ import androidx.room.withTransaction
 import io.github.magisk317.xposed.logging.XLog
 import io.github.magisk317.forward.db.ForwardEventDao
 import io.github.magisk317.forward.db.ForwardAppInfoEntity
+import io.github.magisk317.forward.contract.constant.AppSourceMode
 import io.github.magisk317.forward.db.ForwardDatabase
 import io.github.magisk317.smscode.db.entity.SmsCodeRule
 import io.github.magisk317.smscode.db.entity.AutoInputEvent
@@ -410,7 +411,7 @@ class DBProvider : ContentProvider() {
                 rows = rows.filter { it.blocked == blocked }
             } else if (normalized == "forwarding = ?" && !selectionArgs.isNullOrEmpty()) {
                 val forwarding = selectionArgs[0] == "1" || selectionArgs[0].equals("true", ignoreCase = true)
-                rows = rows.filter { it.forwarding == forwarding }
+                rows = rows.filter { (it.sourceMode == AppSourceMode.ENABLED.name) == forwarding }
             }
         }
         val columns = projection ?: arrayOf("package_name", "label", "blocked", "forwarding", "notify_template")
@@ -477,8 +478,8 @@ class DBProvider : ContentProvider() {
             "package_name" -> app.packageName
             "label" -> app.label
             "blocked" -> if (app.blocked) 1 else 0
-            "forwarding" -> if (app.forwarding) 1 else 0
-            "forwarding_configured" -> if (app.forwardingConfigured) 1 else 0
+            "forwarding" -> if (app.sourceMode == AppSourceMode.ENABLED.name) 1 else 0
+            "forwarding_configured" -> if (app.sourceMode != AppSourceMode.UNCONFIGURED.name) 1 else 0
             "notify_template" -> app.notifyTemplate
             else -> null
         }
@@ -726,15 +727,17 @@ class DBProvider : ContentProvider() {
             dao.byPackage(packageName)
         } ?: ForwardAppInfoEntity(packageName = packageName)
         val blocked = parseBooleanValue(values, "blocked", existing.blocked)
-        val forwarding = parseBooleanValue(values, "forwarding", existing.forwarding)
-        val forwardingConfigured = when {
-            values?.containsKey("forwarding_configured") == true -> parseBooleanValue(
-                values,
-                "forwarding_configured",
-                existing.forwardingConfigured,
-            )
-            values?.containsKey("forwarding") == true -> true
-            else -> existing.forwardingConfigured
+        val sourceMode = when {
+            values?.containsKey("source_mode") == true -> values.getAsString("source_mode")
+            values?.containsKey("forwarding") == true -> {
+                val forwarding = parseBooleanValue(values, "forwarding", existing.sourceMode == AppSourceMode.ENABLED.name)
+                if (forwarding) AppSourceMode.ENABLED.name else AppSourceMode.DISABLED.name
+            }
+            values?.containsKey("forwarding_configured") == true -> {
+                val configured = parseBooleanValue(values, "forwarding_configured", existing.sourceMode != AppSourceMode.UNCONFIGURED.name)
+                if (configured) AppSourceMode.DISABLED.name else AppSourceMode.UNCONFIGURED.name
+            }
+            else -> existing.sourceMode
         }
         val label = when {
             values?.containsKey("label") == true -> values.getAsString("label")
@@ -749,8 +752,7 @@ class DBProvider : ContentProvider() {
                 existing.copy(
                     label = label,
                     blocked = blocked,
-                    forwarding = forwarding,
-                    forwardingConfigured = forwardingConfigured,
+                    sourceMode = sourceMode,
                     notifyTemplate = notifyTemplate,
                 ),
             )

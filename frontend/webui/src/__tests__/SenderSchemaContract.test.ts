@@ -8,6 +8,7 @@ import {
   type SenderFieldKind,
   type SenderSettingContractFieldType
 } from '../senderDefaults'
+import type { SnapshotSender } from '../../../shared/contracts/configRoot.generated'
 
 const HIDDEN_COMPAT_FIELDS: Record<number, string[]> = {
   1: ['nickname']
@@ -108,10 +109,7 @@ describe('shared sender schema contract', () => {
       name: ' Feishu ',
       jsonSetting: editingJson,
       status: 1,
-      receiveCode: 1,
-      receiveNonCode: 1,
-      receiveAppNotify: 1,
-      receiveCallNotify: 0
+      subscriptions: ['app_notify']
     })
     expect(JSON.parse(normalized.jsonSetting)).toMatchObject({
       appId: 'cli_a123',
@@ -120,5 +118,36 @@ describe('shared sender schema contract', () => {
     })
     expect(normalized.jsonSetting).not.toContain('authType')
     expect(normalized.jsonSetting).not.toContain('botToken')
+  })
+
+  it('keeps only unique v2 subscription identifiers when a sender is normalized', () => {
+    const normalized = normalizeSnapshotSender({
+      id: 2,
+      type: 4,
+      name: 'Webhook',
+      jsonSetting: '{}',
+      status: 1,
+      subscriptions: ['sms_code', 'call_notify', 'sms_code', 'legacy'],
+      receiveCode: 1,
+      receiveNonCode: 0,
+      receiveAppNotify: 1,
+      receiveCallNotify: 0
+    } as SnapshotSender)
+
+    expect(normalized.subscriptions).toEqual(['sms_code', 'call_notify'])
+    expect(normalized).not.toHaveProperty('receiveCode')
+    expect(normalized).not.toHaveProperty('receiveNonCode')
+    expect(normalized).not.toHaveProperty('receiveAppNotify')
+    expect(normalized).not.toHaveProperty('receiveCallNotify')
+  })
+
+  it('keeps the regional WeChat API base through WebUI form edits', () => {
+    const json = buildSenderJsonFromFormState(21, {
+      botToken: 'token',
+      ilinkUserId: 'user',
+      apiBaseUrl: 'https://region.weixin.qq.com'
+    })
+    expect(JSON.parse(json).apiBaseUrl).toBe('https://region.weixin.qq.com')
+    expect(getSenderFieldSchemas(21).find((field) => field.key === 'botToken')?.kind).toBe('password')
   })
 })

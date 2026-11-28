@@ -74,6 +74,7 @@ private enum class ScheduleBucket { SMS, APP_NOTIFY, CALL_NOTIFY }
 internal fun SenderActiveScheduleEditor(
     schedule: SenderActiveSchedule,
     locale: DesktopLocale,
+    enabled: Boolean = true,
     onChange: (SenderActiveSchedule) -> Unit,
 ) {
     val normalized = remember(schedule) { SenderActiveScheduleEvaluator.sanitize(schedule) }
@@ -106,6 +107,7 @@ internal fun SenderActiveScheduleEditor(
                         title = resolveSenderText(locale, ScheduleText.sms),
                         rule = normalized.sms,
                         locale = locale,
+                        enabled = enabled,
                         onChange = { nextRule -> updateRule(ScheduleBucket.SMS, nextRule) },
                     )
                 },
@@ -114,6 +116,7 @@ internal fun SenderActiveScheduleEditor(
                         title = resolveSenderText(locale, ScheduleText.appNotify),
                         rule = normalized.appNotify,
                         locale = locale,
+                        enabled = enabled,
                         onChange = { nextRule -> updateRule(ScheduleBucket.APP_NOTIFY, nextRule) },
                     )
                 },
@@ -122,6 +125,7 @@ internal fun SenderActiveScheduleEditor(
                         title = resolveSenderText(locale, ScheduleText.callNotify),
                         rule = normalized.callNotify,
                         locale = locale,
+                        enabled = enabled,
                         onChange = { nextRule -> updateRule(ScheduleBucket.CALL_NOTIFY, nextRule) },
                     )
                 },
@@ -135,6 +139,7 @@ private fun ScheduleRuleCard(
     title: String,
     rule: SenderActiveScheduleRule,
     locale: DesktopLocale,
+    enabled: Boolean,
     onChange: (SenderActiveScheduleRule) -> Unit,
 ) {
     SurfaceCard(modifier = Modifier.fillMaxWidth()) {
@@ -151,6 +156,7 @@ private fun ScheduleRuleCard(
                 )
                 RelaySwitch(
                     checked = rule.enabled,
+                    enabled = enabled,
                     onCheckedChange = { enabled ->
                         onChange(
                             if (enabled && rule.ranges.isEmpty()) {
@@ -182,6 +188,7 @@ private fun ScheduleRuleCard(
                 ),
                 onValueChange = { mode -> onChange(rule.copy(mode = mode)) },
                 modifier = Modifier.fillMaxWidth(),
+                enabled = enabled,
             )
 
             Text(
@@ -198,6 +205,7 @@ private fun ScheduleRuleCard(
                     WeekdayPill(
                         text = resolveSenderText(locale, label),
                         selected = selected,
+                        enabled = enabled,
                         onClick = {
                             val next = if (selected) {
                                 rule.weekdays.filter { it != value }
@@ -241,6 +249,7 @@ private fun ScheduleRuleCard(
                             onChange(rule.copy(ranges = rule.ranges.filterIndexed { current, _ -> current != index }))
                         },
                         removeLabel = resolveSenderText(locale, ScheduleText.remove),
+                        enabled = enabled,
                     )
                 }
             }
@@ -254,18 +263,19 @@ private fun ScheduleRuleCard(
                     )
                 },
                 tone = ActionTone.NEUTRAL,
+                enabled = enabled,
             )
         }
     }
 }
 
 @Composable
-private fun WeekdayPill(text: String, selected: Boolean, onClick: () -> Unit) {
+private fun WeekdayPill(text: String, selected: Boolean, enabled: Boolean, onClick: () -> Unit) {
     Surface(
         shape = RoundedCornerShape(50),
         color = if (selected) Color(0xFFEDF6CF) else Color.White,
         border = BorderStroke(1.dp, if (selected) Color(0xFF7AA21D) else Color(0xFFD6DFB2)),
-        modifier = Modifier.clickable { onClick() },
+        modifier = Modifier.clickable(enabled = enabled) { onClick() },
     ) {
         Text(
             text = text,
@@ -283,6 +293,7 @@ private fun TimeRangeRow(
     onChangeEnd: (String) -> Unit,
     onRemove: () -> Unit,
     removeLabel: String,
+    enabled: Boolean,
 ) {
     var startText by remember(range.start) { mutableStateOf(range.start) }
     var endText by remember(range.end) { mutableStateOf(range.end) }
@@ -300,6 +311,7 @@ private fun TimeRangeRow(
             },
             placeholder = { Text("HH:MM") },
             singleLine = true,
+            enabled = enabled,
             modifier = Modifier.weight(1f),
         )
         OutlinedTextField(
@@ -310,8 +322,9 @@ private fun TimeRangeRow(
             },
             placeholder = { Text("HH:MM") },
             singleLine = true,
+            enabled = enabled,
             modifier = Modifier.weight(1f),
         )
-        ActionButton(text = removeLabel, onClick = onRemove, tone = ActionTone.DANGER)
+        ActionButton(text = removeLabel, onClick = onRemove, tone = ActionTone.DANGER, enabled = enabled)
     }
 }

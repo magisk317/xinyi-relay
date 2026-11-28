@@ -27,6 +27,8 @@
         <domain includeSubdomains="false">ntfy.sh</domain>
         <domain includeSubdomains="false">api2.pushdeer.com</domain>
         <domain includeSubdomains="false">chat-go.jwzhd.com</domain>
+        <domain includeSubdomains="false">api.bot.qq.com</domain>
+        <domain includeSubdomains="true">weixin.qq.com</domain>
         <domain includeSubdomains="true">push.ft07.com</domain>
         <trust-anchors>
             <certificates src="system" />

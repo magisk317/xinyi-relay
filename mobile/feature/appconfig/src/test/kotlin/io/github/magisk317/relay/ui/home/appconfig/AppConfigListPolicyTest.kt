@@ -1,6 +1,7 @@
 package io.github.magisk317.relay.ui.home.appconfig
 
 import io.github.magisk317.forward.engine.model.AppInfoData
+import io.github.magisk317.forward.contract.constant.AppSourceMode
 import io.github.magisk317.relay.data.appconfig.appInfoHasEffectiveConfig
 import io.github.magisk317.forward.engine.model.AppInfoImpl
 import kotlinx.collections.immutable.toImmutableList
@@ -15,7 +16,7 @@ class AppConfigListPolicyTest {
     fun appInfoHasEffectiveConfig_detectsPersistedConfig() {
         assertFalse(appInfoHasEffectiveConfig(app("com.example.empty")))
         assertTrue(appInfoHasEffectiveConfig(app("com.example.blocked", blocked = true)))
-        assertTrue(appInfoHasEffectiveConfig(app("com.example.forwarding", forwardingConfigured = true)))
+        assertTrue(appInfoHasEffectiveConfig(app("com.example.forwarding", sourceMode = AppSourceMode.DISABLED)))
         assertTrue(appInfoHasEffectiveConfig(app("com.example.template", notifyTemplate = "{{MSG}}")))
     }
 
@@ -25,8 +26,8 @@ class AppConfigListPolicyTest {
             app("com.example.zeta", label = "Zeta"),
             app("com.example.alpha", label = "Alpha"),
             app("com.example.blocked", label = "Omega", blocked = true),
-            app("com.example.forwarding-off", label = "Gamma", forwardingConfigured = true),
-            app("com.example.forwarding-on", label = "Delta", forwarding = true, forwardingConfigured = true),
+            app("com.example.forwarding-off", label = "Gamma", sourceMode = AppSourceMode.DISABLED),
+            app("com.example.forwarding-on", label = "Delta", sourceMode = AppSourceMode.ENABLED),
             app("com.example.template", label = "Beta", notifyTemplate = "{{MSG}}"),
         )
 
@@ -50,6 +51,33 @@ class AppConfigListPolicyTest {
             ),
             result.map { it.packageName },
         )
+    }
+
+    @Test
+    fun filterAndSortAppConfigs_configuredPriorityIsAntisymmetric() {
+        val disabled = app("com.example.forwarding-off", label = "Gamma", sourceMode = AppSourceMode.DISABLED)
+        val template = app("com.example.template", label = "Beta", notifyTemplate = "{{MSG}}")
+
+        val forward = filterAndSortAppConfigs(
+            apps = listOf(disabled, template),
+            filterText = "",
+            hideSystemApps = false,
+            systemPackages = emptySet(),
+            sortOption = AppConfigViewModel.SortOption.LABEL,
+            isAscending = true,
+        )
+        val reverse = filterAndSortAppConfigs(
+            apps = listOf(template, disabled),
+            filterText = "",
+            hideSystemApps = false,
+            systemPackages = emptySet(),
+            sortOption = AppConfigViewModel.SortOption.LABEL,
+            isAscending = true,
+        )
+
+        val expected = listOf("com.example.template", "com.example.forwarding-off")
+        assertEquals(expected, forward.map { it.packageName })
+        assertEquals(expected, reverse.map { it.packageName })
     }
 
     @Test
@@ -159,16 +187,14 @@ class AppConfigListPolicyTest {
         packageName: String,
         label: String = packageName,
         blocked: Boolean = false,
-        forwarding: Boolean = false,
-        forwardingConfigured: Boolean = false,
+        sourceMode: AppSourceMode = AppSourceMode.UNCONFIGURED,
         notifyTemplate: String = "",
     ): AppInfoData {
         return AppInfoImpl(
             packageName = packageName,
             label = label,
             blocked = blocked,
-            forwarding = forwarding,
-            forwardingConfigured = forwardingConfigured,
+            sourceMode = sourceMode,
             notifyTemplate = notifyTemplate,
         )
     }

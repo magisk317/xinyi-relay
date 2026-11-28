@@ -3,6 +3,7 @@ package io.github.magisk317.relay.data.repository
 import android.content.Context
 import io.github.magisk317.forward.contract.constant.DispatchStrategy
 import io.github.magisk317.forward.contract.constant.MessageType
+import io.github.magisk317.forward.contract.json.RelayJson
 import io.github.magisk317.relay.contract.constant.RelayPrefConst as PrefConst
 import io.github.magisk317.relay.contract.settings.*
 import io.github.magisk317.xposed.logging.XLog
@@ -21,6 +22,8 @@ import io.github.magisk317.smscode.runtime.contract.prefs.AtomicPreferencePersis
 import io.github.magisk317.smscode.runtime.contract.prefs.PreferenceCommitResult
 import io.github.magisk317.smscode.runtime.contract.prefs.PreferenceSpec
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 class SettingsRepository(
     context: Context,
@@ -31,16 +34,36 @@ class SettingsRepository(
     }
 
     private val appContext = context.applicationContext ?: context
+    private val controlPlaneMutex = Mutex()
+
+    override suspend fun getControlPlaneConfig(): ControlPlaneConfigSnapshot {
+        val (config, migrated) = controlPlaneMutex.withLock {
+            readControlPlaneConfigLocked()
+        }
+        if (migrated) publishHookPrefsOnly()
+        return config
+    }
+
+    override suspend fun updateControlPlaneConfig(config: ControlPlaneConfigSnapshot): ControlPlaneConfigSnapshot {
+        require(config.schemaVersion == ControlPlaneConfigSnapshot.CURRENT_SCHEMA_VERSION) {
+            "Unsupported control plane schema ${config.schemaVersion}"
+        }
+        writeControlPlaneConfig(config)
+        publishHookPrefsAndNoteLocalMutation("settings.control_plane")
+        return config
+    }
 
     override suspend fun getGeneralSettings(): GeneralSettingsSnapshot {
         return GeneralSettingsSnapshot(
-            moduleEnabled = preferenceDataSource.getBoolean(PrefConst.KEY_ENABLE, true),
+            moduleEnabled = getControlPlaneConfig().moduleEnabled,
             accordionMode = preferenceDataSource.getBoolean(PrefConst.KEY_SETTINGS_ACCORDION_MODE, true),
         )
     }
 
     override suspend fun updateGeneralSettings(update: GeneralSettingsUpdate): GeneralSettingsSnapshot {
-        update.moduleEnabled?.let { preferenceDataSource.setBoolean(PrefConst.KEY_ENABLE, it) }
+        update.moduleEnabled?.let { enabled ->
+            updateControlPlaneConfigFields { it.copy(moduleEnabled = enabled) }
+        }
         update.accordionMode?.let { preferenceDataSource.setBoolean(PrefConst.KEY_SETTINGS_ACCORDION_MODE, it) }
         publishHookPrefsAndNoteLocalMutation("settings.general")
         return getGeneralSettings()
@@ -48,7 +71,7 @@ class SettingsRepository(
 
     override suspend fun getVerificationSettings(): VerificationSettingsSnapshot {
         return VerificationSettingsSnapshot(
-            verificationFeaturesEnabled = preferenceDataSource.getBoolean(PrefConst.KEY_VERIFICATION_FEATURES_ENABLED, true),
+            verificationFeaturesEnabled = getControlPlaneConfig().verificationFeaturesEnabled,
             copyToClipboard = preferenceDataSource.getBoolean(PrefConst.KEY_COPY_TO_CLIPBOARD, false),
             showToast = preferenceDataSource.getBoolean(PrefConst.KEY_SHOW_TOAST, true),
             showCodeNotification = preferenceDataSource.getBoolean(PrefConst.KEY_SHOW_CODE_NOTIFICATION, true),
@@ -82,7 +105,6 @@ class SettingsRepository(
             context = appContext,
             persistence = AtomicPreferencePersistence(preferenceDataSource::persist),
         ) {
-            update.verificationFeaturesEnabled?.let { set(VerificationPreferenceSpecs.featuresEnabled, it) }
             update.copyToClipboard?.let { set(VerificationPreferenceSpecs.copyToClipboard, it) }
             update.showToast?.let { set(VerificationPreferenceSpecs.showToast, it) }
             update.showCodeNotification?.let { set(VerificationPreferenceSpecs.showCodeNotification, it) }
@@ -97,13 +119,24 @@ class SettingsRepository(
             update.markAsReadEnabled?.let { set(VerificationPreferenceSpecs.markAsRead, it) }
             update.deleteSmsEnabled?.let { set(VerificationPreferenceSpecs.deleteSms, it) }
         }
+        val controlPlaneChanged = update.verificationFeaturesEnabled?.let { enabled ->
+            updateControlPlaneConfigFields { it.copy(verificationFeaturesEnabled = enabled) }
+            true
+        } ?: false
         handleVerificationCommitResult(result)
+        if (controlPlaneChanged) {
+            if (result is PreferenceCommitResult.Persisted) {
+                publishHookPrefsOnly()
+            } else {
+                publishHookPrefsAndNoteLocalMutation("settings.verification")
+            }
+        }
         return getVerificationSettings()
     }
 
     override suspend fun getRelaySettings(): RelaySettingsSnapshot {
         return RelaySettingsSnapshot(
-            relayFeaturesEnabled = preferenceDataSource.getBoolean(PrefConst.KEY_RELAY_FEATURES_ENABLED, true),
+            relayFeaturesEnabled = getControlPlaneConfig().externalDeliveryEnabled,
             forwardContentMaskEnabled = preferenceDataSource.getBoolean(PrefConst.KEY_FORWARD_CONTENT_MASK, false),
             smsForwardDedupWindowSec = preferenceDataSource.getString(
                 PrefConst.KEY_SMS_FORWARD_DEDUP_WINDOW_SEC,
@@ -116,8 +149,8 @@ class SettingsRepository(
     }
 
     override suspend fun updateRelaySettings(update: RelaySettingsUpdate): RelaySettingsSnapshot {
-        update.relayFeaturesEnabled?.let {
-            preferenceDataSource.setBoolean(PrefConst.KEY_RELAY_FEATURES_ENABLED, it)
+        update.relayFeaturesEnabled?.let { enabled ->
+            updateControlPlaneConfigFields { it.copy(externalDeliveryEnabled = enabled) }
         }
         update.forwardContentMaskEnabled?.let {
             preferenceDataSource.setBoolean(PrefConst.KEY_FORWARD_CONTENT_MASK, it)
@@ -250,96 +283,67 @@ class SettingsRepository(
         return getSpecialAlertSettings()
     }
 
-    override suspend fun getMessageTypeGates(): MessageTypeGateSnapshot {
-        return MessageTypeGateSnapshot(
-            smsCodeEnabled = preferenceDataSource.getBoolean(
-                PrefConst.KEY_MSG_TYPE_SMS_CODE_ENABLED,
-                defaultMessageTypeEnabled(MessageType.SMS_CODE),
-            ),
-            smsPlainEnabled = preferenceDataSource.getBoolean(
-                PrefConst.KEY_MSG_TYPE_SMS_PLAIN_ENABLED,
-                defaultMessageTypeEnabled(MessageType.SMS_PLAIN),
-            ),
-            appNotifyEnabled = preferenceDataSource.getBoolean(
-                PrefConst.KEY_MSG_TYPE_APP_NOTIFY_ENABLED,
-                defaultMessageTypeEnabled(MessageType.APP_NOTIFY),
-            ),
-            callNotifyEnabled = preferenceDataSource.getBoolean(
-                PrefConst.KEY_MSG_TYPE_CALL_NOTIFY_ENABLED,
-                defaultMessageTypeEnabled(MessageType.CALL_NOTIFY),
-            ),
+    private suspend fun legacyBoolean(key: String, defaultValue: Boolean): Boolean =
+        when (val read = preferenceDataSource.readBoolean(key)) {
+            is io.github.magisk317.smscode.runtime.contract.prefs.PrefRead.Hit -> read.value
+            is io.github.magisk317.smscode.runtime.contract.prefs.PrefRead.Miss -> defaultValue
+            is io.github.magisk317.smscode.runtime.contract.prefs.PrefRead.Unavailable -> defaultValue
+        }
+
+    private suspend fun updateControlPlaneConfigFields(
+        transform: (ControlPlaneConfigSnapshot) -> ControlPlaneConfigSnapshot,
+    ): ControlPlaneConfigSnapshot = controlPlaneMutex.withLock {
+        val current = readControlPlaneConfigLocked().first
+        val updated = transform(current)
+        writeControlPlaneConfigLocked(updated)
+        updated
+    }
+
+    private suspend fun writeControlPlaneConfig(config: ControlPlaneConfigSnapshot) {
+        require(config.schemaVersion == ControlPlaneConfigSnapshot.CURRENT_SCHEMA_VERSION)
+        controlPlaneMutex.withLock { writeControlPlaneConfigLocked(config) }
+    }
+
+    private suspend fun writeControlPlaneConfigLocked(config: ControlPlaneConfigSnapshot) {
+        require(config.schemaVersion == ControlPlaneConfigSnapshot.CURRENT_SCHEMA_VERSION)
+        preferenceDataSource.setString(
+            PrefConst.KEY_CONTROL_PLANE_CONFIG_V2,
+            RelayJson.encode(ControlPlaneConfigSnapshot.serializer(), config),
         )
     }
 
-    override suspend fun updateMessageTypeGates(update: MessageTypeGateUpdate): MessageTypeGateSnapshot {
-        update.smsCodeEnabled?.let {
-            preferenceDataSource.setBoolean(PrefConst.KEY_MSG_TYPE_SMS_CODE_ENABLED, it)
+    private suspend fun readControlPlaneConfigLocked(): Pair<ControlPlaneConfigSnapshot, Boolean> {
+        val encoded = preferenceDataSource.getString(PrefConst.KEY_CONTROL_PLANE_CONFIG_V2, "")
+        if (encoded.isNotBlank()) {
+            return RelayJson.decode(ControlPlaneConfigSnapshot.serializer(), encoded) to false
         }
-        update.smsPlainEnabled?.let {
-            preferenceDataSource.setBoolean(PrefConst.KEY_MSG_TYPE_SMS_PLAIN_ENABLED, it)
-        }
-        update.appNotifyEnabled?.let {
-            preferenceDataSource.setBoolean(PrefConst.KEY_MSG_TYPE_APP_NOTIFY_ENABLED, it)
-        }
-        update.callNotifyEnabled?.let {
-            preferenceDataSource.setBoolean(PrefConst.KEY_MSG_TYPE_CALL_NOTIFY_ENABLED, it)
-        }
-        publishHookPrefsAndNoteLocalMutation("settings.message_type_gates")
-        return getMessageTypeGates()
-    }
-
-    override suspend fun getForwardTypeGates(): ForwardTypeGateSnapshot {
-        return ForwardTypeGateSnapshot(
-            smsCodeEnabled = preferenceDataSource.getBoolean(
-                PrefConst.KEY_FORWARD_SMS_CODE_ENABLED,
-                defaultMessageTypeEnabled(MessageType.SMS_CODE),
+        val migrated = ControlPlaneConfigMigrator.fromLegacy(
+            moduleEnabled = preferenceDataSource.getBoolean(PrefConst.KEY_ENABLE, true),
+            verificationFeaturesEnabled = preferenceDataSource.getBoolean(
+                PrefConst.KEY_VERIFICATION_FEATURES_ENABLED,
+                true,
             ),
-            smsPlainEnabled = preferenceDataSource.getBoolean(
-                PrefConst.KEY_FORWARD_SMS_PLAIN_ENABLED,
-                defaultMessageTypeEnabled(MessageType.SMS_PLAIN),
+            externalDeliveryEnabled = preferenceDataSource.getBoolean(
+                PrefConst.KEY_RELAY_FEATURES_ENABLED,
+                true,
             ),
-            appNotifyEnabled = preferenceDataSource.getBoolean(
-                PrefConst.KEY_FORWARD_APP_NOTIFY_ENABLED,
-                defaultMessageTypeEnabled(MessageType.APP_NOTIFY),
+            messageGates = MessageTypeGateSnapshot(
+                smsCodeEnabled = legacyBoolean(PrefConst.KEY_MSG_TYPE_SMS_CODE_ENABLED, true),
+                smsPlainEnabled = legacyBoolean(PrefConst.KEY_MSG_TYPE_SMS_PLAIN_ENABLED, true),
+                appNotifyEnabled = legacyBoolean(PrefConst.KEY_MSG_TYPE_APP_NOTIFY_ENABLED, true),
+                callNotifyEnabled = legacyBoolean(PrefConst.KEY_MSG_TYPE_CALL_NOTIFY_ENABLED, false),
             ),
-            callNotifyEnabled = preferenceDataSource.getBoolean(
-                PrefConst.KEY_FORWARD_CALL_NOTIFY_ENABLED,
-                defaultMessageTypeEnabled(MessageType.CALL_NOTIFY),
+            forwardGates = ForwardTypeGateSnapshot(
+                smsCodeEnabled = legacyBoolean(PrefConst.KEY_FORWARD_SMS_CODE_ENABLED, true),
+                smsPlainEnabled = legacyBoolean(PrefConst.KEY_FORWARD_SMS_PLAIN_ENABLED, true),
+                appNotifyEnabled = legacyBoolean(PrefConst.KEY_FORWARD_APP_NOTIFY_ENABLED, true),
+                callNotifyEnabled = legacyBoolean(PrefConst.KEY_FORWARD_CALL_NOTIFY_ENABLED, false),
+                callNotifyFinalEnabled = legacyBoolean(PrefConst.KEY_FORWARD_CALL_NOTIFY_FINAL_ENABLED, false),
             ),
-            callNotifyFinalEnabled = preferenceDataSource.getBoolean(
-                PrefConst.KEY_FORWARD_CALL_NOTIFY_FINAL_ENABLED,
-                false,
-            ),
+            callLocalEnabled = preferenceDataSource.getBoolean(PrefConst.KEY_CALL_ALERT_LOCAL_ENABLED, false),
         )
-    }
-
-    override suspend fun updateForwardTypeGates(update: ForwardTypeGateUpdate): ForwardTypeGateSnapshot {
-        update.smsCodeEnabled?.let {
-            preferenceDataSource.setBoolean(PrefConst.KEY_FORWARD_SMS_CODE_ENABLED, it)
-        }
-        update.smsPlainEnabled?.let {
-            preferenceDataSource.setBoolean(PrefConst.KEY_FORWARD_SMS_PLAIN_ENABLED, it)
-        }
-        update.appNotifyEnabled?.let {
-            preferenceDataSource.setBoolean(PrefConst.KEY_FORWARD_APP_NOTIFY_ENABLED, it)
-        }
-        update.callNotifyEnabled?.let {
-            preferenceDataSource.setBoolean(PrefConst.KEY_FORWARD_CALL_NOTIFY_ENABLED, it)
-        }
-        update.callNotifyFinalEnabled?.let {
-            preferenceDataSource.setBoolean(PrefConst.KEY_FORWARD_CALL_NOTIFY_FINAL_ENABLED, it)
-        }
-        publishHookPrefsAndNoteLocalMutation("settings.forward_type_gates")
-        return getForwardTypeGates()
-    }
-
-    private fun defaultMessageTypeEnabled(messageType: MessageType): Boolean {
-        return when (messageType) {
-            MessageType.SMS_CODE -> true
-            MessageType.SMS_PLAIN -> true
-            MessageType.APP_NOTIFY -> true
-            MessageType.CALL_NOTIFY -> false
-        }
+        writeControlPlaneConfigLocked(migrated)
+        return migrated to true
     }
 
     override suspend fun clearBatteryReminderRuntimeFlags(
@@ -616,11 +620,15 @@ class SettingsRepository(
     }
 
     override suspend fun updateUserSettings(update: UserSettingsUpdate): UserSettingsSnapshot {
-        update.moduleEnabled?.let { preferenceDataSource.setBoolean(PrefConst.KEY_ENABLE, it) }
-        update.verificationFeaturesEnabled?.let {
-            preferenceDataSource.setBoolean(PrefConst.KEY_VERIFICATION_FEATURES_ENABLED, it)
+        if (update.moduleEnabled != null || update.verificationFeaturesEnabled != null || update.relayFeaturesEnabled != null) {
+            updateControlPlaneConfigFields { current ->
+                current.copy(
+                    moduleEnabled = update.moduleEnabled ?: current.moduleEnabled,
+                    verificationFeaturesEnabled = update.verificationFeaturesEnabled ?: current.verificationFeaturesEnabled,
+                    externalDeliveryEnabled = update.relayFeaturesEnabled ?: current.externalDeliveryEnabled,
+                )
+            }
         }
-        update.relayFeaturesEnabled?.let { preferenceDataSource.setBoolean(PrefConst.KEY_RELAY_FEATURES_ENABLED, it) }
         update.copyToClipboard?.let { preferenceDataSource.setBoolean(PrefConst.KEY_COPY_TO_CLIPBOARD, it) }
         update.showToast?.let { preferenceDataSource.setBoolean(PrefConst.KEY_SHOW_TOAST, it) }
         update.showCodeNotification?.let { preferenceDataSource.setBoolean(PrefConst.KEY_SHOW_CODE_NOTIFICATION, it) }
@@ -629,7 +637,8 @@ class SettingsRepository(
         update.enableAutoEnterCode?.let { preferenceDataSource.setBoolean(PrefConst.KEY_ENABLE_AUTO_ENTER_CODE, it) }
         update.smsBlacklistEnabled?.let { preferenceDataSource.setBoolean(PrefConst.KEY_ENABLE_SMS_BLACKLIST, it) }
         update.forceStopRecoveryEnabled?.let { preferenceDataSource.setBoolean(PrefConst.KEY_FORCE_STOP_RECOVERY, it) }
-        publishHookPrefsAndNoteLocalMutation("settings.user_settings")
+        HookPreferenceMirror.publish(appContext)
+        noteLocalMutationAndScheduleAutoBackup("settings.user_settings")
         return getUserSettingsSnapshot()
     }
 

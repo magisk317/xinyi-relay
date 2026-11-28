@@ -3,7 +3,9 @@ package io.github.magisk317.relay.desktop.ui.pages
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -19,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import io.github.magisk317.relay.desktop.i18n.DesktopLocale
 import io.github.magisk317.relay.desktop.i18n.DesktopMessages
 import io.github.magisk317.relay.desktop.remote.DesktopRealtimeFeed
+import io.github.magisk317.relay.desktop.session.DesktopAppearance
 import io.github.magisk317.relay.desktop.session.DesktopConsoleState
 import io.github.magisk317.relay.desktop.session.DesktopRunMode
 import io.github.magisk317.relay.desktop.session.DesktopSessionState
@@ -31,11 +34,21 @@ import io.github.magisk317.relay.desktop.ui.LoadingCard
 import io.github.magisk317.relay.desktop.ui.NoticeCard
 import io.github.magisk317.relay.desktop.ui.PageShell
 import io.github.magisk317.relay.desktop.ui.RelayOption
+import io.github.magisk317.relay.desktop.ui.RelayBadge
 import io.github.magisk317.relay.desktop.ui.RelaySelect
+import io.github.magisk317.relay.desktop.ui.RelayTone
 import io.github.magisk317.relay.desktop.ui.SurfaceCard
+import io.github.magisk317.relay.desktop.ui.ToggleRow
 import io.github.magisk317.relay.desktop.ui.formatTimestamp
 import kotlinx.coroutines.launch
 import io.github.magisk317.relay.desktop.platform.DesktopLog
+import io.github.magisk317.forward.contract.constant.AppSourceMode
+import io.github.magisk317.forward.contract.constant.SenderSubscription
+import io.github.magisk317.relay.contract.settings.ControlPlaneConfigMigrator
+import io.github.magisk317.relay.contract.settings.ControlPlaneConfigSnapshot
+import io.github.magisk317.relay.contract.settings.HandlingMode
+import io.github.magisk317.relay.desktop.config.buildReplaceControlPlaneMutation
+import io.github.magisk317.relay.desktop.config.supportsDeviceConfigV2
 
 /**
  * Desktop port of the webUI settings page: the config state of the selected
@@ -55,6 +68,31 @@ fun SettingsPage(
     var currentPassword by remember { mutableStateOf("") }
     var newPassword by remember { mutableStateOf("") }
     var notice by remember { mutableStateOf("") }
+    val selectedDevice = console.devices.firstOrNull { it.id == console.selectedDeviceId }
+    val deviceConfigV2 = supportsDeviceConfigV2(selectedDevice?.capabilities)
+    val controlPlane = console.root.controlPlane
+    val effectiveModes = controlPlane?.let(ControlPlaneConfigMigrator::effectiveModes)
+    val sourceApps = console.selectedDeviceId
+        ?.let { console.root.deviceAppInfos[it.toString()] }
+        .orEmpty()
+    val sourceCounts = AppSourceMode.entries.associateWith { mode -> sourceApps.count { it.sourceMode == mode } }
+    val subscriptionCounts = SenderSubscription.entries.associateWith { subscription ->
+        console.root.senders.count { it.status == 1 && subscription in it.subscriptions }
+    }
+
+    fun persistControlPlane(next: ControlPlaneConfigSnapshot) {
+        scope.launch {
+            runCatching {
+                console.queueMutation(buildReplaceControlPlaneMutation(next), "control_plane:update")
+            }.onFailure { failure ->
+                DesktopLog.warn(
+                    key = "settings.controlPlaneMutation",
+                    message = "control-plane replacement could not be queued",
+                    fields = mapOf("error" to (failure::class.simpleName ?: "Throwable")),
+                )
+            }
+        }
+    }
 
     val actions: @Composable () -> Unit = {
         LiveBadge(connected = feed.connected, locale = locale)
@@ -101,8 +139,160 @@ fun SettingsPage(
         actions = actions,
     ) {
         ErrorBanner(message = console.error, locale = locale)
+        if (!deviceConfigV2) {
+            NoticeCard(text = DesktopMessages.t(locale, "settings.deviceConfigUpgradeRequired"))
+        }
+        SurfaceCard(
+            title = DesktopMessages.t(locale, "settings.controlPlaneTitle"),
+            subtitle = DesktopMessages.t(locale, "settings.controlPlaneSubtitle"),
+        ) {
+            val snapshot = controlPlane
+            if (snapshot == null) {
+                Text(
+                    text = DesktopMessages.t(locale, "settings.controlPlaneUnavailableMessage"),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = ConsoleMuted,
+                )
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    ToggleRow(
+                        label = DesktopMessages.t(locale, "settings.moduleEnabled"),
+                        checked = snapshot.moduleEnabled,
+                        enabled = !console.saving && deviceConfigV2,
+                        onCheckedChange = { value -> persistControlPlane(snapshot.copy(moduleEnabled = value)) },
+                    )
+                    ToggleRow(
+                        label = DesktopMessages.t(locale, "settings.verificationEnabled"),
+                        checked = snapshot.verificationFeaturesEnabled,
+                        enabled = !console.saving && deviceConfigV2,
+                        onCheckedChange = { value -> persistControlPlane(snapshot.copy(verificationFeaturesEnabled = value)) },
+                    )
+                    ToggleRow(
+                        label = DesktopMessages.t(locale, "settings.externalDeliveryEnabled"),
+                        checked = snapshot.externalDeliveryEnabled,
+                        enabled = !console.saving && deviceConfigV2,
+                        onCheckedChange = { value -> persistControlPlane(snapshot.copy(externalDeliveryEnabled = value)) },
+                    )
+                }
+            }
+        }
+        if (controlPlane != null && effectiveModes != null) {
+            SurfaceCard(
+                title = DesktopMessages.t(locale, "settings.categoriesTitle"),
+                subtitle = DesktopMessages.t(locale, "settings.categoriesSubtitle"),
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ControlPlaneModeRow(
+                        label = DesktopMessages.t(locale, "settings.category.smsCode"),
+                        configured = controlPlane.categories.smsCode,
+                        effective = effectiveModes.smsCode,
+                        locale = locale,
+                        enabled = !console.saving && deviceConfigV2,
+                        onChange = { mode ->
+                            persistControlPlane(controlPlane.copy(categories = controlPlane.categories.copy(smsCode = mode)))
+                        },
+                    )
+                    ControlPlaneModeRow(
+                        label = DesktopMessages.t(locale, "settings.category.smsPlain"),
+                        configured = controlPlane.categories.smsPlain,
+                        effective = effectiveModes.smsPlain,
+                        locale = locale,
+                        enabled = !console.saving && deviceConfigV2,
+                        onChange = { mode ->
+                            persistControlPlane(controlPlane.copy(categories = controlPlane.categories.copy(smsPlain = mode)))
+                        },
+                    )
+                    ControlPlaneModeRow(
+                        label = DesktopMessages.t(locale, "settings.category.appNotify"),
+                        configured = controlPlane.categories.appNotify,
+                        effective = effectiveModes.appNotify,
+                        locale = locale,
+                        enabled = !console.saving && deviceConfigV2,
+                        onChange = { mode ->
+                            persistControlPlane(controlPlane.copy(categories = controlPlane.categories.copy(appNotify = mode)))
+                        },
+                    )
+                    ControlPlaneModeRow(
+                        label = DesktopMessages.t(locale, "settings.category.callStart"),
+                        configured = controlPlane.categories.callStart,
+                        effective = effectiveModes.callStart,
+                        locale = locale,
+                        enabled = !console.saving && deviceConfigV2,
+                        onChange = { mode ->
+                            persistControlPlane(controlPlane.copy(categories = controlPlane.categories.copy(callStart = mode)))
+                        },
+                    )
+                    ControlPlaneModeRow(
+                        label = DesktopMessages.t(locale, "settings.category.callFinal"),
+                        configured = controlPlane.categories.callFinal,
+                        effective = effectiveModes.callFinal,
+                        locale = locale,
+                        enabled = !console.saving && deviceConfigV2,
+                        onChange = { mode ->
+                            persistControlPlane(controlPlane.copy(categories = controlPlane.categories.copy(callFinal = mode)))
+                        },
+                    )
+                }
+            }
+        }
+        SurfaceCard(
+            title = DesktopMessages.t(locale, "settings.summaryTitle"),
+            subtitle = DesktopMessages.t(locale, "settings.summarySubtitle"),
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = DesktopMessages.t(locale, "settings.sourceSummary"),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    AppSourceMode.entries.forEach { mode ->
+                        SettingsSummaryLine(
+                            label = DesktopMessages.t(locale, "apps.sourceMode.${mode.name}"),
+                            value = sourceCounts[mode] ?: 0,
+                        )
+                    }
+                }
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = DesktopMessages.t(locale, "settings.senderSummary"),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    SenderSubscription.entries.forEach { subscription ->
+                        val subscriptionKey = when (subscription) {
+                            SenderSubscription.SMS_CODE -> "smsCode"
+                            SenderSubscription.SMS_PLAIN -> "smsPlain"
+                            SenderSubscription.APP_NOTIFY -> "appNotify"
+                            SenderSubscription.CALL_NOTIFY -> "callNotify"
+                        }
+                        SettingsSummaryLine(
+                            label = DesktopMessages.t(locale, "senders.subscription.$subscriptionKey"),
+                            value = subscriptionCounts[subscription] ?: 0,
+                        )
+                    }
+                }
+            }
+        }
         if (notice.isNotBlank()) {
             NoticeCard(text = notice)
+        }
+        SurfaceCard(
+            title = DesktopMessages.t(locale, "appearance.title"),
+            subtitle = DesktopMessages.t(locale, "appearance.description"),
+        ) {
+            RelaySelect(
+                value = session.appearance.name,
+                options = DesktopAppearance.entries.map { value ->
+                    RelayOption(
+                        value = value.name,
+                        label = DesktopMessages.t(locale, "appearance.${value.name.lowercase()}"),
+                    )
+                },
+                onValueChange = { value ->
+                    DesktopAppearance.entries.firstOrNull { it.name == value }?.let(session::updateAppearance)
+                },
+            )
         }
         SurfaceCard(
             title = DesktopMessages.t(locale, "settings.cloudTitle"),
@@ -273,4 +463,66 @@ private fun PasswordField(
         visualTransformation = PasswordVisualTransformation(),
         modifier = modifier,
     )
+}
+
+@Composable
+private fun ControlPlaneModeRow(
+    label: String,
+    configured: HandlingMode,
+    effective: HandlingMode,
+    locale: DesktopLocale,
+    enabled: Boolean,
+    onChange: (HandlingMode) -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(label, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+            Row(
+                modifier = Modifier.padding(top = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = DesktopMessages.t(locale, "settings.effectiveMode"),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ConsoleMuted,
+                )
+                RelayBadge(
+                    text = DesktopMessages.t(locale, "settings.mode.${effective.name}"),
+                    tone = when (effective) {
+                        HandlingMode.OFF -> RelayTone.MUTED
+                        HandlingMode.LOCAL_ONLY -> RelayTone.ACCENT
+                        HandlingMode.FORWARD -> RelayTone.SUCCESS
+                    },
+                )
+            }
+        }
+        RelaySelect(
+            value = configured.name,
+            options = HandlingMode.entries.map { mode ->
+                RelayOption(mode.name, DesktopMessages.t(locale, "settings.mode.${mode.name}"))
+            },
+            onValueChange = { value ->
+                HandlingMode.entries.firstOrNull { it.name == value }?.let(onChange)
+            },
+            modifier = Modifier.widthIn(min = 190.dp, max = 260.dp),
+            enabled = enabled,
+        )
+    }
+}
+
+@Composable
+private fun SettingsSummaryLine(label: String, value: Int) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+    ) {
+        Text(label, style = MaterialTheme.typography.bodyMedium, color = ConsoleMuted)
+        Text(value.toString(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+    }
 }

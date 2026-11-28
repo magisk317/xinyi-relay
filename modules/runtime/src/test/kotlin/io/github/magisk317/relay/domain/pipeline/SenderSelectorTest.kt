@@ -1,6 +1,7 @@
 package io.github.magisk317.forward.engine.pipeline
 
 import io.github.magisk317.forward.contract.constant.MessageType
+import io.github.magisk317.forward.contract.constant.SenderSubscription
 import io.github.magisk317.forward.engine.event.RelayEvent
 import io.github.magisk317.forward.engine.model.Sender
 import io.github.magisk317.forward.engine.sender.SenderActiveSchedule
@@ -18,9 +19,9 @@ class SenderSelectorTest {
     fun selectBaseSenders_respectsTargetSenderIdsForAppNotify() {
         val selector = SenderSelector()
         val senders = listOf(
-            sender(id = 1L, receiveAppNotify = 1),
-            sender(id = 2L, receiveAppNotify = 1),
-            sender(id = 3L, receiveAppNotify = 0),
+            sender(id = 1L, subscriptions = setOf(SenderSubscription.APP_NOTIFY)),
+            sender(id = 2L, subscriptions = setOf(SenderSubscription.APP_NOTIFY)),
+            sender(id = 3L, subscriptions = emptySet()),
         )
 
         val selected = selector.selectBaseSenders(
@@ -54,7 +55,7 @@ class SenderSelectorTest {
         val senders = listOf(
             sender(
                 id = 1L,
-                receiveAppNotify = 1,
+                subscriptions = setOf(SenderSubscription.APP_NOTIFY),
                 activeSchedule = SenderActiveSchedule(
                     appNotify = SenderActiveScheduleRule(
                         enabled = true,
@@ -66,7 +67,7 @@ class SenderSelectorTest {
             ),
             sender(
                 id = 2L,
-                receiveAppNotify = 1,
+                subscriptions = setOf(SenderSubscription.APP_NOTIFY),
                 activeSchedule = SenderActiveSchedule(),
             ),
         )
@@ -102,7 +103,7 @@ class SenderSelectorTest {
         val senders = listOf(
             sender(
                 id = 1L,
-                receiveAppNotify = 1,
+                subscriptions = setOf(SenderSubscription.APP_NOTIFY),
                 activeSchedule = SenderActiveSchedule(
                     appNotify = SenderActiveScheduleRule(
                         enabled = true,
@@ -140,7 +141,7 @@ class SenderSelectorTest {
 
     private fun sender(
         id: Long,
-        receiveAppNotify: Int,
+        subscriptions: Set<SenderSubscription>,
         activeSchedule: SenderActiveSchedule = SenderActiveSchedule(),
     ): Sender {
         return Sender(
@@ -149,10 +150,7 @@ class SenderSelectorTest {
             jsonSetting = "{}",
             time = Date(),
             status = 1,
-            receiveCode = 1,
-            receiveNonCode = 1,
-            receiveAppNotify = receiveAppNotify,
-            receiveCallNotify = 0,
+            subscriptions = subscriptions,
             activeSchedule = activeSchedule,
         )
     }

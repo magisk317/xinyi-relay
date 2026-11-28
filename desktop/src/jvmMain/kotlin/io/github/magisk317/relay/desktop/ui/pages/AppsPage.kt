@@ -18,8 +18,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.focus.onFocusChanged
+import io.github.magisk317.forward.contract.constant.AppSourceMode
 import io.github.magisk317.relay.contract.model.SnapshotAppInfo
 import io.github.magisk317.relay.desktop.config.buildReplaceDeviceAppsMutation
+import io.github.magisk317.relay.desktop.config.supportsDeviceConfigV2
 import io.github.magisk317.relay.desktop.i18n.DesktopLocale
 import io.github.magisk317.relay.desktop.i18n.DesktopMessages
 import io.github.magisk317.relay.desktop.remote.DesktopRealtimeFeed
@@ -48,7 +50,7 @@ import kotlinx.coroutines.launch
 import io.github.magisk317.relay.desktop.platform.DesktopLog
 
 /**
- * Desktop port of the webUI apps page: app-level interception, forwarding
+ * Desktop port of the webUI apps page: app-level interception and source state
  * and template editing for the selected device. Text fields commit on focus
  * loss, mirroring the onBlur handlers of the React page.
  */
@@ -69,6 +71,8 @@ fun AppsPage(
         val deviceId = console.selectedDeviceId
         if (deviceId == null) emptyList() else console.root.deviceAppInfos[deviceId.toString()] ?: emptyList()
     }
+    val selectedDevice = console.devices.firstOrNull { it.id == console.selectedDeviceId }
+    val deviceConfigV2 = supportsDeviceConfigV2(selectedDevice?.capabilities)
     val notifyRoutes = console.root.notifyRoutes
     val smsCodeRules = console.root.smsCodeRules
     val forwardFilters = console.root.forwardFilters
@@ -86,6 +90,7 @@ fun AppsPage(
     }
 
     fun persistApps(nextApps: List<SnapshotAppInfo>) {
+        if (!deviceConfigV2) return
         val deviceId = console.selectedDeviceId ?: return
         scope.launch {
             runCatching { console.queueMutation(buildReplaceDeviceAppsMutation(deviceId, nextApps), "apps:update") }
@@ -144,6 +149,11 @@ fun AppsPage(
         actions = actions,
     ) {
         ErrorBanner(message = console.error, locale = locale)
+        if (!deviceConfigV2) {
+            io.github.magisk317.relay.desktop.ui.NoticeCard(
+                text = DesktopMessages.t(locale, "settings.deviceConfigUpgradeRequired"),
+            )
+        }
 
         if (console.devices.isNotEmpty()) {
             RelaySelect(
@@ -178,10 +188,10 @@ fun AppsPage(
                 },
                 {
                     MetricCard(
-                        title = DesktopMessages.t(locale, "apps.metric.forwarding"),
-                        value = appInfos.count { it.forwarding }.toString(),
+                        title = DesktopMessages.t(locale, "apps.metric.enabledSources"),
+                        value = appInfos.count { it.sourceMode == AppSourceMode.ENABLED }.toString(),
                         tone = MetricTone.SUCCESS,
-                        helper = DesktopMessages.t(locale, "apps.metric.forwardingHelper"),
+                        helper = DesktopMessages.t(locale, "apps.metric.enabledSourcesHelper"),
                     )
                 },
                 {
@@ -202,10 +212,11 @@ fun AppsPage(
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(
                     value = draftPackageName,
-                    onValueChange = { draftPackageName = it },
+                    onValueChange = { if (deviceConfigV2) draftPackageName = it },
                     label = { Text(DesktopMessages.t(locale, "apps.packagePlaceholder")) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
+                    enabled = deviceConfigV2 && !console.saving,
                 )
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -213,10 +224,11 @@ fun AppsPage(
                 ) {
                     OutlinedTextField(
                         value = draftLabel,
-                        onValueChange = { draftLabel = it },
+                        onValueChange = { if (deviceConfigV2) draftLabel = it },
                         label = { Text(DesktopMessages.t(locale, "apps.labelPlaceholder")) },
                         singleLine = true,
                         modifier = Modifier.weight(1f),
+                        enabled = deviceConfigV2 && !console.saving,
                     )
                     ActionButton(
                         text = if (console.saving) {
@@ -233,13 +245,14 @@ fun AppsPage(
                             val nextApp = SnapshotAppInfo(
                                 packageName = packageName,
                                 label = draftLabel.trim().ifEmpty { packageName },
+                                sourceMode = AppSourceMode.UNCONFIGURED,
                             )
                             persistApps(listOf(nextApp) + appInfos.filter { it.packageName != packageName })
                             draftPackageName = ""
                             draftLabel = ""
                         },
                         tone = ActionTone.PRIMARY,
-                        enabled = !console.saving,
+                        enabled = !console.saving && deviceConfigV2,
                     )
                 }
             }
@@ -285,6 +298,7 @@ fun AppsPage(
                             filterCount = filterCount,
                             locale = locale,
                             saving = console.saving,
+                            deviceConfigV2 = deviceConfigV2,
                             onPersist = { updated ->
                                 persistApps(appInfos.map { if (it.packageName == item.packageName) updated else it })
                             },
@@ -318,6 +332,7 @@ private fun AppCard(
     filterCount: Int,
     locale: DesktopLocale,
     saving: Boolean,
+    deviceConfigV2: Boolean,
     onPersist: (SnapshotAppInfo) -> Unit,
     onDeleteRequest: () -> Unit,
 ) {
@@ -325,17 +340,14 @@ private fun AppCard(
     var notifyTemplate by remember(item.packageName) { mutableStateOf(item.notifyTemplate) }
 
     fun commitLabel() {
+        if (!deviceConfigV2) return
         if (label != item.label.orEmpty()) onPersist(item.copy(label = label))
     }
 
     fun commitTemplate() {
+        if (!deviceConfigV2) return
         if (notifyTemplate != item.notifyTemplate) {
-            onPersist(
-                item.copy(
-                    notifyTemplate = notifyTemplate,
-                    forwardingConfigured = notifyTemplate.isNotBlank() || item.forwardingConfigured,
-                ),
-            )
+            onPersist(item.copy(notifyTemplate = notifyTemplate))
         }
     }
 
@@ -371,9 +383,13 @@ private fun AppCard(
                     RelayBadge(
                         text = DesktopMessages.t(
                             locale,
-                            if (item.forwarding) "apps.badge.forwardingEnabled" else "apps.badge.forwardingDisabled",
+                            "apps.sourceMode.${item.sourceMode.name}",
                         ),
-                        tone = if (item.forwarding) RelayTone.SUCCESS else RelayTone.MUTED,
+                        tone = when (item.sourceMode) {
+                            AppSourceMode.ENABLED -> RelayTone.SUCCESS
+                            AppSourceMode.DISABLED -> RelayTone.WARNING
+                            AppSourceMode.UNCONFIGURED -> RelayTone.MUTED
+                        },
                     )
                     RelayBadge(
                         text = DesktopMessages.t(locale, "apps.badge.routes", mapOf("count" to routeCount)),
@@ -387,7 +403,7 @@ private fun AppCard(
                 text = DesktopMessages.t(locale, "common.delete"),
                 onClick = onDeleteRequest,
                 tone = ActionTone.DANGER,
-                enabled = !saving,
+                enabled = !saving && deviceConfigV2,
             )
         }
 
@@ -405,47 +421,36 @@ private fun AppCard(
                         .weight(1f)
                         .onFocusChanged { focus -> if (!focus.isFocused) commitLabel() },
                 )
-                SurfaceCard(modifier = Modifier.weight(1f)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = DesktopMessages.t(locale, "apps.forwardingConfigured") + ":",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = ConsoleMuted,
-                        )
-                        Text(
-                            text = DesktopMessages.t(
-                                locale,
-                                if (item.forwardingConfigured) "common.yes" else "common.no",
-                            ),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = ConsoleInk,
-                        )
-                    }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = DesktopMessages.t(locale, "apps.table.sourceMode"),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = ConsoleMuted,
+                    )
+                    RelaySelect(
+                        value = item.sourceMode.name,
+                        options = AppSourceMode.entries.map { mode ->
+                            RelayOption(
+                                value = mode.name,
+                                label = DesktopMessages.t(locale, "apps.sourceMode.${mode.name}"),
+                            )
+                        },
+                        enabled = !saving && deviceConfigV2,
+                        onValueChange = { value ->
+                            AppSourceMode.entries.firstOrNull { it.name == value }?.let { mode ->
+                                onPersist(item.copy(sourceMode = mode))
+                            }
+                        },
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
                 }
             }
 
             ToggleRow(
                 label = DesktopMessages.t(locale, "apps.table.blocked"),
                 checked = item.blocked,
-                enabled = !saving,
+                enabled = !saving && deviceConfigV2,
                 onCheckedChange = { value -> onPersist(item.copy(blocked = value)) },
-            )
-            ToggleRow(
-                label = DesktopMessages.t(locale, "apps.table.forwarding"),
-                checked = item.forwarding,
-                enabled = !saving,
-                onCheckedChange = { value ->
-                    onPersist(
-                        item.copy(
-                            forwarding = value,
-                            forwardingConfigured = value || item.forwardingConfigured,
-                        ),
-                    )
-                },
             )
 
             OutlinedTextField(
@@ -455,7 +460,7 @@ private fun AppCard(
                 minLines = 4,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .onFocusChanged { focus -> if (!focus.isFocused) commitTemplate() },
+                    .onFocusChanged { focus -> if (!focus.isFocused && deviceConfigV2) commitTemplate() },
             )
         }
     }

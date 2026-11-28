@@ -1,6 +1,8 @@
 package io.github.magisk317.relay.android.data.mapper
 
 import io.github.magisk317.forward.contract.json.RelayJson
+import io.github.magisk317.forward.contract.constant.AppSourceMode
+import io.github.magisk317.forward.contract.constant.SenderSubscription
 import io.github.magisk317.forward.db.ForwardAppInfoEntity
 import io.github.magisk317.forward.db.ForwardFilterRuleEntity
 import io.github.magisk317.forward.db.ForwardRouteRuleEntity
@@ -23,8 +25,7 @@ object ForwardConfigMapper {
         packageName = packageName,
         label = label,
         blocked = blocked,
-        forwarding = forwarding,
-        forwardingConfigured = forwardingConfigured,
+        sourceMode = runCatching { AppSourceMode.valueOf(sourceMode) }.getOrDefault(AppSourceMode.UNCONFIGURED),
         notifyTemplate = notifyTemplate,
     )
 
@@ -32,8 +33,7 @@ object ForwardConfigMapper {
         packageName = packageName,
         label = label,
         blocked = blocked,
-        forwarding = forwarding,
-        forwardingConfigured = forwardingConfigured,
+        sourceMode = sourceMode.name,
         notifyTemplate = notifyTemplate,
     )
 
@@ -44,10 +44,7 @@ object ForwardConfigMapper {
         jsonSetting = jsonSetting,
         status = status,
         time = time,
-        receiveCode = receiveCode,
-        receiveNonCode = receiveNonCode,
-        receiveAppNotify = receiveAppNotify,
-        receiveCallNotify = receiveCallNotify,
+        subscriptions = SenderSubscription.fromMask(subscriptionsMask),
         activeSchedule = runCatching {
             RelayJson.decode(SenderActiveSchedule.serializer(), activeScheduleJson)
         }.getOrDefault(SenderActiveSchedule()),
@@ -62,10 +59,7 @@ object ForwardConfigMapper {
         jsonSetting = jsonSetting,
         status = status,
         time = time,
-        receiveCode = receiveCode,
-        receiveNonCode = receiveNonCode,
-        receiveAppNotify = receiveAppNotify,
-        receiveCallNotify = receiveCallNotify,
+        subscriptionsMask = SenderSubscription.maskOf(subscriptions),
         activeScheduleJson = RelayJson.encode(
             SenderActiveSchedule.serializer(),
             SenderActiveScheduleEvaluator.sanitize(activeSchedule),

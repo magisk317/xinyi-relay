@@ -22,6 +22,8 @@ object RelayPrefConst {
     const val KEY_MOBILE_ENTITLEMENT_AUTOMATION_ALLOWED = "mobile_entitlement_automation_allowed"
     const val KEY_MOBILE_ENTITLEMENT_TOKEN = "entitlement_token"
     const val DEFAULT_MOBILE_ENTITLEMENT_AUTOMATION_ALLOWED = false
+    const val KEY_CONTROL_PLANE_CONFIG_V2 = "pref_control_plane_config_v2"
+    const val KEY_CONTROL_PLANE_CONFIG_SCHEMA_VERSION = "pref_control_plane_config_schema_version"
 
     // SMS Code
     const val KEY_SHOW_TOAST = "pref_show_toast"
@@ -213,6 +215,9 @@ object RelayPrefConst {
     const val KEY_REMOTE_AGENT_DEVICE_TOKEN = "pref_remote_agent_device_token"
     const val KEY_REMOTE_AGENT_LAST_APP_CATALOG_DIGEST = "pref_remote_agent_last_app_catalog_digest"
     const val KEY_REMOTE_AGENT_LAST_RECORD_SNAPSHOT_DIGEST = "pref_remote_agent_last_record_snapshot_digest"
+    const val KEY_REMOTE_AGENT_SCHEDULED_TASK_BASELINE = "pref_remote_agent_scheduled_task_baseline"
+    const val KEY_REMOTE_AGENT_PENDING_CONFIG_ACK = "pref_remote_agent_pending_config_ack"
+    const val KEY_REMOTE_AGENT_CONFIG_BASELINE = "pref_remote_agent_config_baseline"
     const val KEY_REMOTE_AGENT_DEVICE_APP_INFOS = "pref_remote_agent_device_app_infos"
     const val KEY_LOCAL_CONFIG_REVISION = "pref_local_config_revision"
     const val KEY_LOCAL_CONFIG_PENDING_LOCAL_CHANGES = "pref_local_config_pending_mutations"

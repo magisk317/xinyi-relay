@@ -356,7 +356,6 @@ private val SENDER_FIELD_SCHEMAS: Map<Int, List<SenderFieldSchema>> = mapOf(
         field("homeserver", SenderFieldKind.TEXT, "Homeserver", "Homeserver"),
         field("username", SenderFieldKind.TEXT, "用户名", "Username"),
         field("password", SenderFieldKind.TEXT, "密码", "Password"),
-        field("accessToken", SenderFieldKind.TEXT, "Access Token", "Access token"),
         field("roomId", SenderFieldKind.TEXT, "Room ID", "Room ID"),
         field(
             "messageType",
@@ -375,6 +374,38 @@ private val SENDER_FIELD_SCHEMAS: Map<Int, List<SenderFieldSchema>> = mapOf(
         field("proxyAuthenticator", SenderFieldKind.BOOLEAN, "代理鉴权", "Proxy auth"),
         field("proxyUsername", SenderFieldKind.TEXT, "代理用户名", "Proxy username"),
         field("proxyPassword", SenderFieldKind.TEXT, "代理密码", "Proxy password"),
+    ),
+    20 to listOf(
+        field("appId", SenderFieldKind.TEXT, "App ID", "App ID"),
+        field("appSecret", SenderFieldKind.PASSWORD, "App Secret", "App secret"),
+        field(
+            "targetType",
+            SenderFieldKind.SELECT,
+            "目标类型",
+            "Target type",
+            options = listOf(
+                option("group", "Group", "群聊"),
+                option("user", "Private chat", "单聊", "單聊"),
+            ),
+        ),
+        field("targetId", SenderFieldKind.TEXT, "目标 ID", "Target ID"),
+        field(
+            "msgType",
+            SenderFieldKind.SELECT,
+            "消息类型",
+            "Message type",
+            options = listOf(
+                option("text", "Text", "文本", "文字"),
+                option("markdown", "Markdown", "Markdown", "Markdown"),
+            ),
+        ),
+        field("titleTemplate", SenderFieldKind.TEXT, "标题模板", "Title template"),
+    ),
+    21 to listOf(
+        field("botToken", SenderFieldKind.PASSWORD, "Bot Token", "Bot token"),
+        field("ilinkUserId", SenderFieldKind.TEXT, "iLink 用户 ID", "iLink user ID"),
+        field("titleTemplate", SenderFieldKind.TEXT, "标题模板", "Title template"),
+        field("apiBaseUrl", SenderFieldKind.TEXT, "iLink API 地址", "iLink API base URL"),
     ),
 )
 
@@ -474,10 +505,7 @@ fun normalizeSnapshotSender(sender: SnapshotSender): SnapshotSender = sender.cop
     jsonSetting = normalizePersistedSenderJson(sender.type, sender.jsonSetting),
     activeSchedule = SenderActiveScheduleEvaluator.sanitize(sender.activeSchedule),
     status = sender.status.asFlag(),
-    receiveCode = sender.receiveCode.asFlag(),
-    receiveNonCode = sender.receiveNonCode.asFlag(),
-    receiveAppNotify = sender.receiveAppNotify.asFlag(),
-    receiveCallNotify = sender.receiveCallNotify.asFlag(),
+    subscriptions = sender.subscriptions.distinct(),
 )
 
 /** Only the Feishu app payload is re-encoded on persist; other types keep their text. */

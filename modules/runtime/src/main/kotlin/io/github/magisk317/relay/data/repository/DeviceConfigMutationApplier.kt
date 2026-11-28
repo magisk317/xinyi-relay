@@ -27,14 +27,40 @@ internal fun applyConfigMutationBatch(
     return current
 }
 
+private fun applyReplaceControlPlaneMutation(
+    base: JsonObject,
+    operation: JsonObject,
+): JsonObject? {
+    val controlPlane = operation["controlPlane"] as? JsonObject ?: return null
+    return buildJsonObject {
+        base.forEach { (key, value) -> put(key, if (key == "controlPlane") controlPlane else value) }
+        if (!base.containsKey("controlPlane")) put("controlPlane", controlPlane)
+    }
+}
+
 private fun applyConfigMutationOperation(
     base: JsonObject,
     operation: JsonObject,
 ): JsonObject? {
     return when (operation["type"]?.jsonPrimitive?.contentOrNull) {
+        "replace_control_plane" -> applyReplaceControlPlaneMutation(base, operation)
         "replace_senders" -> applyReplaceSendersMutation(base, operation)
         "replace_device_apps" -> applyReplaceDeviceAppsMutation(base, operation)
+        "replace_scheduled_tasks" -> applyReplaceScheduledTasksMutation(base, operation)
         else -> null
+    }
+}
+
+private fun applyReplaceScheduledTasksMutation(
+    base: JsonObject,
+    operation: JsonObject,
+): JsonObject? {
+    val tasks = operation["tasks"] as? JsonArray ?: return null
+    return buildJsonObject {
+        base.forEach { (key, value) ->
+            put(key, if (key == "scheduledTasks") tasks else value)
+        }
+        if (!base.containsKey("scheduledTasks")) put("scheduledTasks", tasks)
     }
 }
 

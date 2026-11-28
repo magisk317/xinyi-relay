@@ -25,6 +25,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.magisk317.relay.mobile.core.R
 import io.github.magisk317.forward.engine.sender.SenderActiveSchedule
+import io.github.magisk317.forward.contract.constant.SenderSubscription
 import io.github.magisk317.uikit.foundation.LocalSnackbarHostState
 import io.github.magisk317.relay.ui.sender.SenderCustomTemplateDialog
 import io.github.magisk317.uikit.preference.AppSwitch
@@ -59,14 +60,8 @@ val LocalSenderActiveScheduleEntry = staticCompositionLocalOf<SenderActiveSchedu
 
 @Composable
 fun ForwardToggleSection(
-    receiveCode: Boolean,
-    onReceiveCodeChange: (Boolean) -> Unit,
-    receiveNonCode: Boolean,
-    onReceiveNonCodeChange: (Boolean) -> Unit,
-    receiveAppNotify: Boolean,
-    onReceiveAppNotifyChange: (Boolean) -> Unit,
-    receiveCallNotify: Boolean,
-    onReceiveCallNotifyChange: (Boolean) -> Unit,
+    subscriptions: Set<SenderSubscription>,
+    onSubscriptionsChange: (Set<SenderSubscription>) -> Unit,
     customTemplate: String,
     onCustomTemplateChange: (String) -> Unit,
     activeSchedule: SenderActiveSchedule,
@@ -87,31 +82,54 @@ fun ForwardToggleSection(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            AppText(stringResource(R.string.pref_forwarding_title), role = AppTextRole.Subtitle)
-            ForwardToggleItem(
-                title = stringResource(R.string.pref_forward_sms_code_title),
-                summary = stringResource(R.string.pref_forward_sms_code_summary),
-                checked = receiveCode,
-                onCheckedChange = onReceiveCodeChange,
+            AppText(stringResource(R.string.sender_subscriptions_title), role = AppTextRole.Subtitle)
+            AppText(
+                text = stringResource(R.string.sender_subscriptions_summary),
+                role = AppTextRole.BodySmall,
+                color = appColor(AppColorRole.OnSurfaceVariant),
             )
-            ForwardToggleItem(
-                title = stringResource(R.string.pref_forward_sms_plain_title),
-                summary = stringResource(R.string.pref_forward_sms_plain_summary),
-                checked = receiveNonCode,
-                onCheckedChange = onReceiveNonCodeChange,
-            )
-            ForwardToggleItem(
-                title = stringResource(R.string.pref_forward_app_notify_title),
-                summary = stringResource(R.string.pref_forward_app_notify_summary),
-                checked = receiveAppNotify,
-                onCheckedChange = onReceiveAppNotifyChange,
-            )
-            ForwardToggleItem(
-                title = stringResource(R.string.pref_forward_call_notify_title),
-                summary = stringResource(R.string.pref_forward_call_notify_summary),
-                checked = receiveCallNotify,
-                onCheckedChange = onReceiveCallNotifyChange,
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                SenderSubscriptionItem(
+                    modifier = Modifier.weight(1f),
+                    title = stringResource(R.string.sender_subscription_sms_code),
+                    checked = SenderSubscription.SMS_CODE in subscriptions,
+                    onCheckedChange = { checked ->
+                        onSubscriptionsChange(subscriptions.withSubscription(SenderSubscription.SMS_CODE, checked))
+                    },
+                )
+                SenderSubscriptionItem(
+                    modifier = Modifier.weight(1f),
+                    title = stringResource(R.string.sender_subscription_sms_plain),
+                    checked = SenderSubscription.SMS_PLAIN in subscriptions,
+                    onCheckedChange = { checked ->
+                        onSubscriptionsChange(subscriptions.withSubscription(SenderSubscription.SMS_PLAIN, checked))
+                    },
+                )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                SenderSubscriptionItem(
+                    modifier = Modifier.weight(1f),
+                    title = stringResource(R.string.sender_subscription_app_notify),
+                    checked = SenderSubscription.APP_NOTIFY in subscriptions,
+                    onCheckedChange = { checked ->
+                        onSubscriptionsChange(subscriptions.withSubscription(SenderSubscription.APP_NOTIFY, checked))
+                    },
+                )
+                SenderSubscriptionItem(
+                    modifier = Modifier.weight(1f),
+                    title = stringResource(R.string.sender_subscription_call_notify),
+                    checked = SenderSubscription.CALL_NOTIFY in subscriptions,
+                    onCheckedChange = { checked ->
+                        onSubscriptionsChange(subscriptions.withSubscription(SenderSubscription.CALL_NOTIFY, checked))
+                    },
+                )
+            }
             ForwardConfigActionItem(
                 title = stringResource(R.string.sender_active_schedule_title),
                 summary = buildSenderActiveScheduleSummary(activeSchedule, context),
@@ -168,27 +186,30 @@ fun ForwardToggleSection(
 }
 
 @Composable
-private fun ForwardToggleItem(
+private fun SenderSubscriptionItem(
+    modifier: Modifier,
     title: String,
-    summary: String,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier,
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
             AppText(title, role = AppTextRole.Body)
-            AppText(
-                text = summary,
-                role = AppTextRole.BodySmall,
-                color = appColor(AppColorRole.OnSurfaceVariant),
-            )
         }
         AppSwitch(checked = checked, onCheckedChange = onCheckedChange)
     }
+}
+
+private fun Set<SenderSubscription>.withSubscription(
+    subscription: SenderSubscription,
+    enabled: Boolean,
+): Set<SenderSubscription> = buildSet {
+    addAll(this@withSubscription)
+    if (enabled) add(subscription) else remove(subscription)
 }
 
 @Composable

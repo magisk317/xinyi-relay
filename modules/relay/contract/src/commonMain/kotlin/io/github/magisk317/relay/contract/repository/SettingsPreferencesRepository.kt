@@ -4,6 +4,10 @@ import io.github.magisk317.forward.contract.model.ForwardCommonConfig
 import io.github.magisk317.relay.contract.settings.*
 
 interface SettingsPreferencesRepository {
+    // Canonical module, verification, delivery, and message-category policy.
+    suspend fun getControlPlaneConfig(): ControlPlaneConfigSnapshot
+    suspend fun updateControlPlaneConfig(config: ControlPlaneConfigSnapshot): ControlPlaneConfigSnapshot
+
     // General
     suspend fun getGeneralSettings(): GeneralSettingsSnapshot
     suspend fun updateGeneralSettings(update: GeneralSettingsUpdate): GeneralSettingsSnapshot
@@ -27,14 +31,6 @@ interface SettingsPreferencesRepository {
     // Special Alert
     suspend fun getSpecialAlertSettings(): SpecialAlertSettingsSnapshot
     suspend fun updateSpecialAlertSettings(update: SpecialAlertSettingsUpdate): SpecialAlertSettingsSnapshot
-
-    // Message Type Gates
-    suspend fun getMessageTypeGates(): MessageTypeGateSnapshot
-    suspend fun updateMessageTypeGates(update: MessageTypeGateUpdate): MessageTypeGateSnapshot
-
-    // Forward Type Gates
-    suspend fun getForwardTypeGates(): ForwardTypeGateSnapshot
-    suspend fun updateForwardTypeGates(update: ForwardTypeGateUpdate): ForwardTypeGateSnapshot
 
     // Record Settings
     suspend fun getRecordSettings(): RecordSettingsSnapshot

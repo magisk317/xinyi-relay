@@ -3,8 +3,14 @@ package io.github.magisk317.relay.desktop.config
 import io.github.magisk317.relay.contract.model.SnapshotAppInfo
 import io.github.magisk317.relay.contract.model.SnapshotForwardFilterRule
 import io.github.magisk317.relay.contract.model.SnapshotSender
+import io.github.magisk317.forward.contract.constant.SenderSubscription
+import io.github.magisk317.relay.contract.model.SnapshotScheduledTask
+import io.github.magisk317.relay.contract.settings.CategoryHandlingModes
+import io.github.magisk317.relay.contract.settings.ControlPlaneConfigSnapshot
+import io.github.magisk317.relay.contract.settings.HandlingMode
 import io.github.magisk317.relay.contract.remote.DeviceConfigCommandResponse
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlinx.serialization.json.JsonObject
@@ -15,6 +21,15 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.long
 
 class ConfigMutationsTest {
+
+    @Test
+    fun `device config v2 support requires an explicit true capability`() {
+        assertTrue(supportsDeviceConfigV2(buildJsonObject { put("deviceConfigV2", JsonPrimitive(true)) }))
+        assertFalse(supportsDeviceConfigV2(buildJsonObject { put("deviceConfigV2", JsonPrimitive(false)) }))
+        assertFalse(supportsDeviceConfigV2(buildJsonObject { put("deviceConfigV2", JsonPrimitive("true")) }))
+        assertFalse(supportsDeviceConfigV2(JsonObject(emptyMap())))
+        assertFalse(supportsDeviceConfigV2(null))
+    }
 
     private fun command(
         id: Long,
@@ -44,12 +59,100 @@ class ConfigMutationsTest {
         val root = normalizeConfigRoot(null)
         assertTrue(root.senders.isEmpty())
         assertTrue(root.deviceAppInfos.isEmpty())
+        assertTrue(root.scheduledTasks.isEmpty())
+    }
+
+    @Test
+    fun `legacy mirror sender and app fields normalize before decoding`() {
+        val root = normalizeConfigRoot(
+            kotlinx.serialization.json.Json.parseToJsonElement(
+                """{
+                  "senders":[{"id":1,"type":4,"name":"Legacy","jsonSetting":"{}","status":1,"receiveCode":1,"receiveNonCode":1,"receiveAppNotify":0,"receiveCallNotify":1}],
+                  "rules":[{"id":2,"type":"sms","filed":"all","check":"is","value":"","senderId":1,"status":1,"title":"Legacy rule","senderList":[{"id":3,"type":4,"name":"Nested","jsonSetting":"{}","status":1,"receiveCode":0,"receiveNonCode":1,"receiveAppNotify":0,"receiveCallNotify":0}]}],
+                  "deviceAppInfos":{"7":[
+                    {"packageName":"com.enabled","blocked":false,"forwarding":true,"forwardingConfigured":false},
+                    {"packageName":"com.disabled","blocked":false,"forwarding":false,"forwardingConfigured":true},
+                    {"packageName":"com.unconfigured","blocked":false,"forwarding":false,"forwardingConfigured":false}
+                  ]}
+                }""".trimIndent(),
+            ).jsonObject,
+        )
+
+        assertEquals(
+            listOf(SenderSubscription.SMS_CODE, SenderSubscription.SMS_PLAIN, SenderSubscription.CALL_NOTIFY),
+            root.senders.single().subscriptions,
+        )
+        assertEquals(listOf(SenderSubscription.SMS_PLAIN), root.rules.single().senderList?.single()?.subscriptions)
+        assertEquals(
+            listOf("ENABLED", "DISABLED", "UNCONFIGURED"),
+            root.deviceAppInfos.getValue("7").map { it.sourceMode.name },
+        )
+    }
+
+    @Test
+    fun `scheduled task mirror keeps tombstones and conflict variants`() {
+        val root = normalizeConfigRoot(
+            buildJsonObject {
+                put(
+                    "scheduledTasks",
+                    kotlinx.serialization.json.Json.parseToJsonElement(
+                        """[{"syncId":"task-local","name":"Local","taskType":"sms","cronExpression":"0 9 * * *","simSlot":1,"mobiles":"10086","content":"code","status":0,"createdAt":7,"conflictId":"c1","conflictSide":"local","conflictPreviousStatus":1,"syncDeleted":false}]""",
+                    ),
+                )
+            },
+        )
+
+        val task = root.scheduledTasks.single()
+        assertEquals("task-local", task.syncId)
+        assertEquals("c1", task.conflictId)
+        assertEquals("local", task.conflictSide)
+        assertEquals(1, task.conflictPreviousStatus)
+        assertEquals(7L, task.createdAt)
+    }
+
+    @Test
+    fun `replace_scheduled_tasks previews the full list from a pending command`() {
+        val original = SnapshotScheduledTask(syncId = "task-1", name = "Original")
+        val updated = SnapshotScheduledTask(
+            syncId = "task-2",
+            name = "Remote choice",
+            conflictPreviousStatus = 1,
+        )
+        val mirror = buildJsonObject {
+            put(
+                "scheduledTasks",
+                kotlinx.serialization.json.Json.parseToJsonElement("""[{"syncId":"task-1","name":"Original"}]"""),
+            )
+        }
+        val mutation = buildReplaceScheduledTasksMutation(listOf(updated))
+        val pending = command(3, targetRevision = 8, mutation = mutation)
+
+        val root = deriveEffectiveConfigRoot(mirror, listOf(pending))
+
+        assertEquals(listOf("task-2"), root.scheduledTasks.map { it.syncId })
+        assertEquals(1, root.scheduledTasks.single().conflictPreviousStatus)
+        assertEquals(listOf("task-1"), normalizeConfigRoot(mirror).scheduledTasks.map { it.syncId })
+    }
+
+    @Test
+    fun `scheduled task mutation serializes the exact replacement operation`() {
+        val task = SnapshotScheduledTask(syncId = "task-a", name = "Daily report", createdAt = 123L)
+
+        val operation = (buildReplaceScheduledTasksMutation(listOf(task))["operations"] as kotlinx.serialization.json.JsonArray)
+            .single()
+            .jsonObject
+
+        assertEquals("replace_scheduled_tasks", operation["type"]?.toString()?.trim('"'))
+        assertEquals("task-a", (operation["tasks"] as kotlinx.serialization.json.JsonArray).single().jsonObject["syncId"]?.toString()?.trim('"'))
     }
 
     @Test
     fun `replace_senders swaps the list and prunes dependent rules`() {
         val base = DesktopConfigRoot(
-            senders = listOf(SnapshotSender(id = 1), SnapshotSender(id = 2)),
+            senders = listOf(
+                SnapshotSender(id = 1, subscriptions = listOf(SenderSubscription.SMS_CODE)),
+                SnapshotSender(id = 2, subscriptions = listOf(SenderSubscription.SMS_PLAIN)),
+            ),
             rules = emptyList(),
             forwardFilters = listOf(
                 SnapshotForwardFilterRule(
@@ -73,7 +176,7 @@ class ConfigMutationsTest {
                             put(
                                 "senders",
                                 kotlinx.serialization.json.Json.parseToJsonElement(
-                                    """[{"id":7,"type":3,"name":"telegram"}]""",
+                                    """[{"id":7,"type":3,"name":"telegram","subscriptions":["sms_code"]}]""",
                                 ),
                             )
                             put("removedSenderIds", buildJsonArray { add(JsonPrimitive(1)) })
@@ -116,6 +219,31 @@ class ConfigMutationsTest {
     }
 
     @Test
+    fun `replace_control_plane atomically previews the complete v2 snapshot`() {
+        val controlPlane = ControlPlaneConfigSnapshot(
+            moduleEnabled = false,
+            verificationFeaturesEnabled = true,
+            externalDeliveryEnabled = false,
+            categories = CategoryHandlingModes(
+                smsCode = HandlingMode.FORWARD,
+                smsPlain = HandlingMode.LOCAL_ONLY,
+                appNotify = HandlingMode.OFF,
+                callStart = HandlingMode.FORWARD,
+                callFinal = HandlingMode.OFF,
+            ),
+        )
+        val base = DesktopConfigRoot(senders = listOf(SnapshotSender(id = 9, subscriptions = listOf(SenderSubscription.SMS_CODE))))
+
+        val next = applyMutationBatchToConfigRoot(
+            base,
+            buildReplaceControlPlaneMutation(controlPlane),
+        )
+
+        assertEquals(controlPlane, next.controlPlane)
+        assertEquals(base.senders, next.senders)
+    }
+
+    @Test
     fun `pending commands fold onto the mirror in revision order`() {
         val mirror = buildJsonObject {
             put(
@@ -123,8 +251,8 @@ class ConfigMutationsTest {
                 kotlinx.serialization.json.Json.parseToJsonElement("""[{"id":1,"name":"base"}]"""),
             )
         }
-        val first = command(1, targetRevision = 2, mutation = buildReplaceSendersMutation(listOf(SnapshotSender(id = 1, name = "first"))))
-        val second = command(2, targetRevision = 3, mutation = buildReplaceSendersMutation(listOf(SnapshotSender(id = 1, name = "second"))))
+        val first = command(1, targetRevision = 2, mutation = buildReplaceSendersMutation(listOf(SnapshotSender(id = 1, name = "first", subscriptions = listOf(SenderSubscription.SMS_CODE)))))
+        val second = command(2, targetRevision = 3, mutation = buildReplaceSendersMutation(listOf(SnapshotSender(id = 1, name = "second", subscriptions = listOf(SenderSubscription.SMS_CODE)))))
         val root = deriveEffectiveConfigRoot(mirror, listOf(second, first))
         assertEquals(listOf("second"), root.senders.map { it.name })
     }
@@ -139,7 +267,7 @@ class ConfigMutationsTest {
                 },
             )
         }
-        val base = DesktopConfigRoot(senders = listOf(SnapshotSender(id = 5)))
+        val base = DesktopConfigRoot(senders = listOf(SnapshotSender(id = 5, subscriptions = listOf(SenderSubscription.SMS_CODE))))
         assertEquals(base, applyMutationBatchToConfigRoot(base, mutation))
     }
 
@@ -166,7 +294,7 @@ class ConfigMutationsTest {
 
     @Test
     fun `built mutations carry the operation payload`() {
-        val mutation = buildReplaceSendersMutation(listOf(SnapshotSender(id = 3)), removedSenderIds = listOf(1, 2))
+        val mutation = buildReplaceSendersMutation(listOf(SnapshotSender(id = 3, subscriptions = listOf(SenderSubscription.SMS_CODE))), removedSenderIds = listOf(1, 2))
         val operation = (mutation["operations"] as kotlinx.serialization.json.JsonArray)
             .first()
             .jsonObject

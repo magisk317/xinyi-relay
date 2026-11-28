@@ -110,7 +110,7 @@ val coreModule = module {
             simSlotRemarkResolver = { simSlot -> preferenceDataSource.getSimSlotRemark(simSlot) },
         )
     }
-    single { EventGatekeeper(get(), get()) }
+    single { EventGatekeeper(get(), get<SettingsPreferencesRepository>(), get()) }
     single { RoutingResolver(get<ForwardDatabase>()) }
     single { SenderSelector() }
     single {

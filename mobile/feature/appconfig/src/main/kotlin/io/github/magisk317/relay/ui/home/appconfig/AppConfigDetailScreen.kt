@@ -24,6 +24,9 @@ import io.github.magisk317.relay.mobile.core.R
 import io.github.magisk317.uikit.theme.UiKitStyle
 import io.github.magisk317.uikit.theme.currentUiKitStyle
 import io.github.magisk317.forward.engine.model.ReadRecordData
+import io.github.magisk317.forward.contract.constant.AppSourceMode
+import io.github.magisk317.relay.ui.common.SegmentedOption
+import io.github.magisk317.relay.ui.common.SingleChoiceSegmentedSelector
 import org.koin.compose.viewmodel.koinViewModel
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -47,6 +50,7 @@ fun AppConfigDetailScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val app = uiState.apps.firstOrNull { it.packageName == packageName } ?: viewModel.getAppByPackageName(packageName)
     val appLogs by remember(packageName) { viewModel.appNotifyLogsFlow(packageName) }
+
         .collectAsStateWithLifecycle(initialValue = emptyList())
     val context = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
@@ -89,11 +93,10 @@ if (app == null) {
                     },
                 )
                 AppHorizontalDivider()
-                ConfigToggleRow(
-                    title = stringResource(R.string.label_app_notify_source_enabled),
-                    checked = app.forwarding,
-                    onCheckedChange = {
-                        viewModel.setForwarding(app.packageName, it)
+                AppSourceModeRow(
+                    sourceMode = app.sourceMode,
+                    onSourceModeChange = { mode ->
+                        viewModel.setSourceMode(app.packageName, mode)
                         scope.launch {
                             snackbarHostState.showLatestSnackbar(context.getString(R.string.pref_sync_snackbar))
                         }
@@ -155,6 +158,37 @@ if (app == null) {
             hostState = snackbarHostState,
             modifier = Modifier
                 .navigationBarsPadding(),
+        )
+    }
+}
+
+@Composable
+private fun AppSourceModeRow(
+    sourceMode: AppSourceMode,
+    onSourceModeChange: (AppSourceMode) -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        AppText(text = stringResource(R.string.app_source_mode_title))
+        AppText(
+            text = stringResource(R.string.app_source_mode_summary),
+            role = AppTextRole.BodySmall,
+            color = appColor(AppColorRole.OnSurfaceVariant),
+        )
+        SingleChoiceSegmentedSelector(
+            options = AppSourceMode.entries.map { mode ->
+                SegmentedOption(
+                    value = mode,
+                    label = stringResource(mode.labelRes()),
+                )
+            },
+            selected = sourceMode,
+            onSelect = onSourceModeChange,
+            modifier = Modifier.fillMaxWidth(),
         )
     }
 }

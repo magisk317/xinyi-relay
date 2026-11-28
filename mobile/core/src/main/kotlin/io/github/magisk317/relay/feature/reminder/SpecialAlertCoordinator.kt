@@ -61,6 +61,19 @@ object SpecialAlertCoordinator {
             }
 
             MessageType.CALL_NOTIFY -> {
+                val decision = RuntimeGraph.from(context).eventGatekeeper.check(event, traceId.orEmpty())
+                if (!decision.allowed) {
+                    ForwardFlowLog.i(
+                        traceId,
+                        "Call special alert skipped by gate reason=${decision.reason}",
+                    )
+                    emit(
+                        result = "skip",
+                        reason = decision.reason.ifBlank { "gate_denied" },
+                        msgType = "call_notify",
+                    )
+                    return
+                }
                 val enabled = RuntimeSettingsCache.getSpecialAlertSettings(
                     RuntimeGraph.from(context).settingsRepository,
                 ).callAlertLocalEnabled

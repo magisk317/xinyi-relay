@@ -43,14 +43,6 @@ private const val DIALOG_WIDTH_FRACTION = 0.92f
 internal fun ForwardCommonConfigDialog(
     currentConfig: ForwardCommonConfig,
     simRemarkSettings: SimRemarkSettingsSnapshot,
-    smsCodeEnabled: Boolean,
-    smsPlainEnabled: Boolean,
-    onSmsCodeToggle: (Boolean) -> Unit,
-    onSmsPlainToggle: (Boolean) -> Unit,
-    forwardSmsCodeEnabled: Boolean,
-    forwardSmsPlainEnabled: Boolean,
-    onForwardSmsCodeToggle: (Boolean) -> Unit,
-    onForwardSmsPlainToggle: (Boolean) -> Unit,
     onDismiss: () -> Unit,
     onSave: (ForwardCommonConfig) -> Unit,
 ) {
@@ -98,44 +90,6 @@ internal fun ForwardCommonConfigDialog(
                     .verticalScroll(scrollState),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                AppText(
-                    text = stringResource(R.string.sender_gate_ingress_title),
-                    role = AppTextRole.Subtitle,
-                )
-                AppText(
-                    text = stringResource(R.string.sender_gate_ingress_summary_sms),
-                    role = AppTextRole.BodySmall,
-                )
-                ConfigGateToggle(
-                    title = stringResource(id = R.string.pref_msg_type_sms_code_title),
-                    summary = stringResource(id = R.string.pref_msg_type_sms_code_summary),
-                    checked = smsCodeEnabled,
-                    onCheckedChange = onSmsCodeToggle,
-                )
-                ConfigGateToggle(
-                    title = stringResource(id = R.string.pref_msg_type_sms_plain_title),
-                    summary = stringResource(id = R.string.pref_msg_type_sms_plain_summary),
-                    checked = smsPlainEnabled,
-                    onCheckedChange = onSmsPlainToggle,
-                )
-                AppHorizontalDivider()
-                AppText(
-                    text = stringResource(R.string.sender_gate_forwarding_title),
-                    role = AppTextRole.Subtitle,
-                )
-                ConfigGateToggle(
-                    title = stringResource(id = R.string.pref_forward_sms_code_title),
-                    summary = stringResource(id = R.string.pref_forward_sms_code_summary),
-                    checked = forwardSmsCodeEnabled,
-                    onCheckedChange = onForwardSmsCodeToggle,
-                )
-                ConfigGateToggle(
-                    title = stringResource(id = R.string.pref_forward_sms_plain_title),
-                    summary = stringResource(id = R.string.pref_forward_sms_plain_summary),
-                    checked = forwardSmsPlainEnabled,
-                    onCheckedChange = onForwardSmsPlainToggle,
-                )
-                AppHorizontalDivider()
                 AppTextField(
                     state = templateState.state,
                     modifier = Modifier
@@ -223,10 +177,6 @@ internal fun AppNotifyTemplateDialog(
     currentTemplate: String,
     currentCommonConfig: ForwardCommonConfig,
     simRemarkSettings: SimRemarkSettingsSnapshot,
-    appNotifyEnabled: Boolean,
-    onAppNotifyToggle: (Boolean) -> Unit,
-    forwardAppNotifyEnabled: Boolean,
-    onForwardAppNotifyToggle: (Boolean) -> Unit,
     onDismiss: () -> Unit,
     onSave: (String) -> Unit,
 ) {
@@ -274,32 +224,6 @@ internal fun AppNotifyTemplateDialog(
                     .verticalScroll(scrollState),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                AppText(
-                    text = stringResource(R.string.sender_gate_ingress_title),
-                    role = AppTextRole.Subtitle,
-                )
-                AppText(
-                    text = stringResource(R.string.sender_gate_ingress_summary_event),
-                    role = AppTextRole.BodySmall,
-                )
-                ConfigGateToggle(
-                    title = stringResource(id = R.string.pref_msg_type_app_notify_title),
-                    summary = stringResource(id = R.string.pref_msg_type_app_notify_summary),
-                    checked = appNotifyEnabled,
-                    onCheckedChange = onAppNotifyToggle,
-                )
-                AppHorizontalDivider()
-                AppText(
-                    text = stringResource(R.string.sender_gate_forwarding_title),
-                    role = AppTextRole.Subtitle,
-                )
-                ConfigGateToggle(
-                    title = stringResource(id = R.string.pref_forward_app_notify_title),
-                    summary = stringResource(id = R.string.pref_forward_app_notify_summary),
-                    checked = forwardAppNotifyEnabled,
-                    onCheckedChange = onForwardAppNotifyToggle,
-                )
-                AppHorizontalDivider()
                 AppTextField(
                     state = templateState.state,
                     modifier = Modifier
@@ -381,12 +305,6 @@ internal fun CallNotifyTemplateDialog(
     currentTemplate: String,
     currentCommonConfig: ForwardCommonConfig,
     simRemarkSettings: SimRemarkSettingsSnapshot,
-    callNotifyEnabled: Boolean,
-    onCallNotifyToggle: (Boolean) -> Unit,
-    forwardCallNotifyEnabled: Boolean,
-    onForwardCallNotifyToggle: (Boolean) -> Unit,
-    forwardCallNotifyFinalEnabled: Boolean,
-    onForwardCallNotifyFinalToggle: (Boolean) -> Unit,
     onDismiss: () -> Unit,
     onSave: (String) -> Unit,
 ) {
@@ -434,38 +352,6 @@ internal fun CallNotifyTemplateDialog(
                     .verticalScroll(scrollState),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                AppText(
-                    text = stringResource(R.string.sender_gate_ingress_title),
-                    role = AppTextRole.Subtitle,
-                )
-                AppText(
-                    text = stringResource(R.string.sender_gate_ingress_summary_event),
-                    role = AppTextRole.BodySmall,
-                )
-                ConfigGateToggle(
-                    title = stringResource(id = R.string.pref_msg_type_call_notify_title),
-                    summary = stringResource(id = R.string.pref_msg_type_call_notify_summary),
-                    checked = callNotifyEnabled,
-                    onCheckedChange = onCallNotifyToggle,
-                )
-                AppHorizontalDivider()
-                AppText(
-                    text = stringResource(R.string.sender_gate_forwarding_title),
-                    role = AppTextRole.Subtitle,
-                )
-                ConfigGateToggle(
-                    title = stringResource(id = R.string.pref_forward_call_notify_title),
-                    summary = stringResource(id = R.string.pref_forward_call_notify_summary),
-                    checked = forwardCallNotifyEnabled,
-                    onCheckedChange = onForwardCallNotifyToggle,
-                )
-                ConfigGateToggle(
-                    title = stringResource(id = R.string.pref_forward_call_notify_final_title),
-                    summary = stringResource(id = R.string.pref_forward_call_notify_final_summary),
-                    checked = forwardCallNotifyFinalEnabled,
-                    onCheckedChange = onForwardCallNotifyFinalToggle,
-                )
-                AppHorizontalDivider()
                 AppTextField(
                     state = templateState.state,
                     modifier = Modifier

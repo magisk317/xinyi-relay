@@ -14,6 +14,7 @@ import io.github.magisk317.forward.engine.model.NotifyRouteRuleImpl
 import io.github.magisk317.forward.engine.model.NotifyRouteRuleData
 import io.github.magisk317.forward.engine.model.Rule
 import io.github.magisk317.forward.engine.model.Sender
+import io.github.magisk317.forward.contract.constant.AppSourceMode
 import io.github.magisk317.forward.engine.sender.SenderActiveSchedule as ForwardSenderActiveSchedule
 import io.github.magisk317.forward.engine.sender.SenderActiveScheduleRange as ForwardSenderActiveScheduleRange
 import io.github.magisk317.forward.engine.sender.SenderActiveScheduleRule as ForwardSenderActiveScheduleRule
@@ -29,10 +30,7 @@ internal fun Sender.toSnapshot(): SnapshotSender = SnapshotSender(
     jsonSetting = jsonSetting,
     status = status,
     time = time.time,
-    receiveCode = receiveCode,
-    receiveNonCode = receiveNonCode,
-    receiveAppNotify = receiveAppNotify,
-    receiveCallNotify = receiveCallNotify,
+    subscriptions = subscriptions.toList(),
     activeSchedule = activeSchedule.toLegacySchedule(),
     priority = priority,
     customTemplate = customTemplate,
@@ -45,10 +43,7 @@ internal fun SnapshotSender.toSnapshotDomain(): Sender = Sender(
     jsonSetting = jsonSetting,
     status = status,
     time = Date(time),
-    receiveCode = receiveCode,
-    receiveNonCode = receiveNonCode,
-    receiveAppNotify = receiveAppNotify,
-    receiveCallNotify = receiveCallNotify,
+    subscriptions = subscriptions.toSet(),
     activeSchedule = activeSchedule.toForwardSchedule(),
     priority = priority,
     customTemplate = customTemplate,
@@ -98,8 +93,7 @@ internal fun AppInfoData.toSnapshot(): SnapshotAppInfo = SnapshotAppInfo(
     packageName = packageName,
     label = label,
     blocked = blocked,
-    forwarding = forwarding,
-    forwardingConfigured = forwardingConfigured,
+    sourceMode = this.sourceMode,
     notifyTemplate = notifyTemplate,
 )
 
@@ -107,8 +101,7 @@ internal fun SnapshotAppInfo.toSnapshotDomain(): AppInfoData = AppInfoImpl(
     packageName = packageName,
     label = label,
     blocked = blocked,
-    forwarding = forwarding,
-    forwardingConfigured = forwardingConfigured,
+    sourceMode = this.sourceMode,
     notifyTemplate = notifyTemplate,
 )
 

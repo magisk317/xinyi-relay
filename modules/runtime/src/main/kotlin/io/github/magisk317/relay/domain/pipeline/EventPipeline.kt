@@ -23,6 +23,7 @@ import io.github.magisk317.forward.engine.model.Sender
 import io.github.magisk317.forward.engine.pipeline.SenderSelector
 import io.github.magisk317.forward.engine.schedule.ForwardSilentPeriodEvaluator
 import android.content.Context
+import io.github.magisk317.forward.contract.constant.EventOrigin
 import io.github.magisk317.xposed.logging.MagiskOtel
 
 data class EventPipelineResult(
@@ -77,11 +78,17 @@ class EventPipeline(
             MagiskOtel.event(name = "sms.event", attributes = attrs, statusOk = statusOk)
         }
         try {
+            XLog.i(
+                message = "Battery/event pipeline entered: trace=${traceId.orEmpty()} " +
+                    "origin=${event.origin} type=${event.messageType} " +
+                    "source=${event.sourceType} targetSenderIds=${event.targetSenderIds}",
+            )
             ForwardDatabaseBootstrapper.awaitReady()
+            XLog.i(message = "Battery/event pipeline database ready: trace=${traceId.orEmpty()}")
             var recordContext = resolveRecordContext(event, preferredRecordId)
             val gateDecision = eventGatekeeper.check(event, traceId.orEmpty())
             if (!gateDecision.allowed) {
-                ForwardFlowLog.w(traceId, "Event gate blocked type=${event.messageType} reason=${gateDecision.reason}")
+                XLog.w(message = "Battery/event pipeline gate blocked: trace=${traceId.orEmpty()} reason=${gateDecision.reason}")
                 dispatchResultWriter.persistForwardResult(
                     recordId = recordContext.recordId,
                     results = emptyList(),
@@ -92,7 +99,23 @@ class EventPipeline(
                 return EventPipelineResult(dispatched = false, blockedReason = gateDecision.reason)
             }
 
-            val preRouteDecision = routingResolver.evaluatePreRoute(event)
+            if (!gateDecision.dispatchAllowed) {
+                XLog.i(message = "Battery/event pipeline local-only: trace=${traceId.orEmpty()} reason=${gateDecision.reason}")
+                dispatchResultWriter.persistForwardResult(
+                    recordId = recordContext.recordId,
+                    results = emptyList(),
+                    defaultMessage = gateDecision.reason,
+                    msgTypeForAnalytics = recordContext.smsMsgType,
+                )
+                emit(result = "skip", reason = gateDecision.reason)
+                return EventPipelineResult(dispatched = false, blockedReason = gateDecision.reason)
+            }
+
+            val preRouteDecision = if (event.origin == EventOrigin.INTERNAL) {
+                io.github.magisk317.forward.engine.filter.ForwardFilterDecision(blocked = false)
+            } else {
+                routingResolver.evaluatePreRoute(event)
+            }
             if (preRouteDecision.blocked) {
                 ForwardFlowLog.w(
                     traceId,
@@ -107,50 +130,6 @@ class EventPipeline(
                 )
                 emit(result = "skip", reason = "pre_route_blocked")
                 return EventPipelineResult(dispatched = false, blockedReason = preRouteDecision.reason)
-            }
-
-            if (!preferenceDataSource.getBoolean(
-                    PrefConst.KEY_MOBILE_ENTITLEMENT_AUTOMATION_ALLOWED,
-                    PrefConst.DEFAULT_MOBILE_ENTITLEMENT_AUTOMATION_ALLOWED,
-                )
-            ) {
-                val reason = "设备激活状态已失效"
-                dispatchResultWriter.persistForwardResult(
-                    recordId = recordContext.recordId,
-                    results = emptyList(),
-                    defaultMessage = reason,
-                    forcedStatus = SmsMsg.FORWARD_STATUS_BLOCKED,
-                    msgTypeForAnalytics = recordContext.smsMsgType,
-                )
-                ForwardFlowLog.i(traceId, "Mobile entitlement gate blocked sender dispatch type=${event.messageType}")
-                emit(result = "skip", reason = "mobile_entitlement")
-                return EventPipelineResult(dispatched = false, blockedReason = reason)
-            }
-
-            if (!preferenceDataSource.getBoolean(PrefConst.KEY_RELAY_FEATURES_ENABLED, true)) {
-                val reason = "转发功能已关闭"
-                dispatchResultWriter.persistForwardResult(
-                    recordId = recordContext.recordId,
-                    results = emptyList(),
-                    defaultMessage = reason,
-                    msgTypeForAnalytics = recordContext.smsMsgType,
-                )
-                ForwardFlowLog.i(traceId, "Relay feature gate blocked sender dispatch type=${event.messageType}")
-                emit(result = "skip", reason = "relay_disabled")
-                return EventPipelineResult(dispatched = false, blockedReason = reason)
-            }
-
-            if (!isForwardTypeEnabled(event)) {
-                val reason = "转发开关已关闭"
-                dispatchResultWriter.persistForwardResult(
-                    recordId = recordContext.recordId,
-                    results = emptyList(),
-                    defaultMessage = reason,
-                    msgTypeForAnalytics = recordContext.smsMsgType,
-                )
-                ForwardFlowLog.i(traceId, "Forward type gate blocked sender dispatch type=${event.messageType}")
-                emit(result = "skip", reason = "type_disabled")
-                return EventPipelineResult(dispatched = false, blockedReason = reason)
             }
 
             return runCatching {
@@ -172,6 +151,12 @@ class EventPipeline(
                 val senderResolution = resolveSenders(event, traceId)
                 if (senderResolution.selectedSenders.isEmpty()) {
                     val reason = senderResolution.blockedReason ?: "未启用任何转发通道"
+                    XLog.w(
+                        message = "Battery/event pipeline no eligible senders: " +
+                            "trace=${traceId.orEmpty()} reason=$reason " +
+                            "all=${senderResolution.allSenders.size} " +
+                            "enabled=${senderResolution.enabledSenders.size}",
+                    )
                     dispatchResultWriter.persistForwardResult(
                         recordId = recordContext.recordId,
                         results = emptyList(),
@@ -214,6 +199,10 @@ class EventPipeline(
                     }
                 }
 
+                XLog.i(
+                    message = "Battery/event pipeline dispatching: trace=${traceId.orEmpty()} " +
+                        "selectedSenders=${senderResolution.selectedSenders.map { it.id }}",
+                )
                 val dispatchResults = dispatchExecutor.dispatchToSenders(
                     senderResolution.selectedSenders,
                     payloadProvider,
@@ -225,6 +214,10 @@ class EventPipeline(
                     results = dispatchResults,
                     defaultMessage = "未启用任何转发通道",
                     msgTypeForAnalytics = recordContext.smsMsgType,
+                )
+                XLog.i(
+                    message = "Battery/event pipeline dispatch complete: trace=${traceId.orEmpty()} " +
+                        "results=${dispatchResults.map { "${it.senderId}:${it.success}:${it.message}" }}",
                 )
                 emit(result = "ok", reason = "dispatched")
                 EventPipelineResult(dispatched = true)
@@ -255,6 +248,9 @@ class EventPipeline(
         preferredRecordId: Long?,
     ): RecordContext {
         val smsMsgType = resolveSmsMsgType(event.messageType)
+        // INTERNAL reminders bypass user-message category and sender gates, but record retention
+        // remains an independent preference. A disabled app-notify record switch must not prevent
+        // the targeted reminder from reaching its sender.
         val canRecord = isMessageTypeRecordEnabled(event.messageType)
         var recordId = preferredRecordId ?: dispatchResultWriter.findRecordIdByFingerprint(
             sender = event.sender,
@@ -427,40 +423,6 @@ class EventPipeline(
             }
 
             else -> commonConfig
-        }
-    }
-
-    private suspend fun isForwardTypeEnabled(event: RelayEvent): Boolean {
-        return when (event.messageType) {
-            MessageType.SMS_CODE -> preferenceDataSource.getBoolean(
-                PrefConst.KEY_FORWARD_SMS_CODE_ENABLED,
-                defaultForwardEnabled(MessageType.SMS_CODE),
-            )
-            MessageType.SMS_PLAIN -> preferenceDataSource.getBoolean(
-                PrefConst.KEY_FORWARD_SMS_PLAIN_ENABLED,
-                defaultForwardEnabled(MessageType.SMS_PLAIN),
-            )
-            MessageType.APP_NOTIFY -> preferenceDataSource.getBoolean(
-                PrefConst.KEY_FORWARD_APP_NOTIFY_ENABLED,
-                defaultForwardEnabled(MessageType.APP_NOTIFY),
-            )
-            MessageType.CALL_NOTIFY -> {
-                val key = if (event.isCallAlertStart()) {
-                    PrefConst.KEY_FORWARD_CALL_NOTIFY_ENABLED
-                } else {
-                    PrefConst.KEY_FORWARD_CALL_NOTIFY_FINAL_ENABLED
-                }
-                preferenceDataSource.getBoolean(key, defaultForwardEnabled(MessageType.CALL_NOTIFY))
-            }
-        }
-    }
-
-    private fun defaultForwardEnabled(messageType: MessageType): Boolean {
-        return when (messageType) {
-            MessageType.SMS_CODE -> true
-            MessageType.SMS_PLAIN -> true
-            MessageType.APP_NOTIFY -> true
-            MessageType.CALL_NOTIFY -> false
         }
     }
 
