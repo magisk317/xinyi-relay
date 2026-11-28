@@ -56,6 +56,8 @@ val uiModule = module {
                 artifactPath = "ci-dist/io.github.magisk317.xinyi.relay/{versionName}/app-ci.apk",
                 versionSidecarPath = "ci-dist/io.github.magisk317.xinyi.relay/version.txt",
                 manifestPath = "ci-dist/io.github.magisk317.xinyi.relay/{versionName}/app-ci-manifest.json",
+                announcementPath = "ci-dist/telegram-announcement.txt",
+                announcementJobName = "telegram:ci",
             ),
             isPlayFlavor = { isPlayFlavor },
             buildProvenance = { isCiOrDebug },
