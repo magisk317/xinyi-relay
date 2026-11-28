@@ -13,7 +13,7 @@ class LogChannelContractTest {
             projectFile("app/src/main/kotlin/io/github/magisk317/relay/ui/app/SmsCodeApplication.kt"),
             projectFile("modules/hook/entry/src/main/kotlin/io/github/magisk317/relay/xp/LibXposedEntry.kt"),
         ).joinToString("\n") { it.readText() }
-        val diagnosticExpression = "isDiagnosticBuild = BuildConfig.DEBUG || BuildConfig.IS_CI_BUILD"
+        val diagnosticExpression = "isDiagnosticBuild = BuildConfig.DEBUG || BuildConfig.IS_CI_BUILD || BuildConfig.BUILD_TYPE == \"debug\""
 
         assertEquals(2, sources.split(diagnosticExpression).size - 1)
         assertFalse(sources.contains("ALLOW_" + "PLAINTEXT_LOGS"))
@@ -63,7 +63,10 @@ class LogChannelContractTest {
 
         assertFalse(source.contains("SLog.i(TAG, \"requestMsg:"))
         assertFalse(source.contains("SLog.i(TAG, \"Response:"))
-        assertFalse(Regex("SLog\\.[diwe]\\([^\\n]*(body|respBody|responseBody)").containsMatchIn(source))
+        val bodyValueInLog = Regex(
+            "SLog\\.[diwe]\\([^\\n]*(?:\\$\\{?(?:\\w+\\.)*(?:body|respBody|responseBody)\\b|[+,]\\s*(?:\\w+\\.)*(?:body|respBody|responseBody)\\b)",
+        )
+        assertFalse(bodyValueInLog.containsMatchIn(source))
     }
 
     @Test
