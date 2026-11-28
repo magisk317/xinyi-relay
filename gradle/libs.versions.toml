@@ -78,8 +78,8 @@ jetbrains-compose = "1.13.0-rc01"
 zxing = "3.5.4"
 google-id = "1.2.1"
 mobile-entitlement = "0.4.0"
-versionCode = "58"
-versionName = "0.4.5"
+versionCode = "59"
+versionName = "0.4.6"
 matrix-sdk-android = "26.11.17"
 
 [libraries]
