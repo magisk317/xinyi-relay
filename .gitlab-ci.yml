@@ -69,6 +69,11 @@ variables:
   MAGISK_ANDROID_RELEASE_PACKAGE_NAME: "io.github.magisk317.xinyi.relay"
   MAGISK_ANDROID_RELEASE_PLAY_URL: "https://play.google.com/store/apps/details?id=io.github.magisk317.xinyi.relay"
   MAGISK_ANDROID_RELEASE_GITHUB_REPOSITORY: "magisk317/xinyi-relay"
+  # Issue references in this repo point at the XSC tracker (xinyi's GitHub
+  # mirror has issues disabled), so the map is fleet-global: the Telegram
+  # release notes renderer and the release guard's issue-link check must both
+  # see it or the guard verifies the wrong project.
+  MAGISK_TELEGRAM_ISSUE_LINKS: "274=https://github.com/magisk317/XposedSmsCode/issues/274,275=https://github.com/magisk317/XposedSmsCode/issues/275"
   MAGISK_ANDROID_RELEASE_MODULES_REPO: "Xposed-Modules-Repo/io.github.magisk317.xinyi.relay"
   MAGISK_ANDROID_RELEASE_PUBLISH_PLAY: "true"
   # Public SHA-256 fingerprint of the production APK signing certificate.
@@ -1125,7 +1130,6 @@ telegram:release:
     MAGISK_TELEGRAM_PROJECT_NAME: "XinyiRelay"
     MAGISK_TELEGRAM_RELEASE_EXPECTED_ARTIFACT_COUNT: "2"
     MAGISK_TELEGRAM_RELEASE_ARTIFACT_CAPTION: "📦 XinyiRelay $CI_COMMIT_TAG · arm64-v8a · release + debug"
-    MAGISK_TELEGRAM_ISSUE_LINKS: "274=https://github.com/magisk317/XposedSmsCode/issues/274,275=https://github.com/magisk317/XposedSmsCode/issues/275"
     MAGISK_TELEGRAM_IMAGE_LIST_COMMAND: "bash scripts/ci/gitlab_backend_container.sh list-images"
     # Use TG_RELEASE_CHAT_ID instead of TG_CHAT_ID so that the project-level
     # TG_CHAT_ID (which retargets CI to the new room) does NOT override this.
