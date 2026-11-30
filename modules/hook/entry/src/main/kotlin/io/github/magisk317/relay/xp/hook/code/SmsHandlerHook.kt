@@ -24,6 +24,7 @@ import io.github.magisk317.relay.xp.hook.PhoneHookTargetPackages
 import io.github.magisk317.relay.xp.hook.helper.XinyiHookHostCapabilities
 import io.github.magisk317.smscode.xposed.hook.telephony.SmsHookRuntimeContext
 import io.github.magisk317.smscode.xposed.hook.telephony.SmsHookRuntimeSession
+import io.github.magisk317.xposed.capability.helper.SmsHookContextRecovery
 import io.github.magisk317.xposed.logging.XLog
 import io.github.magisk317.relay.xp.helper.ModuleConflictArbiter
 import io.github.magisk317.relay.xp.helper.SmsCodeConflictNoticeHelper
@@ -376,7 +377,7 @@ class SmsHandlerHook : BaseHook() {
             return
         }
         val eventId = ensureEventId(intent)
-        val runtime = runtimeSession.currentOrResolveWithFallback(param.thisObject)
+        val runtime = ensureRuntimeForDispatch(param, receiverIndex)
         runtime?.phoneContext?.let { phoneContext ->
             HookTargetDiagnostics.logInboundSmsRuntimeHitAtInfo(
                 source = "SmsHandlerHook#dispatchIntent",
@@ -514,6 +515,63 @@ class SmsHandlerHook : BaseHook() {
                 XLog.e(message = "Pending sms replay failed: event_id=%s %s", entry.eventId, it.message ?: "unknown")
             }
         }
+    }
+
+    private fun ensureRuntimeForDispatch(param: MethodHookParam, receiverIndex: Int): SmsHookRuntimeContext? {
+        runtimeSession.currentOrResolve()?.let { return it }
+        XLog.w(
+            message = "SmsHandlerHook dispatch runtime missing, attempt recovery: owner=%s receiverIndex=%d argCount=%d",
+            param.thisObject?.javaClass?.name ?: "<none>",
+            receiverIndex,
+            param.args.size,
+        )
+        val recovered = resolveDispatchPhoneContext(param, receiverIndex) ?: run {
+            XLog.e(
+                message = "SmsHandlerHook dispatch runtime recovery skipped: no phone context owner=%s receiverIndex=%d argCount=%d",
+                param.thisObject?.javaClass?.name ?: "<none>",
+                receiverIndex,
+                param.args.size,
+            )
+            return null
+        }
+        val recoveredPhoneContext = recovered.context
+        XLog.w(
+            message = "SmsHandlerHook dispatch runtime recovery context: source=%s package=%s process=%s",
+            recovered.source,
+            recoveredPhoneContext.packageName,
+            recoveredPhoneContext.applicationInfo?.processName ?: recoveredPhoneContext.packageName,
+        )
+        val outcome = constructorInitializer.handle(recoveredPhoneContext)
+        if (!outcome.initialized) {
+            XLog.e(
+                message = "SmsHandlerHook dispatch runtime recovery failed: source=%s reason=%s package=%s",
+                recovered.source,
+                outcome.stopReason ?: "unknown",
+                recoveredPhoneContext.packageName,
+            )
+            return null
+        }
+        return runtimeSession.currentOrResolve().also { runtime ->
+            if (runtime != null) {
+                XLog.w(
+                    message = "SmsHandlerHook dispatch runtime recovered: source=%s package=%s process=%s",
+                    recovered.source,
+                    runtime.phoneContext.packageName,
+                    runtime.phoneContext.applicationInfo?.processName ?: runtime.phoneContext.packageName,
+                )
+            }
+        }
+    }
+
+    private fun resolveDispatchPhoneContext(param: MethodHookParam, receiverIndex: Int): SmsHookContextRecovery.RecoveredContext? {
+        SmsHookContextRecovery.resolveFirst(
+            param.thisObject to "handler",
+            param.args.getOrNull(receiverIndex) to "receiver",
+        )?.let { return it }
+        param.args.forEachIndexed { index, arg ->
+            SmsHookContextRecovery.resolve(arg, "arg[$index]")?.let { return it }
+        }
+        return null
     }
 
     private fun scheduleBlacklistDelete(pluginContext: Context, phoneContext: Context, smsMsg: SmsMsg) {
