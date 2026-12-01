@@ -348,6 +348,10 @@ backend:container:amd64:
   resource_group: xinyi-backend-docker-amd64
   stage: build
   allow_failure: true
+  variables:
+    # 2026-12-01: daocloud/1ms.run both started returning 401 anonymously and
+    # rotted the amd64 build mid-pipeline; direct docker.io verified 200.
+    XINYI_BACKEND_DIRECT_PULL: "true"
   tags:
     - $XINYI_GITLAB_LINUX_AMD64_RUNNER_TAG
   needs:
@@ -364,6 +368,9 @@ backend:container:arm64:
   resource_group: xinyi-backend-docker-arm64
   stage: build
   allow_failure: true
+  variables:
+    # Same route fix as the amd64 job: egress straight to docker.io.
+    XINYI_BACKEND_DIRECT_PULL: "true"
   tags:
     - $XINYI_GITLAB_LINUX_ARM64_RUNNER_TAG
   needs:

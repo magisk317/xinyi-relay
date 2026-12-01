@@ -145,12 +145,22 @@ create_builder() {
   # --push: the proxy branch still failed, because buildkitd fetches its
   # anonymous token from auth.docker.io before any proxy-aware registry request
   # happens, so `--driver-opt env.http_proxy` does not cover that dial; the
-  # mirror branch pulled oven/bun fine (115 MB tar). The mirror is therefore the
-  # primary route and the job proxy only a secondary for hosts that disable
-  # mirrors via MAGISK_LINUX_USE_MIRROR. Mirrors rotate -- check
+  # mirror branch pulled oven/bun fine (115 MB tar). Mirrors rotate -- check
   # https://status.anye.xyz before swapping entries.
+  #
+  # 2026-12-01: during the v0.4.5 tag pipeline the amd64 build (14:07) died on
+  # docker.m.daocloud.io 401 twelve minutes AFTER the arm64 build (13:55)
+  # pulled the same images fine through it -- the mirror rotted mid-pipeline.
+  # A full-token probe from ct101 then showed ALL candidates dead (daocloud
+  # 401, 1ms.run 401, dockerproxy.net 404, dockerpull.org 404, 1panel 403,
+  # rat.dev 302->401) while DIRECT registry-1.docker.io returned 200. So
+  # XINYI_BACKEND_DIRECT_PULL=true now short-circuits to direct egress and is
+  # the default on both build jobs; the mirror branch stays as a manual
+  # fallback (flip XINYI_BACKEND_DIRECT_PULL off).
   local proxy="${HTTPS_PROXY:-${https_proxy:-${HTTP_PROXY:-${http_proxy:-}}}}"
-  if network_use_mirror; then
+  if [[ "${XINYI_BACKEND_DIRECT_PULL:-false}" == "true" ]]; then
+    echo "buildx builder: direct egress forced by XINYI_BACKEND_DIRECT_PULL (mirrors rotted 2026-12-01, direct docker.io verified 200)"
+  elif network_use_mirror; then
     config_file="$(mktemp)"
     cat > "$config_file" <<'BKC'
 [registry."docker.io"]
