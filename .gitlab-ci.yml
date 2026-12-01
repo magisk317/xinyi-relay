@@ -84,6 +84,9 @@ variables:
   MAGISK_PLAY_INITIAL_VERSION_CODE: "46"
   MAGISK_RENOVATE_REPOSITORY: "magisk3171/xinyi-relay"
   XINYI_DOCKERHUB_PUBLISH: "true"
+  # One build, both registries: GHCR line activates once GHCR_USERNAME /
+  # GHCR_TOKEN (a PAT with write:packages) exist as project variables.
+  XINYI_GHCR_PUBLISH: "true"
   XINYI_BACKEND_ARCHES: "amd64 arm64"
   XINYI_GITLAB_LINUX_AMD64_RUNNER_TAG: "magisk-amd64-linux"
   XINYI_GITLAB_LINUX_ARM64_RUNNER_TAG: "magisk-arm64-linux"

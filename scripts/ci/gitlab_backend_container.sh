@@ -92,6 +92,12 @@ dockerhub_image() {
   printf '%s\n' "${DOCKERHUB_IMAGE:-docker.io/${DOCKERHUB_USERNAME:-unknown}/xinyi-relay-backend}"
 }
 
+# GHCR image name, mirroring backend-publish-ghcr.yml:
+# ghcr.io/${GITHUB_REPOSITORY}-backend (one registry, two arches, same tags).
+ghcr_image() {
+  printf '%s\n' "${GHCR_IMAGE:-ghcr.io/${GITHUB_REPOSITORY:-magisk317/xinyi-relay}-backend}"
+}
+
 # Drop the registry credential when the job ends. docker writes it to
 # ~/.docker/config.json unencrypted (the "credentials are stored unencrypted"
 # warning in the container jobs), and logout also clears it from any configured
@@ -264,6 +270,16 @@ build_arch() {
     "${DOCKERHUB_USERNAME:-}" \
     "${DOCKERHUB_TOKEN:-}" \
     build_target "$(dockerhub_image)" "$arch" "${build_args[@]}" "${labels[@]}"
+
+  # Same build, second registry: one compile pushed to both GHCR and Docker
+  # Hub (2026-12-01). GHCR credentials need a PAT with write:packages.
+  magisk_publish_optional_registry \
+    "${XINYI_GHCR_PUBLISH:-true}" \
+    "GHCR" \
+    ghcr.io \
+    "${GHCR_USERNAME:-}" \
+    "${GHCR_TOKEN:-}" \
+    build_target "$(ghcr_image)" "$arch" "${build_args[@]}" "${labels[@]}"
 }
 
 publish_image_manifests() {
@@ -296,6 +312,14 @@ publish_manifests() {
     "${DOCKERHUB_USERNAME:-}" \
     "${DOCKERHUB_TOKEN:-}" \
     publish_image_manifests "$(dockerhub_image)"
+
+  magisk_publish_optional_registry \
+    "${XINYI_GHCR_PUBLISH:-true}" \
+    "GHCR" \
+    ghcr.io \
+    "${GHCR_USERNAME:-}" \
+    "${GHCR_TOKEN:-}" \
+    publish_image_manifests "$(ghcr_image)"
 
   local signal_file="${MAGISK_TELEGRAM_IMAGE_PUBLISH_ENV_FILE:-telegram_images.env}"
   printf 'MAGISK_TELEGRAM_IMAGE_PUBLISH_OK=1\nXINYI_DOCKERHUB_PUBLISH_OK=%s\n' \
