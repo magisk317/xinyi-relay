@@ -42,24 +42,23 @@ upgrading.
 EOF
 }
 
-# Backend image pin section (2026-12-01): the backend ships a version-tagged
-# image per release on Docker Hub (linux/arm64); surface the exact pull command
-# here so a release notes reader can pin the same backend version. Compose
-# still defaults to the floating beta tag. The GitHub Actions publish workflow
-# is disabled manually: GHCR version tags stopped at v0.2.1-beta and Docker Hub
-# amd64 version tags stopped at v0.2.8, so Docker Hub linux/arm64 is the only
-# per-release version tag (re-enable backend-publish-ghcr.yml to restore both).
+# Backend image pin section (2026-12-01): the release pipeline builds both
+# architectures (amd64 on the Debian runner, arm64 on Oracle) and pushes the
+# per-arch version tags plus the combined manifest to Docker Hub and GHCR from
+# the arm64 upload job. Surface the exact pull commands so a release notes
+# reader can pin the same backend version. The compose default still tracks
+# the floating beta tag.
 default_backend_section() {
   cat <<EOF
-Docker image for this release (linux/arm64):
+Docker images for this release (linux/arm64 + linux/amd64):
 
+    docker pull ghcr.io/magisk317/xinyi-relay-backend:${CI_COMMIT_TAG}-arm64
+    docker pull ghcr.io/magisk317/xinyi-relay-backend:${CI_COMMIT_TAG}-amd64
     docker pull docker.io/alpha317/xinyi-relay-backend:${CI_COMMIT_TAG}-arm64
+    docker pull docker.io/alpha317/xinyi-relay-backend:${CI_COMMIT_TAG}-amd64
 
 The compose default still tracks the floating \`beta\` tag; pin the version tag
-above to run exactly this release. The GitHub Actions publish workflow is
-currently disabled manually - GHCR version tags stopped at v0.2.1-beta and
-Docker Hub amd64 version tags stopped at v0.2.8, so Docker Hub linux/arm64 is
-the only per-release version tag today.
+above to run exactly this release.
 EOF
 }
 
