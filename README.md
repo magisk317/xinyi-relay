@@ -2,10 +2,10 @@
 
 <div align="center">
     <a href="https://play.google.com/store/apps/details?id=io.github.magisk317.xinyi.relay">
-        <img src="https://play.google.com/intl/zh-CN/badges/static/images/badges/zh-cn_badge_web_generic.png" alt="Get it on Google Play" height="80"/>
+        <img src="https://img.shields.io/badge/Get%20it%20on-Google_Play-00C853?style=for-the-badge&logo=googleplay&logoColor=white" alt="Get it on Google Play" height="40"/>
     </a>
     <a href="https://github.com/magisk317/xinyi-relay/releases">
-        <img src="https://raw.githubusercontent.com/machiav3lli/oandbackupx/master/badge_github.png" alt="Get it on GitHub" height="80"/>
+        <img src="https://img.shields.io/badge/Get%20it%20on-GitHub-181717?style=for-the-badge&logo=github&logoColor=white" alt="Get it on GitHub" height="40"/>
     </a>
     <a href="https://gitlab.com/magisk3171/xinyi-relay/-/releases">
         <img src="https://img.shields.io/badge/Get%20it%20on-GitLab-FC6D26?style=for-the-badge&logo=gitlab&logoColor=white" alt="Get it on GitLab" height="40"/>
@@ -26,6 +26,10 @@
 
 信驿 Relay 是一个面向 Xposed/LSPosed 的消息转发与验证码自动填写工具，支持短信、应用通知、来电等来源的统一处理。
 
+[English Version](./README-EN.md)
+
+## 架构
+
 项目当前由三大部分组成：
 
 - 手机端 (Android)：负责本地事件采集、验证码解析、自动输入与 Xposed Hook
@@ -33,8 +37,6 @@
 - 桌面端 (Desktop)：跨平台桌面管理工具，内建本地 SQLite 数据库，支持独立离线运行与云端同步
 
 旧内嵌 WebUI 已退出 Android 主运行链，当前正式架构为 `Android Agent + Backend / Desktop` 协同工作。
-
-[English Version](./README-EN.md)
 
 # 应用截图
 <img src="./docs/assets/common/01.png" width="720"/>
