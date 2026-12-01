@@ -352,9 +352,12 @@ backend:container:amd64:
   stage: build
   allow_failure: true
   variables:
-    # 2026-12-01: daocloud/1ms.run both started returning 401 anonymously and
-    # rotted the amd64 build mid-pipeline; direct docker.io verified 200.
-    XINYI_BACKEND_DIRECT_PULL: "true"
+    # 2026-12-01: the docker.io mirror candidates (daocloud, 1ms.run) all
+    # return 401 anonymously and rotted the amd64 build mid-pipeline; direct
+    # egress resolves metadata but blobs crawl at ~12 KB/s from this runner.
+    # Route the builder through the job proxy instead (gost -> oracle egress),
+    # which downloads blobs fast; auth.docker.io token fetch stays direct.
+    MAGISK_LINUX_USE_MIRROR: "false"
   tags:
     - $XINYI_GITLAB_LINUX_AMD64_RUNNER_TAG
   needs:
