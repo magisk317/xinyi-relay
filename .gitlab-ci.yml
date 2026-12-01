@@ -1,31 +1,31 @@
 include:
   - project: magisk3171/shared/magisk-ci-toolkit
-    ref: "b2e30c41b9a53d826592d4c02f4fab82a4776e1d"
+    ref: "a5114c5c5523e0306ed2efc14164ffd1dc168fef"
     file: /.gitlab/ci/android.yml
   - project: magisk3171/shared/magisk-ci-toolkit
-    ref: "b2e30c41b9a53d826592d4c02f4fab82a4776e1d"
+    ref: "a5114c5c5523e0306ed2efc14164ffd1dc168fef"
     file: /.gitlab/ci/android-release.yml
   - project: magisk3171/shared/magisk-ci-toolkit
-    ref: "b2e30c41b9a53d826592d4c02f4fab82a4776e1d"
+    ref: "a5114c5c5523e0306ed2efc14164ffd1dc168fef"
     file: /.gitlab/ci/telegram.yml
   - project: magisk3171/shared/magisk-ci-toolkit
-    ref: "b2e30c41b9a53d826592d4c02f4fab82a4776e1d"
+    ref: "a5114c5c5523e0306ed2efc14164ffd1dc168fef"
     file: /.gitlab/ci/renovate.yml
   - project: magisk3171/shared/magisk-ci-toolkit
-    ref: "b2e30c41b9a53d826592d4c02f4fab82a4776e1d"
+    ref: "a5114c5c5523e0306ed2efc14164ffd1dc168fef"
     file: /.gitlab/ci/cancel-mr-pipelines.yml
   # Utility-job anchor (alpine, pinned): the GitHub mirror and the README-badge
   # job extend it instead of pinning their own image. Language-tool jobs
   # (backend:go, webui:check, the docker/node jobs) keep their own pinned tool
   # images by design.
   - project: magisk3171/shared/magisk-ci-toolkit
-    ref: "b2e30c41b9a53d826592d4c02f4fab82a4776e1d"
+    ref: "a5114c5c5523e0306ed2efc14164ffd1dc168fef"
     file: /.gitlab/ci/utility.yml
   - project: magisk3171/shared/magisk-ci-toolkit
-    ref: "b2e30c41b9a53d826592d4c02f4fab82a4776e1d"
+    ref: "a5114c5c5523e0306ed2efc14164ffd1dc168fef"
     file: /.gitlab/ci/github-sync.yml
   - project: magisk3171/shared/magisk-ci-toolkit
-    ref: "b2e30c41b9a53d826592d4c02f4fab82a4776e1d"
+    ref: "a5114c5c5523e0306ed2efc14164ffd1dc168fef"
     file: /.gitlab/ci/readme-badges.yml
 
 workflow:
@@ -51,7 +51,7 @@ stages:
 
 variables:
   MAGISK_CI_TOOLKIT_REPOSITORY: "https://gitlab.com/magisk3171/shared/magisk-ci-toolkit.git"
-  MAGISK_CI_TOOLKIT_REF: "b2e30c41b9a53d826592d4c02f4fab82a4776e1d"
+  MAGISK_CI_TOOLKIT_REF: "a5114c5c5523e0306ed2efc14164ffd1dc168fef"
   MAGISK_CANCEL_OLDER_MR_PIPELINES: "true"
   # Cancel the merged MR's own merge_request_event pipeline from the push
   # pipeline that lands the merge. GitLab has no cancel-on-merge hook and
@@ -675,21 +675,6 @@ android:ci-script-tests:
         echo "no tests under scripts/ci/tests: the guard itself vanished" >&2
         exit 1
       fi
-
-android:build-warnings:
-  extends: .magisk_android_build_warnings
-  stage: quality
-  # Delivery first: run after build/release, never block the pipeline.
-  # Pull the build log only when it exists; a failed/absent build still runs
-  # this job (optional + when: always), which then exits 0 with a notice.
-  needs:
-    - job: android:build
-      artifacts: true
-      optional: true
-  rules:
-    - if: '$CI_PIPELINE_SOURCE == "schedule"'
-      when: never
-    - if: '$CI_COMMIT_BRANCH'
 
 android:detekt:
   extends:
