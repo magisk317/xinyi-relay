@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.magisk317.relay.common.utils.relayPackageActions
+import io.github.magisk317.smscode.runtime.common.utils.ConfiguredPackageActions
+import io.github.magisk317.relay.feature.mode.NonRootRuntimeState
 import io.github.magisk317.relay.feature.mode.StatusCardState
 import io.github.magisk317.relay.feature.mode.RuntimeSignalRefresher
 import io.github.magisk317.relay.feature.mode.XposedRuntimeState
@@ -28,9 +30,49 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
+interface OverviewPackageProbe {
+    fun hasRootAccess(): Boolean
+    fun version(context: Context, packageName: String): Pair<String, Long>?
+}
+
+private class DefaultOverviewPackageProbe(
+    private val actions: ConfiguredPackageActions,
+) : OverviewPackageProbe {
+    override fun hasRootAccess(): Boolean = actions.hasRootAccess()
+    override fun version(context: Context, packageName: String): Pair<String, Long>? =
+        actions.getPackageVersion(context, packageName)
+}
+
+interface OverviewRuntimeStateProbe {
+    val xposedActive: StateFlow<Boolean>
+    val listenerConnected: StateFlow<Boolean>
+}
+
+private object DefaultOverviewRuntimeStateProbe : OverviewRuntimeStateProbe {
+    override val xposedActive: StateFlow<Boolean> = XposedRuntimeState.xposedActive
+    override val listenerConnected: StateFlow<Boolean> = NonRootRuntimeState.listenerConnected
+}
+
+interface OverviewShizukuRuntimeProbe {
+    fun isSupported(): Boolean
+    fun isAuthorized(): Boolean
+    fun version(context: Context): String?
+}
+
+private object DefaultOverviewShizukuRuntimeProbe : OverviewShizukuRuntimeProbe {
+    override fun isSupported(): Boolean = ShizukuGrantBridge.isSupported()
+
+    override fun isAuthorized(): Boolean = ShizukuGrantBridge.isAuthorized()
+
+    override fun version(context: Context): String? = ShizukuGrantBridge.shizukuVersion(context)
+}
+
 class OverviewViewModel(
     private val settingsRepository: SettingsPreferencesRepository,
     private val runtimeSignals: RuntimeSignalRefresher,
+    private val shizukuProbe: OverviewShizukuRuntimeProbe = DefaultOverviewShizukuRuntimeProbe,
+    private val packageProbe: OverviewPackageProbe = DefaultOverviewPackageProbe(relayPackageActions),
+    private val runtimeState: OverviewRuntimeStateProbe = DefaultOverviewRuntimeStateProbe,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(OverviewUiState())
@@ -99,7 +141,7 @@ class OverviewViewModel(
         val shizukuAuthorized = shizukuState != null
         val shizukuOnline = shizukuAuthorized
         val shizukuVersion = shizukuState?.version
-        XposedRuntimeState.xposedActive.collect { xposed ->
+        runtimeState.xposedActive.collect { xposed ->
             runtimeRefreshMutex.withLock {
                 if (!pageActive) return@withLock
                 // Binding/listener callbacks already refreshed these signals. Re-read only their
@@ -124,7 +166,13 @@ class OverviewViewModel(
         runtimeRefreshMutex.withLock {
             if (!pageActive) return@withLock
             val generation = ++runtimeRefreshGeneration
-            val runtimeSnapshot = loadOverviewRuntimeUiState(context = context, runtimeSignals = runtimeSignals)
+            val runtimeSnapshot = loadOverviewRuntimeUiState(
+                context = context,
+                runtimeSignals = runtimeSignals,
+                shizukuProbe = shizukuProbe,
+                packageProbe = packageProbe,
+                runtimeState = runtimeState,
+            )
             currentCoroutineContext().ensureActive()
             if (!pageActive || generation != runtimeRefreshGeneration) return@withLock
             _uiState.update { it.copy(runtimeSnapshot = runtimeSnapshot) }
@@ -205,16 +253,19 @@ class OverviewViewModel(
 private suspend fun loadOverviewRuntimeUiState(
     context: Context,
     runtimeSignals: RuntimeSignalRefresher,
+    shizukuProbe: OverviewShizukuRuntimeProbe,
+    packageProbe: OverviewPackageProbe,
+    runtimeState: OverviewRuntimeStateProbe,
 ): OverviewRuntimeUiState = withContext(Dispatchers.IO) {
     runtimeSignals.refresh()
     coroutineScope {
-        val hasRootAccessDeferred = async { relayPackageActions.hasRootAccess() }
+        val hasRootAccessDeferred = async { packageProbe.hasRootAccess() }
         val appVersionNameDeferred = async {
-            relayPackageActions.getPackageVersion(context, context.packageName)?.first
+            packageProbe.version(context, context.packageName)?.first
         }
-        val xposedActive = XposedRuntimeState.xposedActive.value
-        val shizukuOnline = BuildConfig.ENABLE_NONROOT_MODE && ShizukuGrantBridge.isSupported()
-        val shizukuAuthorized = shizukuOnline && ShizukuGrantBridge.isAuthorized()
+        val xposedActive = runtimeState.xposedActive.value
+        val shizukuOnline = BuildConfig.ENABLE_NONROOT_MODE && shizukuProbe.isSupported()
+        val shizukuAuthorized = shizukuOnline && shizukuProbe.isAuthorized()
         OverviewRuntimeUiState(
             statusCard = overviewStatusCard(
                 xposedActive = xposedActive,
@@ -222,7 +273,7 @@ private suspend fun loadOverviewRuntimeUiState(
                 nonRootBuild = BuildConfig.ENABLE_NONROOT_MODE,
                 shizukuOnline = shizukuOnline,
                 shizukuAuthorized = shizukuAuthorized,
-                shizukuVersion = if (shizukuAuthorized) ShizukuGrantBridge.shizukuVersion(context) else null,
+                shizukuVersion = if (shizukuAuthorized) shizukuProbe.version(context) else null,
             ),
             hasRootAccess = hasRootAccessDeferred.await(),
             appVersionName = appVersionNameDeferred.await()?.takeIf { it.isNotBlank() }

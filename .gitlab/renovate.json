@@ -36,5 +36,8 @@
       "datasourceTemplate": "github-releases",
       "extractVersionTemplate": "^v/(?<version>.+)$"
     }
+  ],
+  "ignoreDeps": [
+    "compileSdk"
   ]
 }

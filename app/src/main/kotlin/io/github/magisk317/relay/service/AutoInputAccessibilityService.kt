@@ -92,14 +92,21 @@ class AutoInputAccessibilityService : AccessibilityService() {
         return autoInputOrchestrator.execute(
             perform = { attempt ->
                 val result = performAutoInput(code, autoEnter)
-                if (attempt < MAX_WINDOW_SETTLE_ATTEMPTS - 1 && AutoInputFallbackPolicy.shouldRetryAccessibilityResult(
+                val shouldRetryAccessibility = AutoInputFallbackPolicy.shouldRetryAccessibilityResult(
                     success = result.success,
                     reason = result.reason,
                     windowPackage = result.windowPackage,
                     modulePackage = packageName,
                     homePackages = homePackages,
-                )) {
-                    XLog.w(message = "Accessibility auto input retry: attempt=%d reason=%s windowPkg=%s targetPkg=%s", attempt + 2, result.reason, result.windowPackage.ifBlank { "<none>" }, targetPackageHint.orEmpty().ifBlank { "<none>" })
+                )
+                if (attempt < MAX_WINDOW_SETTLE_ATTEMPTS - 1 && shouldRetryAccessibility) {
+                    XLog.w(
+                        message = "Accessibility auto input retry: attempt=%d reason=%s windowPkg=%s targetPkg=%s",
+                        attempt + 2,
+                        result.reason,
+                        result.windowPackage.ifBlank { "<none>" },
+                        targetPackageHint.orEmpty().ifBlank { "<none>" },
+                    )
                 }
                 result
             },

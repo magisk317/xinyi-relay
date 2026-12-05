@@ -1,7 +1,6 @@
 package io.github.magisk317.relay.ui.home.overview
 
 import android.content.Context
-import io.github.magisk317.relay.common.utils.relayPackageActions
 import io.github.magisk317.relay.contract.repository.SettingsPreferencesRepository
 import io.github.magisk317.relay.feature.mode.FrameworkIdentity
 import io.github.magisk317.relay.feature.mode.NonRootRuntimeState
@@ -9,7 +8,6 @@ import io.github.magisk317.relay.feature.mode.RuntimeSignalRefresher
 import io.github.magisk317.relay.feature.mode.StatusCardState
 import io.github.magisk317.relay.feature.mode.XposedRuntimeState
 import io.github.magisk317.relay.mobilefeature.overview.BuildConfig
-import io.github.magisk317.relay.nonroot.ShizukuGrantBridge
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
@@ -36,22 +34,27 @@ class OverviewResumePropertyTest {
     fun `foreground runtime changes update status without repeating probes or resuming`() = runBlocking {
         val context = mockk<Context>(relaxed = true)
         every { context.packageName } returns "test.app"
-        mockkObject(relayPackageActions, XposedRuntimeState, NonRootRuntimeState, ShizukuGrantBridge)
-        every { relayPackageActions.hasRootAccess() } returns false
-        every { relayPackageActions.getPackageVersion(context, "test.app") } returns ("1.0" to 1L)
+                var packageProbeCalls = 0
+        val packageProbe = object : OverviewPackageProbe {
+            override fun hasRootAccess(): Boolean { packageProbeCalls++; return false }
+            override fun version(context: Context, packageName: String): Pair<String, Long> {
+                packageProbeCalls++
+                return "1.0" to 1L
+            }
+        }
         val xposed = MutableStateFlow(false)
         val listener = MutableStateFlow(false)
-        every { XposedRuntimeState.xposedActive } returns xposed
-        every { NonRootRuntimeState.listenerConnected } returns listener
-        every { ShizukuGrantBridge.isSupported() } returns true
-        every { ShizukuGrantBridge.isAuthorized() } returns true
-        every { ShizukuGrantBridge.shizukuVersion(context) } returns "13"
+        val runtimeState = object : OverviewRuntimeStateProbe {
+            override val xposedActive = xposed
+            override val listenerConnected = listener
+        }
+        val shizukuProbe = RecordingShizukuProbe(supported = true, authorized = true, version = "13")
         var probes = 0
         val signals = object : RuntimeSignalRefresher {
             override suspend fun refresh() { probes++ }
             override fun frameworkIdentity() = FrameworkIdentity("LSPosed", "1.0")
         }
-        val viewModel = OverviewViewModel(mockk<SettingsPreferencesRepository>(), signals)
+        val viewModel = OverviewViewModel(mockk<SettingsPreferencesRepository>(), signals, shizukuProbe, packageProbe, runtimeState)
         val observation = launch { viewModel.observeRuntimeSnapshot(context) }
         try {
             val inactiveCard = if (BuildConfig.ENABLE_NONROOT_MODE) {
@@ -80,11 +83,11 @@ class OverviewResumePropertyTest {
                 }
             }
             assertEquals(1, probes)
-            verify(exactly = 1) { relayPackageActions.hasRootAccess() }
+            assertEquals(2, packageProbeCalls)
             val shizukuProbes = if (BuildConfig.ENABLE_NONROOT_MODE) 1 else 0
-            verify(exactly = shizukuProbes) { ShizukuGrantBridge.isSupported() }
-            verify(exactly = shizukuProbes) { ShizukuGrantBridge.isAuthorized() }
-            verify(exactly = shizukuProbes) { ShizukuGrantBridge.shizukuVersion(context) }
+            assertEquals(shizukuProbes, shizukuProbe.supportChecks)
+            assertEquals(shizukuProbes, shizukuProbe.authorizationChecks)
+            assertEquals(shizukuProbes, shizukuProbe.versionChecks)
         } finally {
             observation.cancelAndJoin()
         }
@@ -99,16 +102,21 @@ class OverviewResumePropertyTest {
     fun `every resume rereads current signals including listener disconnect and unauthorized Shizuku`() = runBlocking {
         val context = mockk<Context>(relaxed = true)
         every { context.packageName } returns "test.app"
-        mockkObject(relayPackageActions, XposedRuntimeState, NonRootRuntimeState, ShizukuGrantBridge)
-        every { relayPackageActions.hasRootAccess() } returns false
-        every { relayPackageActions.getPackageVersion(context, "test.app") } returns ("1.0" to 1L)
+                var packageProbeCalls = 0
+        val packageProbe = object : OverviewPackageProbe {
+            override fun hasRootAccess(): Boolean { packageProbeCalls++; return false }
+            override fun version(context: Context, packageName: String): Pair<String, Long> {
+                packageProbeCalls++
+                return "1.0" to 1L
+            }
+        }
         val xposed = MutableStateFlow(false)
         val listener = MutableStateFlow(false)
-        every { XposedRuntimeState.xposedActive } returns xposed
-        every { NonRootRuntimeState.listenerConnected } returns listener
-        every { ShizukuGrantBridge.isSupported() } returns true
-        every { ShizukuGrantBridge.isAuthorized() } returns false
-        every { ShizukuGrantBridge.shizukuVersion(context) } returns "13"
+        val runtimeState = object : OverviewRuntimeStateProbe {
+            override val xposedActive = xposed
+            override val listenerConnected = listener
+        }
+        val shizukuProbe = RecordingShizukuProbe(supported = true, authorized = false, version = "13")
         var refreshes = 0
         val signals = object : RuntimeSignalRefresher {
             override suspend fun refresh() {
@@ -120,7 +128,7 @@ class OverviewResumePropertyTest {
             }
             override fun frameworkIdentity() = FrameworkIdentity("LSPosed", "1.0")
         }
-        val viewModel = OverviewViewModel(mockk<SettingsPreferencesRepository>(), signals)
+        val viewModel = OverviewViewModel(mockk<SettingsPreferencesRepository>(), signals, shizukuProbe, packageProbe, runtimeState)
         repeat(129) { index ->
             viewModel.setPageActive(true)
             viewModel.refreshRuntimeSnapshot(context)
@@ -135,20 +143,48 @@ class OverviewResumePropertyTest {
         // The bridge maps binder failures to false; the view model must show unreachable,
         // even if the previous resume had an online binder and cached framework identity.
         // The 130th refresh toggles xposed back on (129 % 3 == 0), so the card is the framework.
-        every { ShizukuGrantBridge.isSupported() } returns false
+        shizukuProbe.supported = false
         viewModel.setPageActive(true)
         viewModel.refreshRuntimeSnapshot(context)
         assertEquals(StatusCardState.Framework(FrameworkIdentity("LSPosed", "1.0")), viewModel.uiState.value.runtimeSnapshot.statusCard)
         val shizukuSupportProbes = if (BuildConfig.ENABLE_NONROOT_MODE) 130 else 0
         val shizukuAuthorizationProbes = if (BuildConfig.ENABLE_NONROOT_MODE) 129 else 0
-        verify(exactly = shizukuSupportProbes) { ShizukuGrantBridge.isSupported() }
-        verify(exactly = shizukuAuthorizationProbes) { ShizukuGrantBridge.isAuthorized() }
-        verify(exactly = 0) { ShizukuGrantBridge.shizukuVersion(context) }
+        assertEquals(shizukuSupportProbes, shizukuProbe.supportChecks)
+        assertEquals(shizukuAuthorizationProbes, shizukuProbe.authorizationChecks)
+        assertEquals(0, shizukuProbe.versionChecks)
         viewModel.setPageActive(false)
         // A hidden page must not read signals or publish a fresh snapshot.
         val stoppedSnapshot = viewModel.uiState.value.runtimeSnapshot
         viewModel.refreshRuntimeSnapshot(context)
         assertEquals(130, refreshes)
         assertEquals(stoppedSnapshot, viewModel.uiState.value.runtimeSnapshot)
+    }
+}
+
+private class RecordingShizukuProbe(
+    var supported: Boolean,
+    private val authorized: Boolean,
+    private val version: String?,
+) : OverviewShizukuRuntimeProbe {
+    var supportChecks = 0
+        private set
+    var authorizationChecks = 0
+        private set
+    var versionChecks = 0
+        private set
+
+    override fun isSupported(): Boolean {
+        supportChecks++
+        return supported
+    }
+
+    override fun isAuthorized(): Boolean {
+        authorizationChecks++
+        return authorized
+    }
+
+    override fun version(context: Context): String? {
+        versionChecks++
+        return version
     }
 }
