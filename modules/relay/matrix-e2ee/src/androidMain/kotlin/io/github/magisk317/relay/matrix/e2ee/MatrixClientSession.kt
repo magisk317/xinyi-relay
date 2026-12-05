@@ -11,6 +11,7 @@ import kotlinx.coroutines.withTimeout
 import org.json.JSONObject
 import org.matrix.rustcomponents.sdk.Client
 import org.matrix.rustcomponents.sdk.ClientBuilder
+import org.matrix.rustcomponents.sdk.HttpSettings
 import org.matrix.rustcomponents.sdk.Session
 import org.matrix.rustcomponents.sdk.SyncSettingsV2
 import org.matrix.rustcomponents.sdk.Timeline
@@ -236,7 +237,9 @@ internal object MatrixClientSession {
                     ProxyType.SOCKS -> "socks5://${setting.proxyHost}:$port"
                     else -> null
                 }
-                proxyUrl?.let { builder.proxy(it) }
+                if (proxyUrl != null) {
+                    builder.httpSettings(HttpSettings().apply { proxy = proxyUrl })
+                }
             }
         }
 
