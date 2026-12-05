@@ -16,7 +16,7 @@ internal object XinyiBugleReadStateHost : MiuiBugleReadStateHost {
     override fun isModuleEnabled(context: Context): Boolean = XpPrefs.isEnabled(context)
 
     override fun isMobileAutomationAllowed(context: Context): Boolean =
-        XpPrefs.mobileAutomationAllowed(context)
+        true
 
     override fun isMarkAsReadEnabled(context: Context): Boolean = XpPrefs.markAsReadEnabled(context)
 

@@ -165,31 +165,6 @@ fun SettingsHomeScreen(
         ) {
             Spacer(modifier = Modifier.height(Const.SPACING_SMALL.dp))
 
-            // Device entitlement entry (top-level); hidden where the
-            // activation flow is absent (play drops the gate entirely).
-            val entitlementActivityResolvable = remember(context) {
-                context.packageManager.resolveActivity(
-                    Intent().setClassName(
-                        context,
-                        "io.github.magisk317.relay.entitlement.MobileEntitlementActivity",
-                    ),
-                    PackageManager.MATCH_DEFAULT_ONLY,
-                ) != null
-            }
-            if (entitlementActivityResolvable) {
-                StatusSettingsSection(
-                    title = stringResource(id = R.string.mobile_entitlement_settings_title),
-                    summary = stringResource(id = R.string.mobile_entitlement_settings_summary),
-                ) {
-                    context.startActivity(
-                        Intent().setClassName(
-                            context,
-                            "io.github.magisk317.relay.entitlement.MobileEntitlementActivity",
-                        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                    )
-                }
-            }
-
             SettingsGeneralSection(
                 general = generalSnapshot,
                 expanded = expandGeneral,

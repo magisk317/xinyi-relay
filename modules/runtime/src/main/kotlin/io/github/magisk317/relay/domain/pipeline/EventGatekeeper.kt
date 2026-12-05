@@ -4,9 +4,7 @@ import io.github.magisk317.forward.contract.constant.AppSourceMode
 import io.github.magisk317.forward.contract.constant.EventOrigin
 import io.github.magisk317.forward.db.ForwardDatabase
 import io.github.magisk317.forward.engine.event.RelayEvent
-import io.github.magisk317.relay.android.data.datasource.PreferenceDataSource
 import io.github.magisk317.relay.android.diagnostics.ForwardFlowLog
-import io.github.magisk317.relay.contract.constant.RelayPrefConst as PrefConst
 import io.github.magisk317.relay.contract.repository.SettingsPreferencesRepository
 import io.github.magisk317.relay.platform.ipc.ForwardDatabaseBootstrapper
 import io.github.magisk317.xposed.logging.MagiskOtel
@@ -24,7 +22,6 @@ data class GateDecision(
 class EventGatekeeper(
     private val db: ForwardDatabase,
     private val settingsRepository: SettingsPreferencesRepository,
-    private val preferenceDataSource: PreferenceDataSource,
 ) {
     suspend fun check(event: RelayEvent, traceId: String): GateDecision {
         ForwardDatabaseBootstrapper.awaitReady()
@@ -43,15 +40,10 @@ class EventGatekeeper(
         val sourceMode = appInfo?.sourceMode?.let { raw ->
             runCatching { AppSourceMode.valueOf(raw) }.getOrDefault(AppSourceMode.UNCONFIGURED)
         } ?: AppSourceMode.UNCONFIGURED
-        val authorizationAllowed = preferenceDataSource.getBoolean(
-            PrefConst.KEY_MOBILE_ENTITLEMENT_AUTOMATION_ALLOWED,
-            PrefConst.DEFAULT_MOBILE_ENTITLEMENT_AUTOMATION_ALLOWED,
-        )
         val effective = ControlPlanePolicyEvaluator.evaluate(
             event = event,
             config = config,
             appSourceMode = sourceMode,
-            deviceAuthorized = authorizationAllowed,
         )
         val decision = GateDecision(
             allowed = effective.allowed,

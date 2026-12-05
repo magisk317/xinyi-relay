@@ -101,7 +101,7 @@ internal class SmsDispatchIntentProcessor(
         ).handle(intent, eventId)
         val parseResult = outcome.parseResult as? ParseResult
         val smsMsg = outcome.smsMsg
-        if (smsMsg != null && parseResult != null && XpPrefs.mobileAutomationAllowed(pluginContext)) {
+        if (smsMsg != null && parseResult != null) {
             parsedCodeSmsForwarder.forwardIfCodeSms(
                 pluginContext = pluginContext,
                 phoneContext = phoneContext,

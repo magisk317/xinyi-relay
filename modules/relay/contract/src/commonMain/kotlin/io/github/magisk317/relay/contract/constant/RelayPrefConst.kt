@@ -17,11 +17,6 @@ object RelayPrefConst {
     const val KEY_SETTINGS_ACCORDION_MODE = "pref_settings_accordion_mode"
     const val KEY_SMS_SHORT_CODE_CONFIRMATION_BYPASS = "pref_sms_short_code_confirmation_bypass"
     const val SMS_SHORT_CODE_CONFIRMATION_BYPASS_DEFAULT = false
-
-    /** Derived by the parent app's entitlement coordinator and mirrored to hook processes. */
-    const val KEY_MOBILE_ENTITLEMENT_AUTOMATION_ALLOWED = "mobile_entitlement_automation_allowed"
-    const val KEY_MOBILE_ENTITLEMENT_TOKEN = "entitlement_token"
-    const val DEFAULT_MOBILE_ENTITLEMENT_AUTOMATION_ALLOWED = false
     const val KEY_CONTROL_PLANE_CONFIG_V2 = "pref_control_plane_config_v2"
     const val KEY_CONTROL_PLANE_CONFIG_SCHEMA_VERSION = "pref_control_plane_config_schema_version"
 

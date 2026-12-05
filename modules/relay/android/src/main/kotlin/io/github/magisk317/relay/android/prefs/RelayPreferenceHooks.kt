@@ -24,18 +24,6 @@ object RelayPreferenceHooks : AppPreferencesHooks {
                 AppPreferencesDataStore.getString(context, PrefConst.KEY_CONTROL_PLANE_CONFIG_V2, ""),
             )
             editor.putBoolean(
-                PrefConst.KEY_MOBILE_ENTITLEMENT_AUTOMATION_ALLOWED,
-                AppPreferencesDataStore.getBoolean(
-                    context,
-                    PrefConst.KEY_MOBILE_ENTITLEMENT_AUTOMATION_ALLOWED,
-                    PrefConst.DEFAULT_MOBILE_ENTITLEMENT_AUTOMATION_ALLOWED,
-                ),
-            )
-            editor.putString(
-                PrefConst.KEY_MOBILE_ENTITLEMENT_TOKEN,
-                AppPreferencesDataStore.getString(context, PrefConst.KEY_MOBILE_ENTITLEMENT_TOKEN, ""),
-            )
-            editor.putBoolean(
                 PrefConst.KEY_SETTINGS_ACCORDION_MODE,
                 AppPreferencesDataStore.getBoolean(context, PrefConst.KEY_SETTINGS_ACCORDION_MODE, true),
             )

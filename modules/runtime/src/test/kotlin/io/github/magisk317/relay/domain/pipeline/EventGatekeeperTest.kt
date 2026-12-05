@@ -4,13 +4,11 @@ import io.mockk.every
 import io.mockk.coEvery
 import io.mockk.mockk
 import io.github.magisk317.forward.contract.constant.MessageType
-import io.github.magisk317.relay.contract.constant.RelayPrefConst as PrefConst
 import io.github.magisk317.relay.contract.repository.SettingsPreferencesRepository
 import io.github.magisk317.relay.contract.settings.CategoryHandlingModes
 import io.github.magisk317.relay.contract.settings.ControlPlaneConfigSnapshot
 import io.github.magisk317.relay.contract.settings.HandlingMode
 import io.github.magisk317.xposed.logging.XLog
-import io.github.magisk317.relay.android.data.datasource.PreferenceDataSource
 import io.github.magisk317.forward.db.ForwardDatabase
 import io.github.magisk317.forward.db.ForwardAppInfoDao
 import io.github.magisk317.forward.db.ForwardAppInfoEntity
@@ -164,15 +162,8 @@ class EventGatekeeperTest {
         val database = mockk<ForwardDatabase>(relaxed = true)
         every { database.forwardAppInfoDao() } returns appInfoDao
 
-        val preferences = mockk<PreferenceDataSource>(relaxed = true)
-        coEvery {
-            preferences.getBoolean(
-                PrefConst.KEY_MOBILE_ENTITLEMENT_AUTOMATION_ALLOWED,
-                PrefConst.DEFAULT_MOBILE_ENTITLEMENT_AUTOMATION_ALLOWED,
-            )
-        } returns true
 
-        val decision = EventGatekeeper(database, settingsRepository(), preferences)
+        val decision = EventGatekeeper(database, settingsRepository())
             .check(appNotify(packageName = "com.tencent.mm"), traceId = "t5")
 
         assertTrue(decision.allowed)
@@ -199,15 +190,8 @@ class EventGatekeeperTest {
         val database = mockk<ForwardDatabase>(relaxed = true)
         every { database.forwardAppInfoDao() } returns appInfoDao
 
-        val preferences = mockk<PreferenceDataSource>(relaxed = true)
-        coEvery {
-            preferences.getBoolean(
-                PrefConst.KEY_MOBILE_ENTITLEMENT_AUTOMATION_ALLOWED,
-                PrefConst.DEFAULT_MOBILE_ENTITLEMENT_AUTOMATION_ALLOWED,
-            )
-        } returns true
 
-        return EventGatekeeper(database, settingsRepository(config), preferences)
+        return EventGatekeeper(database, settingsRepository(config))
     }
 
     private fun defaultConfig(): ControlPlaneConfigSnapshot = ControlPlaneConfigSnapshot(

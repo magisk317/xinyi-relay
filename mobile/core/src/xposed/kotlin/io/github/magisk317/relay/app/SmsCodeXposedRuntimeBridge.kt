@@ -55,7 +55,7 @@ object SmsCodeXposedRuntimeBridge {
                         "os.api_level" to Build.VERSION.SDK_INT.toString(),
                         // Lets the cloud side split play from sideload installs,
                         // which share version and commit.
-                        "distribution.channel" to io.github.magisk317.relay.mobile.core.BuildConfig.MOBILE_ENTITLEMENT_CHANNEL,
+                        "distribution.channel" to if (io.github.magisk317.relay.mobile.core.BuildConfig.HAS_BILLING) "play" else "sideload",
                     ),
             ),
         )

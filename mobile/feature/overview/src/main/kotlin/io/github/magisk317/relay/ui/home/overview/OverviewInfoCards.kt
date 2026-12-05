@@ -2,13 +2,13 @@ package io.github.magisk317.relay.ui.home.overview
 
 import io.github.magisk317.relay.feature.mode.StatusCardState
 import io.github.magisk317.uikit.common.showLatestSnackbar
-import io.github.magisk317.uikit.surface.AppCard
 import io.github.magisk317.uikit.surface.AppIcon
 import io.github.magisk317.uikit.surface.AppSurface
 import io.github.magisk317.uikit.surface.MiuixStatusCheckCard
-import io.github.magisk317.uikit.surface.rememberStatusCardClickHandler
+import io.github.magisk317.uikit.surface.StatusHeroCard
 import io.github.magisk317.uikit.text.AppText
 import io.github.magisk317.uikit.text.AppTextRole
+import io.github.magisk317.uikit.surface.rememberStatusCardClickHandler
 import io.github.magisk317.uikit.theme.AppColorRole
 import io.github.magisk317.uikit.theme.UiKitStyle
 import io.github.magisk317.uikit.theme.appColor
@@ -32,8 +32,8 @@ import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Phone
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,37 +44,25 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.magisk317.relay.contract.constant.RelayAppConst as Const
 import io.github.magisk317.relay.mobile.core.R
-import io.github.magisk317.uikit.theme.AppShapeRole
-import io.github.magisk317.uikit.theme.appShape
 
 @Composable
 fun StatusCard(
     statusCard: StatusCardState,
-    isEntitled: Boolean = false,
-    showEntitlement: Boolean = true,
-    onActivateClick: (() -> Unit)? = null,
     onOpenDiagnostics: (() -> Unit)? = null,
 ) {
     val isWorking = statusCard !is StatusCardState.Inactive
-    val isAllOk = if (showEntitlement) isWorking && isEntitled else isWorking
+    val isAllOk = isWorking
     // Title always carries both state lines: framework activation here, service entitlement
     // as the secondary line. The framework identity itself lives in the app-info card rows.
     val moduleStatusText = stringResource(
         if (isWorking) R.string.status_framework_active else R.string.status_framework_inactive,
     )
-    val entitlementStatusText = if (!showEntitlement) {
-        ""
-    } else if (isEntitled) {
-        stringResource(id = R.string.status_entitlement_verified)
-    } else {
-        stringResource(id = R.string.status_entitlement_unverified)
-    }
     // Single tap keeps its activation role while the entitlement is missing; once entitled
     // the historical 5-tap gesture now opens the runtime diagnostics page. The inline
     // diagnostics block itself stays removed.
     val resolvedOnClick = rememberStatusCardClickHandler(
-        isEntitled = if (showEntitlement) isEntitled else true,
-        onActivateClick = onActivateClick.takeIf { showEntitlement },
+        isEntitled = true,
+        onActivateClick = null,
         onDiagnosticsToggle = onOpenDiagnostics,
     )
 
@@ -83,7 +71,6 @@ fun StatusCard(
         MiuixStatusCheckCard(
             passed = isAllOk,
             title = moduleStatusText,
-            badge = entitlementStatusText,
             summary = when {
                 !isWorking -> stringResource(id = R.string.status_activate_hint)
                 else -> null
@@ -93,48 +80,13 @@ fun StatusCard(
         return
     }
 
-    val containerColor = if (isAllOk) appColor(AppColorRole.Primary) else appColor(AppColorRole.ErrorContainer)
-    val contentColor = if (isAllOk) appColor(AppColorRole.OnPrimary) else appColor(AppColorRole.OnErrorContainer)
-
-    AppCard(
-        modifier = Modifier.fillMaxWidth(),
-        shape = appShape(AppShapeRole.ExtraLarge),
-        color = containerColor,
-        contentColor = contentColor,
-        onClick = { resolvedOnClick?.invoke() },
-    ) {
-        Column(modifier = Modifier.fillMaxWidth().padding(24.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                AppIcon(
-                    imageVector = if (isAllOk) Icons.Default.CheckCircle else Icons.Default.Warning,
-                    contentDescription = null,
-                    modifier = Modifier.size(48.dp),
-                )
-                Column {
-                    AppText(
-                        text = moduleStatusText,
-                        role = AppTextRole.Subtitle,
-                    )
-                    if (showEntitlement) {
-                        AppText(
-                            text = entitlementStatusText,
-                            role = AppTextRole.Subtitle,
-                        )
-                    }
-                    if (!isWorking) {
-                        AppText(
-                            text = stringResource(id = R.string.status_activate_hint),
-                            role = AppTextRole.Body,
-                        )
-                    }
-                }
-            }
-        }
-    }
+    StatusHeroCard(
+        title = moduleStatusText,
+        summary = if (!isWorking) stringResource(id = R.string.status_activate_hint) else null,
+        icon = if (isAllOk) Icons.Default.CheckCircle else Icons.Default.Warning,
+        highlighted = isAllOk,
+        onDiagnosticsToggle = onOpenDiagnostics,
+    )
 }
 
 @Composable

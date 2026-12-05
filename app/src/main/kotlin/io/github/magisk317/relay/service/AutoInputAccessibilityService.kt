@@ -31,12 +31,12 @@ class AutoInputAccessibilityService : AccessibilityService() {
     private var receiverRegistered = false
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit
+
+    override fun onInterrupt() = Unit
+
     private val autoInputReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            if (!isMobileAutomationAllowed()) {
-                XLog.i("Mobile entitlement gate skipped accessibility auto-input")
-                return
-            }
             AutoInputAccessibilityRequestHandler.handle(
                 serviceContext = this@AutoInputAccessibilityService,
                 receiver = this,
@@ -64,73 +64,47 @@ class AutoInputAccessibilityService : AccessibilityService() {
         super.onDestroy()
     }
 
-    override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit
-
-    override fun onInterrupt() = Unit
-
     private fun registerAutoInputReceiver() {
         if (receiverRegistered) return
         val filter = IntentFilter(AutoInputActions.requestAction).apply {
             priority = RECEIVER_PRIORITY_ACCESSIBILITY
         }
-        ContextCompat.registerReceiver(
-            this,
-            autoInputReceiver,
-            filter,
-            ContextCompat.RECEIVER_EXPORTED,
-        )
+        ContextCompat.registerReceiver(this, autoInputReceiver, filter, ContextCompat.RECEIVER_EXPORTED)
         receiverRegistered = true
     }
 
     private fun unregisterAutoInputReceiver() {
         if (!receiverRegistered) return
         runCatching { unregisterReceiver(autoInputReceiver) }
-            .onFailure { error ->
-                // Unregistering a receiver that the system already dropped is not fatal, but it is
-                // worth a line of log: the flag below is cleared either way.
-                XLog.w(message = "unregistering the auto-input receiver failed: ${error.message}", error)
-            }
         receiverRegistered = false
     }
 
-    private fun handleAutoInput(
-        code: String,
-        autoEnter: Boolean,
-    ): AutoInputResult {
-        if (!isMobileAutomationAllowed()) {
-            XLog.i("Mobile entitlement gate skipped accessibility execution")
-            return AutoInputResult(false, "none", "mobile_entitlement", packageName)
-        }
+    private val autoInputOrchestrator =
+        AutoInputExecutionOrchestrator(
+            maxAttempts = MAX_WINDOW_SETTLE_ATTEMPTS,
+            retryDelayMs = WINDOW_SETTLE_RETRY_DELAY_MS,
+            sleeper = SystemClock::sleep,
+        )
+
+    private fun handleAutoInput(code: String, autoEnter: Boolean): AutoInputResult {
         val homePackages = resolveHomePackages()
         val targetPackageHint = resolveTargetPackageHint()
         return autoInputOrchestrator.execute(
             perform = { attempt ->
                 val result = performAutoInput(code, autoEnter)
-                if (attempt < MAX_WINDOW_SETTLE_ATTEMPTS - 1 &&
-                    AutoInputFallbackPolicy.shouldRetryAccessibilityResult(
-                        success = result.success,
-                        reason = result.reason,
-                        windowPackage = result.windowPackage,
-                        modulePackage = packageName,
-                        homePackages = homePackages,
-                    )
-                ) {
-                    XLog.w(
-                        message = "Accessibility auto input retry: attempt=%d reason=%s windowPkg=%s targetPkg=%s",
-                        attempt + 2,
-                        result.reason,
-                        result.windowPackage.ifBlank { "<none>" },
-                        targetPackageHint.orEmpty().ifBlank { "<none>" },
-                    )
+                if (attempt < MAX_WINDOW_SETTLE_ATTEMPTS - 1 && AutoInputFallbackPolicy.shouldRetryAccessibilityResult(
+                    success = result.success,
+                    reason = result.reason,
+                    windowPackage = result.windowPackage,
+                    modulePackage = packageName,
+                    homePackages = homePackages,
+                )) {
+                    XLog.w(message = "Accessibility auto input retry: attempt=%d reason=%s windowPkg=%s targetPkg=%s", attempt + 2, result.reason, result.windowPackage.ifBlank { "<none>" }, targetPackageHint.orEmpty().ifBlank { "<none>" })
                 }
                 result
             },
             shouldRetry = { result ->
-                shouldWaitForTargetWindow(
-                    result = result,
-                    targetPackageHint = targetPackageHint,
-                ) ||
-                AutoInputFallbackPolicy.shouldRetryAccessibilityResult(
+                shouldWaitForTargetWindow(result, targetPackageHint) || AutoInputFallbackPolicy.shouldRetryAccessibilityResult(
                     success = result.success,
                     reason = result.reason,
                     windowPackage = result.windowPackage,
@@ -141,31 +115,12 @@ class AutoInputAccessibilityService : AccessibilityService() {
         )
     }
 
-    private val autoInputOrchestrator =
-        AutoInputExecutionOrchestrator(
-            maxAttempts = MAX_WINDOW_SETTLE_ATTEMPTS,
-            retryDelayMs = WINDOW_SETTLE_RETRY_DELAY_MS,
-            sleeper = SystemClock::sleep,
-        )
-
     private fun performAutoInput(
         code: String,
         autoEnter: Boolean,
     ): AutoInputResult {
         return AutoInputAccessibilityNodeHelper.performAutoInput(rootInActiveWindow, code, autoEnter)
     }
-
-    private fun isMobileAutomationAllowed(): Boolean =
-        io.github.magisk317.uikit.entitlement.MobileGate.isAutomationAllowed(
-            io.github.magisk317.relay.BuildConfig.ENABLE_MOBILE_ENTITLEMENT,
-        ) {
-            AppPreferencesDataStore.getBoolean(
-                applicationContext,
-                RelayPrefConst.KEY_MOBILE_ENTITLEMENT_AUTOMATION_ALLOWED,
-                RelayPrefConst.DEFAULT_MOBILE_ENTITLEMENT_AUTOMATION_ALLOWED,
-            )
-        }
-
     private fun shouldWaitForTargetWindow(
         result: AutoInputResult,
         targetPackageHint: String?,

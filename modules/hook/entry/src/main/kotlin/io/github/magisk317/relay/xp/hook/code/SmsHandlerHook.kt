@@ -614,10 +614,6 @@ class SmsHandlerHook : BaseHook() {
         if (!runCatching { XpPrefs.isEnabled(pluginContext) }.getOrDefault(false)) {
             return
         }
-        if (!runCatching { XpPrefs.mobileAutomationAllowed(pluginContext) }.getOrDefault(false)) {
-            XLog.i("Mobile entitlement gate skipped dispatch-chain side effects")
-            return
-        }
         val eventId = SmsIntentHookSupport.ensureEventId(intent)
         val evaluation = SmsBlockEvaluator.evaluate(pluginContext, intent, eventId, "dispatch_chain") ?: return
         SmsBlacklistHitRecorder.record(

@@ -64,7 +64,6 @@ dependencies {
     implementation(project(":relay:contract"))
     implementation(project(":magisk-ui-kit"))
     implementation(project(":magisk-ui-kit:governance"))
-    implementation(libs.mobile.entitlement.android)
     implementation(project(":smscode-core:runtime"))
     implementation(libs.androidx.material.icons.core)
     implementation(libs.androidx.material.icons.extended)

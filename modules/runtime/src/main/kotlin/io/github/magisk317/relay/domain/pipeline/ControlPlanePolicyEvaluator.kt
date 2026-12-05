@@ -32,7 +32,6 @@ object ControlPlanePolicyEvaluator {
         event: RelayEvent,
         config: ControlPlaneConfigSnapshot,
         appSourceMode: AppSourceMode = AppSourceMode.UNCONFIGURED,
-        deviceAuthorized: Boolean = true,
     ): EffectiveDecision {
         if (!config.moduleEnabled) return EffectiveDecision.block("module_disabled", "moduleEnabled")
         val mode = if (event.origin == EventOrigin.INTERNAL) {
@@ -47,9 +46,6 @@ object ControlPlanePolicyEvaluator {
         }
         if (!config.externalDeliveryEnabled) {
             return EffectiveDecision.allowLocal("external_delivery_disabled", "externalDeliveryEnabled")
-        }
-        if (!deviceAuthorized) {
-            return EffectiveDecision.allowLocal("device_not_authorized", "deviceAuthorization")
         }
         if (event.origin == EventOrigin.EXTERNAL && event.messageType == MessageType.APP_NOTIFY) {
             when (appSourceMode) {

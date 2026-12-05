@@ -11,8 +11,6 @@ import io.github.magisk317.uikit.R as UiKitR
 import io.github.magisk317.uikit.common.showLatestSnackbar
 
 import android.content.Context
-import android.content.Intent
-import android.content.pm.PackageManager
 import androidx.activity.compose.LocalActivity
 import io.github.magisk317.relay.feature.mode.StatusCardState
 import io.github.magisk317.uikit.foundation.LocalSnackbarHostState
@@ -57,12 +55,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import io.github.magisk317.relay.contract.constant.RelayAppConst as Const
-import io.github.magisk317.relay.contract.constant.RelayPrefConst as PrefConst
-import io.github.magisk317.smscode.runtime.common.prefs.AppPreferencesDataStore
 import io.github.magisk317.smscode.runtime.common.utils.BrowserUtils
 import io.github.magisk317.relay.mobile.core.R
 import io.github.magisk317.relay.billing.BillingProvider
-import io.github.magisk317.uikit.entitlement.rememberEntitlementState
 import io.github.magisk317.uikit.surface.AppIcon
 import io.github.magisk317.uikit.surface.AppIconButton
 import io.github.magisk317.uikit.theme.UiKitStyle
@@ -70,13 +65,6 @@ import io.github.magisk317.uikit.theme.currentUiKitStyle
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
-
-private suspend fun readEntitlementAutomationAllowed(context: Context): Boolean =
-    AppPreferencesDataStore.getBoolean(
-        context,
-        PrefConst.KEY_MOBILE_ENTITLEMENT_AUTOMATION_ALLOWED,
-        false,
-    )
 
 internal data class HomeCardSpec(
     val id: String,
@@ -111,24 +99,7 @@ fun OverviewScreen(
         }
     }
 
-    val mobileAutomationAllowed = rememberEntitlementState(
-        isActive = isActive,
-        dataStoreReader = ::readEntitlementAutomationAllowed,
-    )
-
     val lifecycleOwner = LocalLifecycleOwner.current
-
-    // The activation flow is absent on play, which drops the gate entirely;
-    // resolveActivity doubles as the runtime probe for that flavor decision.
-    val entitlementUiAvailable = remember(context) {
-        context.packageManager.resolveActivity(
-            Intent().setClassName(
-                context,
-                "io.github.magisk317.relay.entitlement.MobileEntitlementActivity",
-            ),
-            PackageManager.MATCH_DEFAULT_ONLY,
-        ) != null
-    }
 
     val listState = rememberLazyListState()
     val density = LocalDensity.current
@@ -237,8 +208,6 @@ fun OverviewScreen(
                 frameworkType = frameworkInfo.first,
                 frameworkVersion = frameworkInfo.second,
                 hasRootAccess = runtimeUiState.hasRootAccess,
-                mobileAutomationAllowed = mobileAutomationAllowed,
-                showEntitlement = entitlementUiAvailable,
                 draggingCardId = overviewUiState.draggingCardId,
                 dragOffsetY = overviewUiState.dragOffsetY,
                 dragThresholdPx = dragThresholdPx,
@@ -252,19 +221,6 @@ fun OverviewScreen(
                 onPersistEnabledCardIds = viewModel::persistEnabledCardIds,
                 onDragStateChange = viewModel::updateDragState,
                 onShowDonate = { showDonateDialog = true },
-                onActivateClick = {
-                    runCatching {
-                        context.startActivity(
-                            Intent()
-                                .setClassName(context, "io.github.magisk317.relay.entitlement.MobileEntitlementActivity")
-                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                        )
-                    }.onFailure { error ->
-                        showMessage(
-                            error.message ?: context.getString(R.string.status_activate_hint),
-                        )
-                    }
-                },
                 onOpenDiagnostics = onOpenDiagnostics,
                 bottomContentPadding = effectiveBottomPadding,
             )
@@ -318,8 +274,6 @@ private fun OverviewContent(
     frameworkType: String,
     frameworkVersion: String,
     hasRootAccess: Boolean,
-    mobileAutomationAllowed: Boolean,
-    showEntitlement: Boolean,
     draggingCardId: String?,
     dragOffsetY: Float,
     dragThresholdPx: Float,
@@ -333,7 +287,6 @@ private fun OverviewContent(
     onPersistEnabledCardIds: (Set<String>) -> Unit,
     onDragStateChange: (String?, Float) -> Unit,
     onShowDonate: () -> Unit,
-    onActivateClick: () -> Unit,
     onOpenDiagnostics: (() -> Unit)?,
     bottomContentPadding: androidx.compose.ui.unit.Dp,
 ) {
@@ -369,8 +322,6 @@ private fun OverviewContent(
                 frameworkType = frameworkType,
                 frameworkVersion = frameworkVersion,
                 hasRootAccess = hasRootAccess,
-                mobileAutomationAllowed = mobileAutomationAllowed,
-                showEntitlement = showEntitlement,
                 draggingCardId = draggingCardId,
                 dragOffsetY = dragOffsetY,
                 dragThresholdPx = dragThresholdPx,
@@ -381,7 +332,6 @@ private fun OverviewContent(
                 onPersistEnabledCardIds = onPersistEnabledCardIds,
                 onDragStateChange = onDragStateChange,
                 onShowDonate = onShowDonate,
-                onActivateClick = onActivateClick,
                 onOpenDiagnostics = onOpenDiagnostics,
             )
         }
@@ -402,8 +352,6 @@ private fun OverviewCardItem(
     frameworkType: String,
     frameworkVersion: String,
     hasRootAccess: Boolean,
-    mobileAutomationAllowed: Boolean,
-    showEntitlement: Boolean,
     draggingCardId: String?,
     dragOffsetY: Float,
     dragThresholdPx: Float,
@@ -414,7 +362,6 @@ private fun OverviewCardItem(
     onPersistEnabledCardIds: (Set<String>) -> Unit,
     onDragStateChange: (String?, Float) -> Unit,
     onShowDonate: () -> Unit,
-    onActivateClick: () -> Unit,
     onOpenDiagnostics: (() -> Unit)?,
 ) {
     val scope = androidx.compose.runtime.rememberCoroutineScope()
@@ -465,15 +412,7 @@ private fun OverviewCardItem(
         when (spec.id) {
             CARD_STATUS -> {
                 StatusCard(
-                    statusCard = statusCard,
-                    isEntitled = mobileAutomationAllowed,
-                    showEntitlement = showEntitlement,
-                    onActivateClick = if (editMode) {
-                        null
-                    } else {
-                        onActivateClick
-                    },
-                    onOpenDiagnostics = if (editMode) {
+                    statusCard = statusCard,                    onOpenDiagnostics = if (editMode) {
                         null
                     } else {
                         onOpenDiagnostics

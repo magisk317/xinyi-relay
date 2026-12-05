@@ -21,7 +21,7 @@ import kotlinx.coroutines.runBlocking
  * shared blacklist the dispatch chain uses and cancels the provider write when
  * the matched entry asks for delete/block. The decision core (gate ordering,
  * hit semantics, diag attribution) lives in the shared
- * [SmsProviderBlacklistEngine]; this host reads only its own entitlement gate
+ * [SmsProviderBlacklistEngine]; this host does not apply a device entitlement gate
  * and records the hit through the app record facade.
  */
 internal object ProviderSmsBlacklistGuard {
@@ -34,7 +34,7 @@ internal object ProviderSmsBlacklistGuard {
         }
         val decision = SmsProviderBlacklistEngine.decide(
             enabled = true,
-            entitlementAllowed = XpPrefs.mobileAutomationAllowed(pluginContext),
+            entitlementAllowed = true,
             conflictSuppressed = false,
             matches = matches,
         )

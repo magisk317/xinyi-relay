@@ -19,9 +19,6 @@ import io.github.magisk317.smscode.runtime.common.prefs.PrefsResolver
 import io.github.magisk317.smscode.runtime.common.prefs.PrefsSnapshot
 import io.github.magisk317.smscode.runtime.common.prefs.PrefsSnapshotHolder
 import io.github.magisk317.smscode.runtime.contract.prefs.PrefSources
-import com.magisk317.mobile.entitlement.MobileEntitlementGate
-import io.github.magisk317.xposed.entitlement.HookEntitlementStates
-import io.github.magisk317.xposed.entitlement.MobileHookGateCheck
 import java.util.concurrent.atomic.AtomicBoolean
 import io.github.magisk317.xposed.logging.AnonymousInstallationId
 import io.github.magisk317.xposed.logging.MagiskLogPolicy
@@ -248,22 +245,6 @@ object PrefsReader {
         }
         return getBooleanViaProvider(context, PrefConst.KEY_RELAY_FEATURES_ENABLED, true)
     }
-
-    fun mobileAutomationAllowed(context: Context): Boolean =
-        MobileHookGateCheck.isAllowedWhenEnabled(
-            gateEnabled = BuildConfig.ENABLE_MOBILE_ENTITLEMENT,
-            state = HookEntitlementStates.fromChain(
-                context = context,
-                readBoolean = ::getBooleanViaProvider,
-                readString = ::getStringViaProvider,
-                allowedKey = PrefConst.KEY_MOBILE_ENTITLEMENT_AUTOMATION_ALLOWED,
-                allowedDefault = PrefConst.DEFAULT_MOBILE_ENTITLEMENT_AUTOMATION_ALLOWED,
-                tokenKey = PrefConst.KEY_MOBILE_ENTITLEMENT_TOKEN,
-            ),
-            signingPublicJwk = BuildConfig.MOBILE_ENTITLEMENT_SIGNING_PUBLIC_JWK,
-            issuer = BuildConfig.MOBILE_ENTITLEMENT_API_ORIGIN,
-            appId = "xinyi-relay",
-        )
 
     @JvmStatic
     fun autoInputCodeEnabled(context: Context): Boolean {

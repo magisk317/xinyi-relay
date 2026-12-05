@@ -29,17 +29,6 @@ dependencyResolutionManagement {
                 includeGroup("rustls")
             }
         }
-        maven {
-            name = "MagiskMobilePrivate"
-            url = uri(
-                providers.gradleProperty("mobile.private.maven.url").orNull
-                    ?: System.getenv("MOBILE_PRIVATE_MAVEN_URL")
-                    ?: "https://gitlab.com/api/v4/projects/85187820/packages/maven",
-            )
-            content {
-                includeGroup("com.magisk317.mobile")
-            }
-        }
     }
 }
 
@@ -106,7 +95,6 @@ include(
     ":magisk-forward-core:db",
     ":magisk-forward-core",
     ":magisk-xposed-kit:permission",
-    ":magisk-xposed-kit:entitlement",
     ":magisk-xposed-kit:keepalive",
     ":features:matrix_e2ee",
     ":features:matrix_e2ee_plugin",
@@ -143,7 +131,6 @@ project(":magisk-forward-core:sender").projectDir = file("forward/core/sender")
 project(":magisk-forward-core:db").projectDir = file("forward/core/db")
 project(":magisk-forward-core").projectDir = file("forward/core")
 project(":magisk-xposed-kit:permission").projectDir = file("magisk-xposed-kit/permission")
-project(":magisk-xposed-kit:entitlement").projectDir = file("magisk-xposed-kit/entitlement")
 project(":magisk-xposed-kit:keepalive").projectDir = file("magisk-xposed-kit/keepalive")
 project(":magisk-ui-kit:billing").projectDir = file("magisk-ui-kit/billing")
 project(":magisk-ui-kit:governance").projectDir = file("magisk-ui-kit/governance")
