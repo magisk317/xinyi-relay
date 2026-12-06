@@ -35,7 +35,6 @@ import io.github.magisk317.relay.android.BuildConfig
 import io.github.magisk317.smscode.runtime.contract.record.SmsMsgCursorContract
 import io.github.magisk317.smscode.runtime.common.utils.SharedRuntimeGate
 import io.github.magisk317.smscode.runtime.common.utils.RuntimeStateCallHandlers
-import io.github.magisk317.smscode.runtime.common.utils.StorageUtils
 import io.github.magisk317.xposed.contract.util.CodeRecordSimilarityUtils
 import kotlinx.coroutines.runBlocking
 
@@ -49,7 +48,6 @@ class DBProvider : ContentProvider() {
         context?.let {
             mDatabase = AppDatabase.getInstance(it)
             mForwardDatabase = ForwardDatabase.build(it)
-            StorageUtils.repairExternalAppDataPermissions(it)
             ProviderCallerPolicy.updateLiveScope(readCachedXposedScope(it))
             providerAuthority = authority()
             uriMatcher = UriMatcher(UriMatcher.NO_MATCH).apply {

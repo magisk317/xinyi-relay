@@ -12,7 +12,6 @@ import io.github.magisk317.relay.contract.constant.RelayAppConst as Const
 import io.github.magisk317.relay.contract.constant.RelayPrefConst as PrefConst
 import io.github.magisk317.relay.contract.constant.PrefRestoreTypeRegistry
 import io.github.magisk317.relay.contract.constant.PrefValueType
-import io.github.magisk317.smscode.runtime.common.utils.StorageUtils
 import io.github.magisk317.smscode.runtime.common.utils.BrowserUtils
 import io.github.magisk317.xposed.logging.XLog
 import androidx.core.content.pm.ShortcutInfoCompat
@@ -414,7 +413,6 @@ class SettingsViewModel(
     fun setInternalFilesWritable() {
         // Older releases widened Android/data/<package> to 0777. Hook runtime
         // state now goes through DBProvider, so only normalize the legacy tree.
-        StorageUtils.repairExternalAppDataPermissions(getApplication())
         viewModelScope.launch {
             HookPreferenceMirror.publish(getApplication())
         }
