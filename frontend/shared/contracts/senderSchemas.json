@@ -504,6 +504,12 @@
         "type": "TEXT",
         "aliases": [],
         "requiredForEnable": false
+      },
+      {
+        "name": "channelRegex",
+        "type": "TEXT",
+        "aliases": [],
+        "requiredForEnable": false
       }
     ]
   },
@@ -1170,6 +1176,12 @@
         "aliases": [
           "u"
         ],
+        "requiredForEnable": false
+      },
+      {
+        "name": "channelRegex",
+        "type": "TEXT",
+        "aliases": [],
         "requiredForEnable": false
       }
     ]

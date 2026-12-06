@@ -1137,6 +1137,8 @@
     <string name="sender_form_label_message_template">Шаблон сообщения</string>
     <string name="sender_form_label_delivery_channel">Канал доставки</string>
     <string name="sender_form_label_request_url">URL запроса</string>
+    <string name="sender_form_label_channel_regex_optional">Regeln für Kanalregex (optional)</string>
+    <string name="sender_form_channel_regex_hint">Eine Regel pro Zeile: regex===replacement. Das erste === trennt Regex und Ersatztext.</string>
     <string name="sender_form_label_send_key">SendKey</string>
     <string name="sender_form_label_channel">Канал</string>
     <string name="sender_form_label_openid">openid</string>

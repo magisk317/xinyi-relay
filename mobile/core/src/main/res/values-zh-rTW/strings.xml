@@ -1240,6 +1240,8 @@
     <string name="sender_form_label_message_template">訊息模板</string>
     <string name="sender_form_label_delivery_channel">發送渠道</string>
     <string name="sender_form_label_request_url">請求位址</string>
+    <string name="sender_form_label_channel_regex_optional">通道正則（選填）</string>
+    <string name="sender_form_channel_regex_hint">每行一條：regex===replacement；第一個 === 用於分隔正則與替換文字。</string>
     <string name="sender_form_label_send_key">SendKey</string>
     <string name="sender_form_label_channel">渠道</string>
     <string name="sender_form_label_openid">openid</string>

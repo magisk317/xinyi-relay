@@ -1252,6 +1252,8 @@
     <string name="sender_form_label_message_template">消息模板</string>
     <string name="sender_form_label_delivery_channel">发送渠道</string>
     <string name="sender_form_label_request_url">请求地址</string>
+    <string name="sender_form_label_channel_regex_optional">通道正则（选填）</string>
+    <string name="sender_form_channel_regex_hint">每行一条：regex===replacement；第一个 === 用于分隔正则和替换文本。</string>
     <string name="sender_form_label_send_key">SendKey</string>
     <string name="sender_form_label_channel">渠道</string>
     <string name="sender_form_label_openid">openid</string>

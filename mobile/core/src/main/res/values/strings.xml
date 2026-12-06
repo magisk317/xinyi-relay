@@ -1250,6 +1250,8 @@
     <string name="sender_form_label_message_template">Message template</string>
     <string name="sender_form_label_delivery_channel">Delivery channel</string>
     <string name="sender_form_label_request_url">Request URL</string>
+    <string name="sender_form_label_channel_regex_optional">Channel regex rules (Optional)</string>
+    <string name="sender_form_channel_regex_hint">One rule per line: regex===replacement. The first === separates the regex.</string>
     <string name="sender_form_label_send_key">SendKey</string>
     <string name="sender_form_send_key_supporting_text">Supports Turbo (SCT...), Server酱³ (sctp...), and Max (scx-&lt;uid&gt;-...).</string>
     <string name="sender_form_label_channel">Channel</string>

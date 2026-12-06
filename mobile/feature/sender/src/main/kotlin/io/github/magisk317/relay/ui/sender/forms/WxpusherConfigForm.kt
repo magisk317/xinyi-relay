@@ -12,6 +12,12 @@ private val WxpusherVisibleFields = listOf(
     SchemaSenderFormFieldSpec("spt", R.string.sender_form_label_wxpusher_spt, isSecret = true),
     SchemaSenderFormFieldSpec("contentType", R.string.sender_form_label_wxpusher_content_type),
     SchemaSenderFormFieldSpec("summary", R.string.sender_form_label_wxpusher_summary),
+    SchemaSenderFormFieldSpec(
+        name = "channelRegex",
+        labelRes = R.string.sender_form_label_channel_regex_optional,
+        supportingTextRes = R.string.sender_form_channel_regex_hint,
+        minLines = 3,
+    ),
     SchemaSenderFormFieldSpec("titleTemplate", R.string.sender_form_title_template_label, R.string.sender_form_title_template_placeholder),
 )
 
