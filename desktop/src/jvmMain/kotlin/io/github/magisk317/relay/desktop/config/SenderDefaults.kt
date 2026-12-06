@@ -163,6 +163,7 @@ private val SENDER_FIELD_SCHEMAS: Map<Int, List<SenderFieldSchema>> = mapOf(
         field("clientCert", SenderFieldKind.TEXTAREA, "客户端证书（mTLS）", "Client certificate (mTLS)", rows = 4, fullWidth = true),
         field("clientCertPassword", SenderFieldKind.TEXT, "证书口令（PKCS#12）", "Certificate password (PKCS#12)"),
         field("caCert", SenderFieldKind.TEXTAREA, "私有 CA 证书", "Private CA certificate", rows = 3, fullWidth = true),
+        field("channelRegex", SenderFieldKind.TEXTAREA, "通道正则规则（可选）", "Channel regex rules (optional)", rows = 3, fullWidth = true),
     ),
     4 to listOf(
         field("webHook", SenderFieldKind.TEXT, "机器人 WebHook", "Robot WebHook"),
@@ -406,6 +407,32 @@ private val SENDER_FIELD_SCHEMAS: Map<Int, List<SenderFieldSchema>> = mapOf(
         field("ilinkUserId", SenderFieldKind.TEXT, "iLink 用户 ID", "iLink user ID"),
         field("titleTemplate", SenderFieldKind.TEXT, "标题模板", "Title template"),
         field("apiBaseUrl", SenderFieldKind.TEXT, "iLink API 地址", "iLink API base URL"),
+    ),
+    22 to listOf(
+        field("apiKey", SenderFieldKind.PASSWORD, "WPUSH API Key", "WPUSH API key"),
+        field("channel", SenderFieldKind.TEXT, "通道", "Channel"),
+        field("topicCode", SenderFieldKind.TEXT, "主题代码", "Topic code"),
+        field("titleTemplate", SenderFieldKind.TEXT, "标题模板", "Title template"),
+    ),
+    23 to listOf(
+        field("appToken", SenderFieldKind.PASSWORD, "AppToken", "AppToken"),
+        field("uids", SenderFieldKind.TEXTAREA, "UID 列表", "UIDs", rows = 3),
+        field("topicIds", SenderFieldKind.TEXTAREA, "主题 ID 列表", "Topic IDs", rows = 3),
+        field("spt", SenderFieldKind.PASSWORD, "SPT 简易推送码", "SPT simple push token"),
+        field(
+            "contentType",
+            SenderFieldKind.SELECT,
+            "内容类型",
+            "Content type",
+            options = listOf(
+                option("1", "Text", "文本", "文字"),
+                option("2", "HTML", "HTML", "HTML"),
+                option("3", "Markdown", "Markdown", "Markdown"),
+            ),
+        ),
+        field("summary", SenderFieldKind.TEXT, "摘要", "Summary"),
+        field("titleTemplate", SenderFieldKind.TEXT, "标题模板", "Title template"),
+        field("channelRegex", SenderFieldKind.TEXTAREA, "通道正则规则（可选）", "Channel regex rules (optional)", rows = 3, fullWidth = true),
     ),
 )
 

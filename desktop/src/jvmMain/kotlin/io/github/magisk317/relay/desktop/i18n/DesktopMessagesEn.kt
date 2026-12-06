@@ -264,6 +264,8 @@ internal val en: Map<String, String> = mapOf(
     "senders.type.yunhu" to "YunHu",
     "senders.type.qqBot" to "QQ Bot",
     "senders.type.wechatClawBot" to "WeChat ClawBot",
+    "senders.type.wpush" to "WPUSH",
+    "senders.type.wxpusher" to "WxPusher",
     "settings.title" to "Settings",
     "settings.description" to "Set category handling and review source and sender summaries.",
     "settings.loadingTitle" to "Loading settings",

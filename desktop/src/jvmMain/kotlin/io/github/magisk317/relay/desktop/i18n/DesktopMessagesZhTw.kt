@@ -264,6 +264,8 @@ internal val zhTw: Map<String, String> = mapOf(
     "senders.type.yunhu" to "云湖",
     "senders.type.qqBot" to "QQ機器人",
     "senders.type.wechatClawBot" to "微信ClawBot",
+    "senders.type.wpush" to "WPUSH",
+    "senders.type.wxpusher" to "WxPusher",
     "settings.title" to "设置",
     "settings.description" to "設定分類處理方式，並查看來源和通道概況。",
     "settings.loadingTitle" to "正在加载设置",
