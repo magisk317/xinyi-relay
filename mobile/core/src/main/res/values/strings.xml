@@ -1251,6 +1251,7 @@
     <string name="sender_form_label_delivery_channel">Delivery channel</string>
     <string name="sender_form_label_request_url">Request URL</string>
     <string name="sender_form_label_send_key">SendKey</string>
+    <string name="sender_form_send_key_supporting_text">Supports Turbo (SCT...), Server酱³ (sctp...), and Max (scx-&lt;uid&gt;-...).</string>
     <string name="sender_form_label_channel">Channel</string>
     <string name="sender_form_label_openid">openid</string>
     <string name="sender_form_label_target_numbers_comma">Target numbers (comma separated)</string>
