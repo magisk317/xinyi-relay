@@ -150,6 +150,7 @@ const SENDER_FIELD_SCHEMAS: Record<number, SenderFieldSchema[]> = {
     field('clientCert', 'textarea', '客户端证书（mTLS）', 'Client certificate (mTLS)', { rows: 4, fullWidth: true }),
     field('clientCertPassword', 'text', '证书口令（PKCS#12）', 'Certificate password (PKCS#12)'),
     field('caCert', 'textarea', '私有 CA 证书', 'Private CA certificate', { rows: 3, fullWidth: true }),
+    field('channelRegex', 'textarea', '通道正则规则（可选）', 'Channel regex rules (optional)', { rows: 3, fullWidth: true }),
   ],
   4: [
     field('webHook', 'text', '机器人 WebHook', 'Robot WebHook'),
@@ -366,6 +367,28 @@ const SENDER_FIELD_SCHEMAS: Record<number, SenderFieldSchema[]> = {
     field('ilinkUserId', 'text', 'iLink 用户 ID', 'iLink user ID'),
     field('titleTemplate', 'text', '标题模板', 'Title template'),
     field('apiBaseUrl', 'text', 'iLink API 地址', 'iLink API base URL'),
+  ],
+  22: [
+    field('apiKey', 'password', 'WPUSH API Key', 'WPUSH API key'),
+    field('channel', 'text', '通道', 'Channel'),
+    field('topicCode', 'text', '主题代码', 'Topic code'),
+    field('titleTemplate', 'text', '标题模板', 'Title template'),
+  ],
+  23: [
+    field('appToken', 'password', 'AppToken', 'AppToken'),
+    field('uids', 'textarea', 'UID 列表', 'UIDs', { rows: 3 }),
+    field('topicIds', 'textarea', '主题 ID 列表', 'Topic IDs', { rows: 3 }),
+    field('spt', 'password', 'SPT 简易推送码', 'SPT simple push token'),
+    field('contentType', 'select', '内容类型', 'Content type', {
+      options: [
+        { value: '1', label: { en: 'Text', 'zh-CN': '文本', 'zh-TW': '文字' } },
+        { value: '2', label: { en: 'HTML', 'zh-CN': 'HTML', 'zh-TW': 'HTML' } },
+        { value: '3', label: { en: 'Markdown', 'zh-CN': 'Markdown', 'zh-TW': 'Markdown' } },
+      ],
+    }),
+    field('summary', 'text', '摘要', 'Summary'),
+    field('titleTemplate', 'text', '标题模板', 'Title template'),
+    field('channelRegex', 'textarea', '通道正则规则（可选）', 'Channel regex rules (optional)', { rows: 3, fullWidth: true }),
   ],
 }
 

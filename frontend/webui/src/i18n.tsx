@@ -257,6 +257,8 @@ const zhCnMessages: Messages = {
   'senders.type.yunhu': '云湖',
   'senders.type.qqBot': 'QQ机器人',
   'senders.type.wechatClawBot': '微信ClawBot',
+  'senders.type.wpush': 'WPUSH',
+  'senders.type.wxpusher': 'WxPusher',
   'settings.title': '设置',
   'appearance.title': '外观',
   'appearance.description': '此选择仅保存在当前浏览器。',
@@ -749,6 +751,8 @@ const enMessages: Messages = {
   'senders.type.yunhu': 'YunHu',
   'senders.type.qqBot': 'QQ Bot',
   'senders.type.wechatClawBot': 'WeChat ClawBot',
+  'senders.type.wpush': 'WPUSH',
+  'senders.type.wxpusher': 'WxPusher',
   'settings.title': 'Settings',
   'appearance.title': 'Appearance',
   'appearance.description': 'This choice is saved in this browser.',
@@ -1202,7 +1206,9 @@ export function translateSenderType(
     17: 'senders.type.yunhu',
     19: 'senders.type.matrix',
     20: 'senders.type.qqBot',
-    21: 'senders.type.wechatClawBot'
+    21: 'senders.type.wechatClawBot',
+    22: 'senders.type.wpush',
+    23: 'senders.type.wxpusher'
   }
   const key = map[type]
   return key ? t(key) : `Type ${type}`

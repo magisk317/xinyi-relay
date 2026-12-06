@@ -28,7 +28,7 @@ import {
 } from '../template'
 import type { SnapshotSender } from '../types'
 
-const SENDER_TYPE_OPTIONS = [3, 4, 5, 9, 13, 7, 16, 18, 19, 11, 10, 0, 12, 1, 2, 6, 8, 14, 15]
+const SENDER_TYPE_OPTIONS = [3, 4, 5, 9, 13, 7, 16, 18, 19, 20, 21, 22, 23, 11, 10, 0, 12, 1, 2, 6, 8, 14, 15]
 const SENDER_SUBSCRIPTIONS = [
   { id: 'sms_code', labelKey: 'senders.subscription.smsCode' },
   { id: 'sms_plain', labelKey: 'senders.subscription.smsPlain' },
