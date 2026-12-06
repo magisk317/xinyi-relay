@@ -360,6 +360,7 @@ class ForwardRoomRecordRepository(
             forceFailed -> ForwardEventEntity.FORWARD_STATUS_FAILED
             successResults.isNotEmpty() && failedResults.isNotEmpty() -> ForwardEventEntity.FORWARD_STATUS_PARTIAL
             successResults.isNotEmpty() -> ForwardEventEntity.FORWARD_STATUS_SUCCESS
+            failedResults.isNotEmpty() -> ForwardEventEntity.FORWARD_STATUS_FAILED
             else -> ForwardEventEntity.FORWARD_STATUS_NONE
         }
         val normalizedResults = results.map { result ->
