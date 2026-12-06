@@ -20,6 +20,7 @@ fun getSenderTypeName(context: Context, type: Int): String {
         SenderType.QQ_BOT -> context.getString(R.string.sender_type_qq_bot)
         SenderType.WECHAT_CLAWBOT -> context.getString(R.string.sender_type_wechat_clawbot)
         SenderType.WPUSH -> context.getString(R.string.sender_type_wpush)
+        SenderType.WXPUSHER -> context.getString(R.string.sender_type_wxpusher)
         SenderType.FEISHU -> context.getString(R.string.sender_type_feishu)
         SenderType.FEISHU_APP -> context.getString(R.string.sender_type_feishu_app)
         SenderType.PUSHPLUS -> context.getString(R.string.sender_type_pushplus)

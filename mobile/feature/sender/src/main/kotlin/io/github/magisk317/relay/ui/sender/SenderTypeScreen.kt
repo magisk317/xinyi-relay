@@ -48,6 +48,7 @@ fun SenderTypeScreen(
         SenderType.QQ_BOT to getSenderTypeName(context, SenderType.QQ_BOT),
         SenderType.WECHAT_CLAWBOT to getSenderTypeName(context, SenderType.WECHAT_CLAWBOT),
         SenderType.WPUSH to getSenderTypeName(context, SenderType.WPUSH),
+        SenderType.WXPUSHER to getSenderTypeName(context, SenderType.WXPUSHER),
         SenderType.EMAIL to getSenderTypeName(context, SenderType.EMAIL),
         SenderType.URL_SCHEME to getSenderTypeName(context, SenderType.URL_SCHEME),
         SenderType.SOCKET to getSenderTypeName(context, SenderType.SOCKET),

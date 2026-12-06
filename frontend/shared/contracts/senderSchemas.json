@@ -1102,6 +1102,79 @@
     ]
   },
   {
+    "senderType": 23,
+    "fields": [
+      {
+        "name": "appToken",
+        "type": "SECRET",
+        "aliases": [
+          "o"
+        ],
+        "requiredForEnable": false
+      },
+      {
+        "name": "uids",
+        "type": "TEXT",
+        "aliases": [
+          "p"
+        ],
+        "requiredForEnable": false
+      },
+      {
+        "name": "topicIds",
+        "type": "TEXT",
+        "aliases": [
+          "q"
+        ],
+        "requiredForEnable": false
+      },
+      {
+        "name": "spt",
+        "type": "SECRET",
+        "aliases": [
+          "r"
+        ],
+        "requiredForEnable": false
+      },
+      {
+        "name": "contentType",
+        "type": "TEXT",
+        "aliases": [
+          "s"
+        ],
+        "requiredForEnable": false,
+        "defaultValue": "1",
+        "options": [
+          {
+            "value": "1"
+          },
+          {
+            "value": "2"
+          },
+          {
+            "value": "3"
+          }
+        ]
+      },
+      {
+        "name": "summary",
+        "type": "TEXT",
+        "aliases": [
+          "t"
+        ],
+        "requiredForEnable": false
+      },
+      {
+        "name": "titleTemplate",
+        "type": "TEXT",
+        "aliases": [
+          "u"
+        ],
+        "requiredForEnable": false
+      }
+    ]
+  },
+  {
     "senderType": 11,
     "fields": [
       {

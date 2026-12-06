@@ -1338,6 +1338,13 @@
     <string name="sender_type_feishu">Feishu Bot</string>
     <string name="sender_type_pushplus">PushPlus</string>
     <string name="sender_type_wpush">WPUSH</string>
+    <string name="sender_type_wxpusher">WxPusher</string>
+    <string name="sender_form_label_wxpusher_app_token">WxPusher AppToken</string>
+    <string name="sender_form_label_wxpusher_uids">WxPusher UIDs</string>
+    <string name="sender_form_label_wxpusher_topic_ids">WxPusher topic IDs</string>
+    <string name="sender_form_label_wxpusher_spt">WxPusher SPT</string>
+    <string name="sender_form_label_wxpusher_content_type">WxPusher content type</string>
+    <string name="sender_form_label_wxpusher_summary">WxPusher summary</string>
     <string name="sender_form_label_wpush_api_key">WPUSH API Key</string>
     <string name="sender_type_gotify">Gotify</string>
     <string name="sender_type_ntfy">ntfy</string>
