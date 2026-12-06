@@ -3,6 +3,7 @@ package io.github.magisk317.relay.ui.backup
 import android.app.Activity
 import android.app.Application
 import android.app.PendingIntent
+import android.content.Context
 import android.content.Intent
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -16,6 +17,7 @@ import io.github.magisk317.relay.backup.drive.GoogleDriveBackupConfigStore
 import io.github.magisk317.xposed.backup.BackupSource
 import io.github.magisk317.xposed.backup.CloudBackupMeta
 import io.github.magisk317.xposed.backup.CloudBackupProvider
+import io.github.magisk317.xposed.backup.CloudBackupSettings
 import io.github.magisk317.xposed.backup.CloudBackupSettingsStore
 import io.github.magisk317.xposed.backup.webdav.WebDavCloudBackupProvider
 import io.github.magisk317.xposed.backup.webdav.WebDavConfig
@@ -35,7 +37,23 @@ import kotlinx.coroutines.withContext
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 
-class CloudBackupViewModel(application: Application) : AndroidViewModel(application), KoinComponent {
+class CloudBackupViewModelStores(
+    val settingsReader: (Context) -> CloudBackupSettings = CloudBackupSettingsStore::getSettings,
+    val webDavConfigReader: (Context) -> WebDavConfig? = WebDavConfigStore::getConfig,
+    val webDavConfigWriter: (Context, WebDavConfig) -> Boolean = { context, config ->
+        WebDavConfigStore.saveConfig(context, config)
+    },
+    val webDavConfigRemover: (Context) -> Unit = WebDavConfigStore::removeConfig,
+    val googleDriveConfigReader: (Context) -> GoogleDriveBackupConfig = GoogleDriveBackupConfigStore::getConfig,
+    val googleDriveConfigWriter: (Context, GoogleDriveBackupConfig) -> Unit = { context, config ->
+        GoogleDriveBackupConfigStore.saveConfig(context, config)
+    },
+)
+
+class CloudBackupViewModel(
+    application: Application,
+    private val stores: CloudBackupViewModelStores = CloudBackupViewModelStores(),
+) : AndroidViewModel(application), KoinComponent {
 
     private val cloudBackupProvider: CloudBackupProvider by inject()
     private val webDavCloudBackupProvider: WebDavCloudBackupProvider by inject()
@@ -54,7 +72,7 @@ class CloudBackupViewModel(application: Application) : AndroidViewModel(applicat
     private val _autoBackupEnabled = MutableStateFlow(false)
     val autoBackupEnabled: StateFlow<Boolean> = _autoBackupEnabled.asStateFlow()
 
-    private val _selectedSource = MutableStateFlow(defaultBackupSource(application))
+    private val _selectedSource = MutableStateFlow(defaultBackupSource(application, stores.settingsReader))
     val selectedSource: StateFlow<BackupSource> = _selectedSource.asStateFlow()
 
     private val _webDavConfig = MutableStateFlow<WebDavConfig?>(null)
@@ -109,19 +127,19 @@ class CloudBackupViewModel(application: Application) : AndroidViewModel(applicat
     }
 
     init {
-        val savedGoogleConfig = GoogleDriveBackupConfigStore.getConfig(getApplication()).normalized()
+        val savedGoogleConfig = stores.googleDriveConfigReader(getApplication()).normalized()
         _googleDriveConfig.value = savedGoogleConfig
         updateGoogleDriveProviderConfig(savedGoogleConfig)
 
         // Load persisted WebDAV config
-        val savedConfig = WebDavConfigStore.getConfig(getApplication())
+        val savedConfig = stores.webDavConfigReader(getApplication())
         if (savedConfig != null) {
             val normalizedConfig = savedConfig.normalizedOrNull()
             if (normalizedConfig != null) {
                 _webDavConfig.value = normalizedConfig
                 webDavCloudBackupProvider.updateConfig(normalizedConfig)
             } else {
-                WebDavConfigStore.removeConfig(getApplication())
+                stores.webDavConfigRemover(getApplication())
             }
         }
         _autoBackupEnabled.value = getActiveProvider().isAutoBackupEnabled()
@@ -165,7 +183,7 @@ class CloudBackupViewModel(application: Application) : AndroidViewModel(applicat
 
     private suspend fun persistWebDavConfig(normalizedConfig: WebDavConfig): Boolean {
         val persisted = runCatching {
-            withContext(Dispatchers.IO) { WebDavConfigStore.saveConfig(getApplication(), normalizedConfig) }
+            withContext(Dispatchers.IO) { stores.webDavConfigWriter(getApplication(), normalizedConfig) }
         }.getOrDefault(false)
         if (!persisted) {
             _events.tryEmit(CloudBackupEvent.Error(string(R.string.cloud_backup_webdav_save_failed)))
@@ -180,13 +198,13 @@ class CloudBackupViewModel(application: Application) : AndroidViewModel(applicat
         val normalizedConfig = config.normalized()
         _googleDriveConfig.value = normalizedConfig
         updateGoogleDriveProviderConfig(normalizedConfig)
-        GoogleDriveBackupConfigStore.saveConfig(getApplication(), normalizedConfig)
+        stores.googleDriveConfigWriter(getApplication(), normalizedConfig)
         return normalizedConfig
     }
 
     fun removeWebDavConfig() {
         _webDavConfig.value = null
-        WebDavConfigStore.removeConfig(getApplication())
+        stores.webDavConfigRemover(getApplication())
     }
 
     fun testWebDavConnection() {
@@ -414,8 +432,11 @@ class CloudBackupViewModel(application: Application) : AndroidViewModel(applicat
     }
 
     private companion object {
-        fun defaultBackupSource(application: Application): BackupSource {
-            val savedSource = CloudBackupSettingsStore.getSettings(application).autoBackupSource
+        fun defaultBackupSource(
+            application: Application,
+            settingsReader: (Context) -> CloudBackupSettings,
+        ): BackupSource {
+            val savedSource = settingsReader(application).autoBackupSource
             return if (savedSource == BackupSource.GOOGLE_DRIVE && !BuildConfig.HAS_CLOUD_BACKUP) {
                 BackupSource.WEBDAV
             } else {
