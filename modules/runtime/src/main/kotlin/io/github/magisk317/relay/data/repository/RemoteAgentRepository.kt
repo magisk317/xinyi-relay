@@ -7,6 +7,7 @@ import android.os.Build
 import androidx.core.content.pm.PackageInfoCompat
 import io.github.magisk317.relay.android.data.datasource.PreferenceDataSource
 import io.github.magisk317.relay.android.data.secret.InternalSecretStore
+import io.github.magisk317.relay.android.data.secret.InternalSecretStorePort
 import io.github.magisk317.relay.bootstrap.RuntimeDependencies
 import io.github.magisk317.relay.contract.constant.RelayPrefConst as PrefConst
 import io.github.magisk317.forward.contract.json.RelayJson
@@ -73,6 +74,8 @@ class RemoteAgentRepository(
     private val localConfigRepository: LocalConfigRepository,
     private val remoteApiClient: RemoteAgentApi = RemoteApiClient(),
     private val deviceActionExecutor: DeviceActionExecutor = DeviceActionExecutor(appContext),
+    private val secretStore: InternalSecretStorePort = InternalSecretStore,
+    private val hookPreferencePublisher: suspend (Context) -> Boolean = { HookPreferenceMirror.publish(it) },
 ) : ConfigSyncCoordinator {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val syncMutex = Mutex()
@@ -144,7 +147,7 @@ class RemoteAgentRepository(
     }
 
     override suspend fun getSnapshot(): RemoteAgentSnapshot = withContext(Dispatchers.IO) {
-        val token = InternalSecretStore.getString(appContext, PrefConst.KEY_REMOTE_AGENT_DEVICE_TOKEN, "")
+        val token = secretStore.getString(appContext, PrefConst.KEY_REMOTE_AGENT_DEVICE_TOKEN, "")
         val revision = localConfigRepository.getRevision()
         val dirtyState = localConfigRepository.getDirtyState()
         RemoteAgentSnapshot(
@@ -185,7 +188,7 @@ class RemoteAgentRepository(
         preferenceDataSource.setString(PrefConst.KEY_REMOTE_AGENT_DEVICE_APP_INFOS, "")
         preferenceDataSource.setString(PrefConst.KEY_REMOTE_AGENT_LAST_APP_CATALOG_DIGEST, "")
         preferenceDataSource.setString(PrefConst.KEY_REMOTE_AGENT_LAST_RECORD_SNAPSHOT_DIGEST, "")
-        InternalSecretStore.putString(appContext, PrefConst.KEY_REMOTE_AGENT_DEVICE_TOKEN, "")
+        secretStore.putString(appContext, PrefConst.KEY_REMOTE_AGENT_DEVICE_TOKEN, "")
         publishHookPrefs()
         emitAgent(
             stage = "agent_clear",
@@ -213,7 +216,7 @@ class RemoteAgentRepository(
             val payload = remoteApiClient.registerDevice(baseUrl, request)
             preferenceDataSource.setString(PrefConst.KEY_REMOTE_AGENT_USER_ID, payload.userId.toString())
             preferenceDataSource.setString(PrefConst.KEY_REMOTE_AGENT_DEVICE_ID, payload.deviceId.toString())
-            InternalSecretStore.putString(appContext, PrefConst.KEY_REMOTE_AGENT_DEVICE_TOKEN, payload.deviceToken)
+            secretStore.putString(appContext, PrefConst.KEY_REMOTE_AGENT_DEVICE_TOKEN, payload.deviceToken)
             preferenceDataSource.setString(PrefConst.KEY_REMOTE_AGENT_LAST_ERROR, "")
             setSyncState("bound")
             publishHookPrefs()
@@ -252,7 +255,7 @@ class RemoteAgentRepository(
         syncMutex.withLock {
         val boundSnapshot = getSnapshot()
         require(boundSnapshot.bound) { "device not bound" }
-        val token = InternalSecretStore.getString(appContext, PrefConst.KEY_REMOTE_AGENT_DEVICE_TOKEN, "")
+        val token = secretStore.getString(appContext, PrefConst.KEY_REMOTE_AGENT_DEVICE_TOKEN, "")
         val baseUrl = normalizedBackendBaseUrl()
         val request = HeartbeatRequest(
             appVersion = resolveAppVersion(),
@@ -298,7 +301,7 @@ class RemoteAgentRepository(
             syncMutex.withLock {
                 val snapshot = getSnapshot()
                 require(snapshot.bound) { "device not bound" }
-                val token = InternalSecretStore.getString(appContext, PrefConst.KEY_REMOTE_AGENT_DEVICE_TOKEN, "")
+                val token = secretStore.getString(appContext, PrefConst.KEY_REMOTE_AGENT_DEVICE_TOKEN, "")
                 val baseUrl = normalizedBackendBaseUrl()
                 setSyncState("pulling")
                 return@withContext runCatching {
@@ -375,7 +378,7 @@ class RemoteAgentRepository(
         syncMutex.withLock {
             val boundSnapshot = getSnapshot()
             require(boundSnapshot.bound) { "device not bound" }
-            val token = InternalSecretStore.getString(appContext, PrefConst.KEY_REMOTE_AGENT_DEVICE_TOKEN, "")
+            val token = secretStore.getString(appContext, PrefConst.KEY_REMOTE_AGENT_DEVICE_TOKEN, "")
             val baseUrl = normalizedBackendBaseUrl()
             flushPendingConfigAck(baseUrl, token)
             val localMirror = localConfigRepository.exportMirror()
@@ -481,7 +484,7 @@ class RemoteAgentRepository(
             val snapshotLimit = normalizeRecordSnapshotLimit(limit)
             val snapshot = getSnapshot()
             require(snapshot.bound) { "device not bound" }
-            val token = InternalSecretStore.getString(appContext, PrefConst.KEY_REMOTE_AGENT_DEVICE_TOKEN, "")
+            val token = secretStore.getString(appContext, PrefConst.KEY_REMOTE_AGENT_DEVICE_TOKEN, "")
             // The remote records view is a bounded recent-history snapshot. Keeping
             // the window bounded prevents old local history from permanently blocking sync.
             val records = RuntimeDependencies.get().relayRecordRepository.listRecords(snapshotLimit).map {
@@ -989,7 +992,9 @@ class RemoteAgentRepository(
     }
 
     private suspend fun publishHookPrefs() {
-        HookPreferenceMirror.publish(appContext)
+        hookPreferencePublisher(appContext).let { published ->
+            if (!published) XLog.w("Hook preference publication was not acknowledged")
+        }
     }
 }
 

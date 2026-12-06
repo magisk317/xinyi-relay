@@ -22,8 +22,7 @@ import io.github.magisk317.relay.contract.remote.HeartbeatRequest
 import io.github.magisk317.relay.contract.remote.RelayRecordsBatchRequest
 import io.github.magisk317.relay.contract.remote.RelayRecordWire
 import io.github.magisk317.relay.contract.repository.LocalConfigRepository
-import io.github.magisk317.relay.android.data.secret.InternalSecretStore
-import io.github.magisk317.relay.android.prefs.HookPreferenceMirror
+import io.github.magisk317.relay.android.data.secret.InternalSecretStorePort
 import io.github.magisk317.relay.data.remote.RemoteAgentApi
 import io.github.magisk317.relay.data.remote.DeviceTokenExpiredException
 import io.github.magisk317.relay.domain.action.DeviceActionExecutor
@@ -34,8 +33,6 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.mockkObject
-import io.mockk.unmockkObject
 import io.mockk.verify
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -44,24 +41,28 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.parallel.Execution
+import org.junit.jupiter.api.parallel.ExecutionMode
 import java.util.TimeZone
 
+@Execution(ExecutionMode.SAME_THREAD)
 class RemoteAgentRepositoryTest {
+
+    private lateinit var testContext: android.content.Context
+    private lateinit var secretStore: FakeSecretStore
+    private var hookPublishCount = 0
 
     @BeforeEach
     fun setup() {
-        mockkObject(InternalSecretStore)
-        mockkObject(HookPreferenceMirror)
-        every { InternalSecretStore.putString(any(), any(), any()) } returns Unit
-        every { InternalSecretStore.getString(any(), any(), any()) } returns "device-token"
-        coEvery { HookPreferenceMirror.publish(any()) } returns true
+        testContext = relaxedContext()
+        secretStore = FakeSecretStore()
+        hookPublishCount = 0
     }
 
     @Test
@@ -171,18 +172,18 @@ class RemoteAgentRepositoryTest {
         assertFalse(localConfigRepository.getDirtyState().dirty)
     }
 
-    @AfterEach
-    fun teardown() {
-        unmockkObject(InternalSecretStore)
-        unmockkObject(HookPreferenceMirror)
-    }
-
     @Test
     fun `clearBinding clears security and tracking caches`() = runBlocking {
-        val context = relaxedContext()
+        val context = testContext
         val preferences = mockk<PreferenceDataSource>(relaxed = true)
         val localConfigRepository = mockk<LocalConfigRepository>(relaxed = true)
-        val repository = RemoteAgentRepository(context, preferences, localConfigRepository)
+        val repository = RemoteAgentRepository(
+            appContext = context,
+            preferenceDataSource = preferences,
+            localConfigRepository = localConfigRepository,
+            secretStore = secretStore,
+            hookPreferencePublisher = { hookPublishCount += 1; true },
+        )
 
         repository.clearBinding()
 
@@ -191,8 +192,9 @@ class RemoteAgentRepositoryTest {
         coVerify { preferences.setString(RelayPrefConst.KEY_REMOTE_AGENT_DEVICE_APP_INFOS, "") }
         coVerify { preferences.setString(RelayPrefConst.KEY_REMOTE_AGENT_LAST_APP_CATALOG_DIGEST, "") }
         coVerify { preferences.setString(RelayPrefConst.KEY_REMOTE_AGENT_LAST_RECORD_SNAPSHOT_DIGEST, "") }
-        coVerify { InternalSecretStore.putString(context, RelayPrefConst.KEY_REMOTE_AGENT_DEVICE_TOKEN, "") }
-        coVerify { HookPreferenceMirror.publish(context) }
+        assertEquals(listOf(RelayPrefConst.KEY_REMOTE_AGENT_DEVICE_TOKEN to ""), secretStore.writes)
+        assertEquals(1, hookPublishCount)
+
     }
 
     @Test
@@ -618,7 +620,7 @@ class RemoteAgentRepositoryTest {
             content = baseMirror(),
         )
         val audioManager = mockk<android.media.AudioManager>(relaxed = true)
-        val actionContext = relaxedContext()
+        val actionContext = testContext
         every { actionContext.getSystemService(android.content.Context.AUDIO_SERVICE) } returns audioManager
         val api = FakeRemoteAgentApi(
             pullResponse = AgentConfigCommandsPullResponse(
@@ -659,7 +661,7 @@ class RemoteAgentRepositoryTest {
         )
         val notificationManager = mockk<android.app.NotificationManager>(relaxed = true)
         every { notificationManager.isNotificationPolicyAccessGranted } returns false
-        val actionContext = relaxedContext()
+        val actionContext = testContext
         every { actionContext.getSystemService(android.content.Context.NOTIFICATION_SERVICE) } returns notificationManager
         val api = FakeRemoteAgentApi(
             pullResponse = AgentConfigCommandsPullResponse(
@@ -726,15 +728,24 @@ class RemoteAgentRepositoryTest {
         preferences: PreferenceDataSource,
         localConfigRepository: LocalConfigRepository,
         remoteApi: RemoteAgentApi,
-        deviceActionExecutor: DeviceActionExecutor = DeviceActionExecutor(relaxedContext()),
+        deviceActionExecutor: DeviceActionExecutor = DeviceActionExecutor(testContext),
     ): RemoteAgentRepository {
         return RemoteAgentRepository(
-            appContext = relaxedContext(),
+            appContext = testContext,
             preferenceDataSource = preferences,
             localConfigRepository = localConfigRepository,
             remoteApiClient = remoteApi,
             deviceActionExecutor = deviceActionExecutor,
+            secretStore = secretStore,
+            hookPreferencePublisher = { hookPublishCount += 1; true },
         )
+    }
+
+
+    private class FakeSecretStore : InternalSecretStorePort {
+        val writes = mutableListOf<Pair<String, String>>()
+        override fun getString(context: android.content.Context, key: String, defaultValue: String): String = "device-token"
+        override fun putString(context: android.content.Context, key: String, value: String) { writes += key to value }
     }
 
     private fun remotePreferences(): FakeRemotePreferenceDataSource {

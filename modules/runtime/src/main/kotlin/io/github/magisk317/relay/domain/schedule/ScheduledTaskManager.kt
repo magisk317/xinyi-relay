@@ -22,7 +22,7 @@ import java.util.concurrent.TimeUnit
 class ScheduledTaskManager(
     private val context: Context,
     private val appDatabase: ForwardDatabase
-) {
+) : ScheduledTaskScheduler {
     companion object {
         const val ALARM_ACTION = "io.github.magisk317.relay.action.SCHEDULED_TASK"
         const val EXTRA_TASK_ID = "extra_task_id"
@@ -32,7 +32,7 @@ class ScheduledTaskManager(
 
     private val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
 
-    suspend fun scheduleAllActiveTasks() {
+    override suspend fun scheduleAllActiveTasks() {
         withContext(Dispatchers.IO) {
             val startedAt = System.nanoTime()
             val tasks = appDatabase.forwardScheduledTaskDao().getActiveTasks()
@@ -83,7 +83,7 @@ class ScheduledTaskManager(
     private fun elapsedMs(startedAt: Long): Long =
         ((System.nanoTime() - startedAt) / NANOS_PER_MILLI).coerceAtLeast(0L)
 
-    suspend fun rescheduleTask(taskId: Long) {
+    override suspend fun rescheduleTask(taskId: Long) {
         withContext(Dispatchers.IO) {
             if (!BuildConfig.ENABLE_SMS_CHANNEL) {
                 cancelTask(taskId)
@@ -109,7 +109,7 @@ class ScheduledTaskManager(
         }
     }
 
-    suspend fun refreshFallbackWorker() {
+    override suspend fun refreshFallbackWorker() {
         withContext(Dispatchers.IO) {
             refreshFallbackWorkerInternal()
         }
@@ -145,7 +145,7 @@ class ScheduledTaskManager(
         }
     }
 
-    fun cancelTask(taskId: Long) {
+    override fun cancelTask(taskId: Long) {
         val intent = Intent(context, ScheduledTaskReceiver::class.java).apply {
             action = ALARM_ACTION
             data = taskIntentUri(taskId)

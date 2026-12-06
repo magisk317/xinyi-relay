@@ -7,14 +7,19 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 
-object InternalSecretStore {
+interface InternalSecretStorePort {
+    fun getString(context: Context, key: String, defaultValue: String): String
+    fun putString(context: Context, key: String, value: String)
+}
+
+object InternalSecretStore : InternalSecretStorePort {
     private const val PREFS_NAME = "internal_secret_prefs"
 
-    fun getString(context: Context, key: String, defaultValue: String = ""): String {
+    override fun getString(context: Context, key: String, defaultValue: String): String {
         return getPrefs(context).getString(key, defaultValue) ?: defaultValue
     }
 
-    fun putString(context: Context, key: String, value: String) {
+    override fun putString(context: Context, key: String, value: String) {
         getPrefs(context).edit().putString(key, value).apply()
     }
 

@@ -4,8 +4,8 @@ import android.content.Context
 import io.github.magisk317.forward.db.ForwardDatabase
 import io.github.magisk317.forward.db.ForwardScheduledTaskDao
 import io.github.magisk317.forward.db.ForwardScheduledTaskEntity
-import io.github.magisk317.relay.domain.schedule.ScheduledTaskManager
 import io.github.magisk317.forward.engine.model.ScheduledTask
+import io.github.magisk317.relay.domain.schedule.ScheduledTaskScheduler
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -20,7 +20,7 @@ class ScheduledTaskRepositoryConflictResolutionTest {
     fun resolvingConflictUsesOneTransactionAndOneBatchWrite() = runBlocking {
         val dao = mockk<ForwardScheduledTaskDao>(relaxed = true)
         val database = mockk<ForwardDatabase>()
-        val manager = mockk<ScheduledTaskManager>(relaxed = true)
+        val manager = mockk<ScheduledTaskScheduler>(relaxed = true)
         var transactionCount = 0
         every { database.forwardScheduledTaskDao() } returns dao
         coEvery { dao.getByConflictId("conflict-a") } returns listOf(

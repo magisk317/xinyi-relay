@@ -7,6 +7,7 @@ import io.github.magisk317.forward.db.ForwardDatabase
 import io.github.magisk317.forward.db.ForwardScheduledTaskEntity
 import io.github.magisk317.relay.bootstrap.RuntimeDependencies
 import io.github.magisk317.relay.domain.schedule.ScheduledTaskManager
+import io.github.magisk317.relay.domain.schedule.ScheduledTaskScheduler
 import io.github.magisk317.forward.engine.model.ScheduledTask
 import io.github.magisk317.forward.engine.service.ScheduledTaskRepository
 import kotlinx.coroutines.flow.Flow
@@ -16,14 +17,14 @@ import java.util.UUID
 class ScheduledTaskRepositoryImpl(
     private val context: Context,
     private val database: ForwardDatabase,
-    taskManagerOverride: ScheduledTaskManager? = null,
+    taskManagerOverride: ScheduledTaskScheduler? = null,
     private val transactionRunner: suspend (suspend () -> Unit) -> Unit = { block ->
         database.withTransaction { block() }
     },
 ) : ScheduledTaskRepository {
 
     private val scheduledTaskDao = database.forwardScheduledTaskDao()
-    private val taskManager by lazy { taskManagerOverride ?: ScheduledTaskManager(context, database) }
+    private val taskManager: ScheduledTaskScheduler by lazy { taskManagerOverride ?: ScheduledTaskManager(context, database) }
 
     override fun getAllTasksFlow(): Flow<List<ScheduledTask>> {
         return scheduledTaskDao.getAllFlow().map { tasks -> tasks.map { it.toDomain() } }
