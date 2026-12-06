@@ -410,9 +410,8 @@ class SettingsViewModel(
         }
     }
 
-    fun setInternalFilesWritable() {
-        // Older releases widened Android/data/<package> to 0777. Hook runtime
-        // state now goes through DBProvider, so only normalize the legacy tree.
+    fun publishHookPreferences() {
+        // Publish hook preferences through the app-owned provider.
         viewModelScope.launch {
             HookPreferenceMirror.publish(getApplication())
         }
