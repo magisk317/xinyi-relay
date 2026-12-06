@@ -1223,6 +1223,8 @@
     <string name="sender_type_sms_unavailable">SMS (недоступно)</string>
     <string name="sender_type_feishu">Бот Feishu</string>
     <string name="sender_type_pushplus">PushPlus</string>
+    <string name="sender_type_wpush">WPUSH</string>
+    <string name="sender_form_label_wpush_api_key">API-ключ WPUSH</string>
     <string name="sender_type_gotify">Gotify</string>
     <string name="sender_type_ntfy">ntfy</string>
     <string name="sender_type_dingtalk_inner_robot">Внутренний бот DingTalk</string>

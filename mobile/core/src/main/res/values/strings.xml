@@ -1337,6 +1337,8 @@
     <string name="sender_type_sms_unavailable">SMS (Unavailable)</string>
     <string name="sender_type_feishu">Feishu Bot</string>
     <string name="sender_type_pushplus">PushPlus</string>
+    <string name="sender_type_wpush">WPUSH</string>
+    <string name="sender_form_label_wpush_api_key">WPUSH API Key</string>
     <string name="sender_type_gotify">Gotify</string>
     <string name="sender_type_ntfy">ntfy</string>
     <string name="sender_type_dingtalk_inner_robot">DingTalk Internal Bot</string>

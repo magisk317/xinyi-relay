@@ -1064,6 +1064,44 @@
     ]
   },
   {
+    "senderType": 22,
+    "fields": [
+      {
+        "name": "apiKey",
+        "type": "SECRET",
+        "aliases": [
+          "o"
+        ],
+        "requiredForEnable": true
+      },
+      {
+        "name": "channel",
+        "type": "TEXT",
+        "aliases": [
+          "p"
+        ],
+        "requiredForEnable": false,
+        "defaultValue": "wechat"
+      },
+      {
+        "name": "topicCode",
+        "type": "TEXT",
+        "aliases": [
+          "q"
+        ],
+        "requiredForEnable": false
+      },
+      {
+        "name": "titleTemplate",
+        "type": "TEXT",
+        "aliases": [
+          "r"
+        ],
+        "requiredForEnable": false
+      }
+    ]
+  },
+  {
     "senderType": 11,
     "fields": [
       {

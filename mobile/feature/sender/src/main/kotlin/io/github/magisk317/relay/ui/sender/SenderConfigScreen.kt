@@ -146,6 +146,7 @@ fun SenderConfigScreen(
             SenderType.MATRIX -> MatrixConfigForm(senderId, handleBack, viewModel)
             SenderType.QQ_BOT -> QqBotConfigForm(senderId, handleBack, viewModel)
             SenderType.WECHAT_CLAWBOT -> WechatClawBotConfigForm(senderId, handleBack, viewModel)
+            SenderType.WPUSH -> WpushConfigForm(senderId, handleBack, viewModel)
 
             else -> DingtalkConfigForm(senderId, handleBack, viewModel)
         }
