@@ -174,6 +174,13 @@ BUILD_TOOLS="$(catalog_version buildTools)"
 TARGET_SDK="$(catalog_version targetSdk)"
 JAVA_BYTECODE="$(catalog_version javaBytecode)"
 COMPILE_SDK="$(catalog_version compileSdk)"
+if [[ "$COMPILE_SDK" == "DEV" || "$COMPILE_SDK" != *.* ]]; then
+  sdk_package="${MAGISK_ANDROID_COMPILE_SDK_PACKAGE:-}"
+  case "$sdk_package" in
+    platforms\;android-*) COMPILE_SDK="${sdk_package#platforms;android-}" ;;
+    platforms/android-*) COMPILE_SDK="${sdk_package#platforms/android-}" ;;
+  esac
+fi
 COMPILE_SDK_MAJOR="${COMPILE_SDK%%.*}"
 COMPILE_SDK_MINOR="${COMPILE_SDK#*.}"
 
