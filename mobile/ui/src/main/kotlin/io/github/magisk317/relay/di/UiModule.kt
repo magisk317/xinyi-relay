@@ -20,6 +20,7 @@ import io.github.magisk317.uikit.update.AppUpdateSources
 import io.github.magisk317.uikit.update.startupFacts
 import io.github.magisk317.uikit.update.CiStagingSpec
 import org.koin.android.ext.koin.androidContext
+import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
 import io.github.magisk317.relay.ui.home.appconfig.AppConfigViewModel
@@ -28,7 +29,7 @@ import io.github.magisk317.relay.ui.setup.SetupViewModel
 
 val uiModule = module {
     viewModelOf(::AppConfigViewModel)
-    viewModelOf(::OverviewViewModel)
+    viewModel { OverviewViewModel(get(), get()) }
     viewModelOf(::SettingsViewModel)
     viewModelOf(::CodeRecordViewModel)
     viewModelOf(::RuleViewModel)
