@@ -2,6 +2,7 @@ package io.github.magisk317.relay.ui.home.overview
 
 import io.github.magisk317.relay.feature.mode.FrameworkIdentity
 import io.github.magisk317.relay.feature.mode.RuntimeSignalRefresher
+import io.mockk.mockk
 import io.github.magisk317.forward.contract.model.ForwardCommonConfig
 import io.github.magisk317.relay.contract.repository.SettingsPreferencesRepository
 import io.github.magisk317.relay.contract.settings.*
@@ -22,7 +23,7 @@ class OverviewViewModelTest {
                 chartWindow = "unknown",
             ),
         )
-        val viewModel = OverviewViewModel(repository, NoOpRuntimeSignals)
+        val viewModel = OverviewViewModel(repository, NoOpRuntimeSignals, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true))
 
         viewModel.loadSettings()
 
@@ -41,7 +42,7 @@ class OverviewViewModelTest {
                 chartWindow = "all",
             ),
         )
-        val viewModel = OverviewViewModel(repository, NoOpRuntimeSignals)
+        val viewModel = OverviewViewModel(repository, NoOpRuntimeSignals, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true))
         viewModel.loadSettings()
 
         viewModel.updateEnabledCardIdsLocally(setOf(CARD_STATUS, CARD_LINKS))
@@ -64,6 +65,9 @@ class OverviewViewModelTest {
                 ),
             ),
             NoOpRuntimeSignals,
+            mockk(relaxed = true),
+            mockk(relaxed = true),
+            mockk(relaxed = true),
         )
 
         viewModel.toggleEditMode()

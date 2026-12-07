@@ -3,7 +3,6 @@ package io.github.magisk317.relay.ui.home.overview
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import io.github.magisk317.relay.common.utils.relayPackageActions
 import io.github.magisk317.smscode.runtime.common.utils.ConfiguredPackageActions
 import io.github.magisk317.relay.feature.mode.NonRootRuntimeState
 import io.github.magisk317.relay.feature.mode.StatusCardState
@@ -35,7 +34,7 @@ interface OverviewPackageProbe {
     fun version(context: Context, packageName: String): Pair<String, Long>?
 }
 
-private class DefaultOverviewPackageProbe(
+class DefaultOverviewPackageProbe(
     private val actions: ConfiguredPackageActions,
 ) : OverviewPackageProbe {
     override fun hasRootAccess(): Boolean = actions.hasRootAccess()
@@ -48,7 +47,7 @@ interface OverviewRuntimeStateProbe {
     val listenerConnected: StateFlow<Boolean>
 }
 
-private object DefaultOverviewRuntimeStateProbe : OverviewRuntimeStateProbe {
+object DefaultOverviewRuntimeStateProbe : OverviewRuntimeStateProbe {
     override val xposedActive: StateFlow<Boolean> = XposedRuntimeState.xposedActive
     override val listenerConnected: StateFlow<Boolean> = NonRootRuntimeState.listenerConnected
 }
@@ -59,7 +58,7 @@ interface OverviewShizukuRuntimeProbe {
     fun version(context: Context): String?
 }
 
-private object DefaultOverviewShizukuRuntimeProbe : OverviewShizukuRuntimeProbe {
+object DefaultOverviewShizukuRuntimeProbe : OverviewShizukuRuntimeProbe {
     override fun isSupported(): Boolean = ShizukuGrantBridge.isSupported()
 
     override fun isAuthorized(): Boolean = ShizukuGrantBridge.isAuthorized()
@@ -70,9 +69,9 @@ private object DefaultOverviewShizukuRuntimeProbe : OverviewShizukuRuntimeProbe 
 class OverviewViewModel(
     private val settingsRepository: SettingsPreferencesRepository,
     private val runtimeSignals: RuntimeSignalRefresher,
-    private val shizukuProbe: OverviewShizukuRuntimeProbe = DefaultOverviewShizukuRuntimeProbe,
-    private val packageProbe: OverviewPackageProbe = DefaultOverviewPackageProbe(relayPackageActions),
-    private val runtimeState: OverviewRuntimeStateProbe = DefaultOverviewRuntimeStateProbe,
+    private val shizukuProbe: OverviewShizukuRuntimeProbe,
+    private val packageProbe: OverviewPackageProbe,
+    private val runtimeState: OverviewRuntimeStateProbe,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(OverviewUiState())

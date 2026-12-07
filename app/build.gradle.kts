@@ -243,3 +243,9 @@ val verifyNoRuntimePipelineLeak = tasks.register("verifyNoRuntimePipelineLeak") 
 tasks.named("check").configure {
     dependsOn(verifyNoRuntimePipelineLeak)
 }
+
+// Koin graph integrity is a build gate, not a quality-only test: the build job
+// runs assembleGithubDebug, so a missing DI definition fails the build itself.
+tasks.matching { it.name == "assembleGithubDebug" }.configureEach {
+    dependsOn(":mobile:feature:overview:testGithubDebugUnitTest")
+}

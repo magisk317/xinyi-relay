@@ -5,7 +5,7 @@ import io.github.magisk317.relay.ui.backup.CloudBackupViewModel
 import io.github.magisk317.relay.ui.record.CodeRecordViewModel
 import io.github.magisk317.relay.ui.rule.RuleViewModel
 import io.github.magisk317.relay.ui.home.forward.ForwardFilterViewModel
-import io.github.magisk317.relay.ui.home.overview.OverviewViewModel
+import io.github.magisk317.relay.ui.home.overview.overviewKoinModule
 import io.github.magisk317.relay.ui.home.scheduled.ScheduledReminderViewModel
 import io.github.magisk317.relay.ui.scheduled.ScheduledTaskViewModel
 import io.github.magisk317.relay.ui.sender.SenderViewModel
@@ -20,7 +20,6 @@ import io.github.magisk317.uikit.update.AppUpdateSources
 import io.github.magisk317.uikit.update.startupFacts
 import io.github.magisk317.uikit.update.CiStagingSpec
 import org.koin.android.ext.koin.androidContext
-import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
 import io.github.magisk317.relay.ui.home.appconfig.AppConfigViewModel
@@ -29,7 +28,7 @@ import io.github.magisk317.relay.ui.setup.SetupViewModel
 
 val uiModule = module {
     viewModelOf(::AppConfigViewModel)
-    viewModel { OverviewViewModel(get(), get()) }
+    includes(overviewKoinModule)
     viewModelOf(::SettingsViewModel)
     viewModelOf(::CodeRecordViewModel)
     viewModelOf(::RuleViewModel)
