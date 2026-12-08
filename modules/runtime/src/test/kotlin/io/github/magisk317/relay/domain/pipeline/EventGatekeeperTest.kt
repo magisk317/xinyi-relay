@@ -9,6 +9,7 @@ import io.github.magisk317.relay.contract.settings.CategoryHandlingModes
 import io.github.magisk317.relay.contract.settings.ControlPlaneConfigSnapshot
 import io.github.magisk317.relay.contract.settings.HandlingMode
 import io.github.magisk317.xposed.logging.XLog
+import io.github.magisk317.xposed.logging.DefaultLogSanitizer
 import io.github.magisk317.forward.db.ForwardDatabase
 import io.github.magisk317.forward.db.ForwardAppInfoDao
 import io.github.magisk317.forward.db.ForwardAppInfoEntity
@@ -111,6 +112,51 @@ class EventGatekeeperTest {
     }
 
     @Test
+    fun smsCode_verificationFeatureOff_logsConfiguredAndEffectiveMode() = runBlocking {
+        val messages = mutableListOf<String>()
+        ForwardFlowLog.setTestSink { _, message -> messages += message }
+        val config = defaultConfig().copy(verificationFeaturesEnabled = false)
+
+        val decision = createGatekeeper(appInfo = null, config = config)
+            .check(smsCode(), traceId = "sms-debug")
+
+        assertFalse(decision.allowed)
+        assertEquals("category_off", decision.reason)
+        val blocked = messages.single { it.contains("Control plane blocked") }
+        assertTrue(blocked.contains("type=SMS_CODE"))
+        assertTrue(blocked.contains("reason=category_off"))
+        val configDiagnostic = messages.single { it.contains("cfg=2") }
+        assertTrue(configDiagnostic.contains("module=true"))
+        assertTrue(configDiagnostic.contains("verify=false"))
+        assertTrue(configDiagnostic.contains("external=true"))
+        assertTrue(configDiagnostic.contains("path=categories"))
+        val modeDiagnostic = messages.single { it.contains("mode=FORWARD") }
+        assertTrue(modeDiagnostic.contains("eff=OFF"))
+        assertTrue(modeDiagnostic.contains("cause=verification_features_disabled"))
+        assertTrue(configDiagnostic.length <= DefaultLogSanitizer.LOG_MAX_LENGTH)
+        assertTrue(modeDiagnostic.length <= DefaultLogSanitizer.LOG_MAX_LENGTH)
+    }
+
+    @Test
+    fun smsCodeCategoryOff_logsCategoryModeCause() = runBlocking {
+        val messages = mutableListOf<String>()
+        ForwardFlowLog.setTestSink { _, message -> messages += message }
+        val config = defaultConfig().let { base ->
+            base.copy(categories = base.categories.copy(smsCode = HandlingMode.OFF))
+        }
+
+        val decision = createGatekeeper(appInfo = null, config = config)
+            .check(smsCode(), traceId = "sms-debug")
+
+        assertFalse(decision.allowed)
+        assertEquals("category_off", decision.reason)
+        val modeDiagnostic = messages.single { it.contains("mode=OFF") }
+        assertTrue(modeDiagnostic.contains("eff=OFF"))
+        assertTrue(modeDiagnostic.contains("cause=category_mode_off"))
+        assertTrue(modeDiagnostic.length <= DefaultLogSanitizer.LOG_MAX_LENGTH)
+    }
+
+    @Test
     fun appNotify_localOnlyCategory_isAllowedWithoutDispatch() = runBlocking {
         val gatekeeper = createGatekeeper(
             appInfo = ForwardAppInfoEntity(
@@ -206,6 +252,22 @@ class EventGatekeeperTest {
             callStart = HandlingMode.FORWARD,
             callFinal = HandlingMode.FORWARD,
         ),
+    )
+
+    private fun smsCode(): RelayEvent = RelayEvent(
+        messageType = MessageType.SMS_CODE,
+        sourceType = "sms_hook",
+        packageName = "com.android.phone",
+        sender = "sender",
+        body = "body",
+        timestamp = 1L,
+        notifyChannelId = "",
+        companyOrAppName = "",
+        smsCode = null,
+        callType = 0,
+        callStage = "",
+        simSlot = -1,
+        subId = 0,
     )
 
     private fun appNotify(packageName: String): RelayEvent = RelayEvent(
