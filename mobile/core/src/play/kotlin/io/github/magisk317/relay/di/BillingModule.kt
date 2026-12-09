@@ -37,7 +37,7 @@ val billingModule = module {
             GoogleSignInHelperImpl(get())
         }.getOrElse { error ->
             XLog.e(message = "GoogleSignInHelper init failed, degrading to NoOp", error)
-            NoOpGoogleSignInHelper(get())
+            NoOpGoogleSignInHelper()
         }
     }
     single<AuthManager> {

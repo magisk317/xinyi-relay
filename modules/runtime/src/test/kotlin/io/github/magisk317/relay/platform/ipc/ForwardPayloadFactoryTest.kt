@@ -1,6 +1,7 @@
 package io.github.magisk317.relay.platform.ipc
 
 import android.os.Bundle
+import androidx.core.os.BundleCompat
 import io.github.magisk317.relay.testing.relaxedIntent
 import io.github.magisk317.relay.testing.runtimeSmsMsg
 import io.github.magisk317.relay.testing.stubByteArrayExtra
@@ -8,12 +9,26 @@ import io.github.magisk317.relay.testing.stubSimRouting
 import io.github.magisk317.relay.testing.stubStringExtra
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkStatic
+import io.mockk.unmockkStatic
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import io.github.magisk317.forward.runtime.ingress.ForwardBroadcastContract
 
 class ForwardPayloadFactoryTest {
+
+    @BeforeEach
+    fun mockBundleCompat() {
+        mockkStatic(BundleCompat::class)
+    }
+
+    @AfterEach
+    fun unmockBundleCompat() {
+        unmockkStatic(BundleCompat::class)
+    }
 
     @Test
     fun ensureSmsEventId_reusesExistingValue() {
@@ -193,11 +208,10 @@ class ForwardPayloadFactoryTest {
         assertEquals("ringing", callPayload.callStage)
     }
 
-    @Suppress("DEPRECATION")
     private fun relaxedIntentWithPdus(pdus: Array<ByteArray>) = relaxedIntent().also { intent ->
         intent.stubStringExtra(ForwardBroadcastContract.EXTRA_EVENT_ID, null)
         val extras = mockk<Bundle>()
-        every { extras.get("pdus") } returns pdus
+        every { BundleCompat.getSerializable(extras, "pdus", Array<ByteArray>::class.java) } returns pdus
         every { intent.extras } returns extras
     }
 }

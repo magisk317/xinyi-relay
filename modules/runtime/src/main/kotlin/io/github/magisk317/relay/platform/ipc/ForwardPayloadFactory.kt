@@ -1,6 +1,7 @@
 package io.github.magisk317.relay.platform.ipc
 
 import android.content.Intent
+import androidx.core.os.BundleCompat
 import io.github.magisk317.xposed.logging.XLog
 import io.github.magisk317.smscode.runtime.verification.SmsIntentHookSupport
 import io.github.magisk317.relay.android.data.db.legacy.entity.LegacySmsMsg as SmsMsg
@@ -177,12 +178,14 @@ object ForwardPayloadFactory {
         return listOfNotNull(pduHash) + if (pduHash == null) smsMsg.stableSmsEventParts() else emptyList()
     }
 
-    @Suppress("DEPRECATION")
     private fun Intent.smsPduHash(): String? {
-        val rawPdus = extras?.get("pdus") as? Array<*> ?: return null
-        val pduHashes = rawPdus.mapNotNull { (it as? ByteArray)?.contentHashCode()?.toString(EVENT_ID_HASH_RADIX) }
-        if (pduHashes.isEmpty() || pduHashes.size != rawPdus.size) return null
-        return pduHashes.joinToString(separator = "_")
+        val rawPdus = extras?.let { bundle ->
+            BundleCompat.getSerializable(bundle, "pdus", Array<ByteArray>::class.java)
+        } ?: return null
+        if (rawPdus.isEmpty()) return null
+        return rawPdus.joinToString(separator = "_") {
+            it.contentHashCode().toString(EVENT_ID_HASH_RADIX)
+        }
     }
 
     private fun Intent.firstNonBlankStringExtra(vararg names: String): String? {

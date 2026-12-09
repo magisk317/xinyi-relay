@@ -17,12 +17,18 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
 object SourceMetadataResolver {
+    private const val AREA_CONNECT_TIMEOUT_SECONDS = 2L
+    private const val AREA_READ_WRITE_TIMEOUT_SECONDS = 2L
+    private const val AREA_CALL_TIMEOUT_SECONDS = 3L
+    private const val MIN_PHONE_DIGITS = 7
+    private const val CHINA_COUNTRY_CODE = "86"
+    private const val CHINA_MOBILE_DIGITS = 11
     private val areaCache = ConcurrentHashMap<String, String>()
     private val areaClient = OkHttpClient.Builder()
-        .connectTimeout(2, TimeUnit.SECONDS)
-        .readTimeout(2, TimeUnit.SECONDS)
-        .writeTimeout(2, TimeUnit.SECONDS)
-        .callTimeout(3, TimeUnit.SECONDS)
+        .connectTimeout(AREA_CONNECT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        .readTimeout(AREA_READ_WRITE_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        .writeTimeout(AREA_READ_WRITE_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        .callTimeout(AREA_CALL_TIMEOUT_SECONDS, TimeUnit.SECONDS)
         .build()
 
     fun resolveContactName(context: Context, rawSender: String): String {
@@ -55,10 +61,9 @@ object SourceMetadataResolver {
         }.getOrDefault("")
     }
 
-    @Suppress("MagicNumber")
     fun resolvePhoneArea(rawSender: String): String {
         val normalized = normalizePhoneNumber(rawSender)
-        if (normalized.length < 7) return ""
+        if (normalized.length < MIN_PHONE_DIGITS) return ""
         areaCache[normalized]?.let { return it }
 
         val url = "https://cx.shouji.360.cn/phonearea.php?number=$normalized"
@@ -99,12 +104,11 @@ object SourceMetadataResolver {
         }.getOrDefault("")
     }
 
-    @Suppress("MagicNumber")
     private fun normalizePhoneNumber(rawSender: String): String {
         val digitsOnly = rawSender.filter { it.isDigit() }
         if (digitsOnly.isBlank()) return ""
-        return if (digitsOnly.startsWith("86") && digitsOnly.length > 11) {
-            digitsOnly.removePrefix("86")
+        return if (digitsOnly.startsWith(CHINA_COUNTRY_CODE) && digitsOnly.length > CHINA_MOBILE_DIGITS) {
+            digitsOnly.removePrefix(CHINA_COUNTRY_CODE)
         } else {
             digitsOnly
         }
