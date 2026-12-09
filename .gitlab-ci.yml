@@ -312,9 +312,6 @@ backend:smoke:
     - $XINYI_GITLAB_LINUX_ARM64_RUNNER_TAG
   variables:
     BASE_URL: "http://docker:8088"
-  needs:
-    - job: backend:go
-      artifacts: false
   # Same restatement as backend:go: tag pipelines ungated, MR/branch gated on
   # backend/** changes.
   rules:
@@ -466,7 +463,6 @@ webui:check:
   stage: quality
   tags:
     - $XINYI_GITLAB_LINUX_ARM64_RUNNER_TAG
-  needs: []
   # Restates .xinyi_ci_rules (job-level rules replace the inherited ones)
   # and gates the MR/branch cases on frontend/** changes, so backend- or
   # app-only MRs no longer queue a bun job on the shared arm64 runner.
@@ -533,10 +529,9 @@ android:build:
     - .magisk_android_build_rules
   tags:
     - $XINYI_BUILD_RUNNER_TAG
-  # The registry has to serve the catalog's rustls-platform-verifier version
-  # before an app classpath resolves, and this job shares stage build with the
-  # publish job. Optional because a push that touches no catalog file has no
-  # publish job in its pipeline at all.
+  # The build stage publishes the catalog's rustls-platform-verifier artifact.
+  # This quality job uses the normal stage barrier so it also waits for release;
+  # prior needs on the build job accidentally bypassed that barrier.
   needs:
     - job: rustls-platform-verifier:publish
       optional: true
@@ -616,16 +611,12 @@ cancel:older:mr:pipelines:
     - .magisk_android_base
     - .xinyi_android_rules
   stage: quality
-  # Switchable via XINYI_ANDROID_TEST_RUNNER_TAG (see variables above).
+  # Switchable via XINYI_ANDROID_TEST_RUNNER_TAG (see variables above). The
+  # normal stage barrier keeps this quality job after build and release.
   tags:
     - $XINYI_ANDROID_TEST_RUNNER_TAG
-  # Prioritize build so compilation fails fast and releases/APKs are produced
-  # first; detekt and tests run automatically after build and do not depend on
-  # delivery or manual release actions.
-  needs:
-    - job: rustls-platform-verifier:publish
-      artifacts: false
-      optional: true
+  # Keep the declared build -> release -> quality stage barrier. Quality jobs
+  # must not use needs: [] or a build-only need, which would bypass release.
   script:
     - |
       set -euo pipefail
@@ -671,7 +662,6 @@ android:ci-script-tests:
     - .magisk_android_base
     - .xinyi_android_rules
   stage: quality
-  needs: []
   cache: []
   tags:
     - $XINYI_ANDROID_TEST_RUNNER_TAG
@@ -696,13 +686,8 @@ android:detekt:
   stage: quality
   tags:
     - $XINYI_BUILD_RUNNER_TAG
-  # Prioritize build so compilation fails fast and releases/APKs are produced
-  # first; detekt and tests run automatically after build and do not depend on
-  # delivery or manual release actions.
-  needs:
-    - job: rustls-platform-verifier:publish
-      artifacts: false
-      optional: true
+  # Keep the declared build -> release -> quality stage barrier. Quality jobs
+  # must not use needs: [] or a build-only need, which would bypass release.
   allow_failure: true
   variables:
     MAGISK_ANDROID_DETEKT_TASKS: >-
@@ -724,7 +709,6 @@ android:detekt:
 e2ee-plugin:check:
   extends: .magisk_android_build
   stage: quality
-  needs: []
   tags:
     - $XINYI_GITLAB_LINUX_ARM64_RUNNER_TAG
   rules:
@@ -873,7 +857,6 @@ security:gitleaks:
   # work, which is how it ended up on a dead runner; pin it to arm64.
   tags:
     - $XINYI_GITLAB_LINUX_ARM64_RUNNER_TAG
-  needs: []
   script:
     - gitleaks detect --source . --redact --no-banner
 
