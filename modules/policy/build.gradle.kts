@@ -9,6 +9,7 @@ kotlin {
     android {
         namespace = "io.github.magisk317.relay.policy"
         compileSdk(project.magiskCompileSdk())
+        buildToolsVersion = libs.versions.buildTools.get()
         minSdk = libs.versions.minSdk.get().toInt()
     }
 

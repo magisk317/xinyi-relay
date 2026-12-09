@@ -12,6 +12,7 @@ kotlin {
     android {
         namespace = "io.github.magisk317.relay.contract"
         compileSdk(project.magiskCompileSdk())
+        buildToolsVersion = libs.versions.buildTools.get()
         minSdk = libs.versions.minSdk.get().toInt()
     }
 
