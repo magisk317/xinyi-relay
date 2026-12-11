@@ -77,7 +77,7 @@ class AutoInputAccessibilityService : AccessibilityService() {
         if (!receiverRegistered) return
         try {
             unregisterReceiver(autoInputReceiver)
-        } catch (t: Exception) {
+        } catch (t: IllegalArgumentException) {
             XLog.w("Failed to unregister auto input receiver: " + t.message)
         }
         receiverRegistered = false

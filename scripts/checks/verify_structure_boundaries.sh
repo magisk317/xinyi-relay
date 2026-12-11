@@ -18,6 +18,9 @@ verify_root_directory_layout() {
     # scripts/release/gitlab_desktop_release.sh), so a local packaging run leaves
     # this directory behind in an otherwise clean checkout.
     "desktop-artifacts"
+    # CI beta staging writes OTA artifacts here (scripts/ci/stage_ci_dist.sh);
+    # it is untracked build output, never a source module.
+    "ci-dist"
   )
 
   local -a allowed_lookup=()

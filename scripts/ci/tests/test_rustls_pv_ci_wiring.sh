@@ -19,15 +19,15 @@ script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root_dir="$(cd "$script_dir/../../.." && pwd)"
 ci_file="$root_dir/.gitlab-ci.yml"
 
-# Jobs that resolve the app classpath: the four that build APK/AAB, the shared
-# Android-test anchor its children extend, and detekt (compile classpath).
+# Jobs that resolve the app classpath in the build stage. Quality-stage jobs
+# (the Android-test anchor and detekt) rely on the declared build -> release ->
+# quality stage barrier instead of explicit needs -- see
+# test_quality_stage_order.sh. A build-stage need there would bypass release.
 app_jobs=(
   android:build
   android:release:apk
   android:release:aab
   android:ci:aab
-  .xinyi_android_test
-  android:detekt
 )
 publish_job="rustls-platform-verifier:publish"
 
