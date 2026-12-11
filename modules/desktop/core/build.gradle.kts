@@ -24,6 +24,8 @@ kotlin {
         }
         jvmTest.dependencies {
             implementation(kotlin("test"))
+            implementation(libs.junit.jupiter)
+            runtimeOnly(libs.junit.platform.launcher)
             implementation(libs.kotlinx.coroutines.core)
         }
     }

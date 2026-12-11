@@ -1,31 +1,31 @@
 include:
   - project: magisk3171/shared/magisk-ci-toolkit
-    ref: "28b7c310456f8753ec20de4f6e0e5a37de2638a5"
+    ref: "8c9b3affc5ffdaf9e4a74157ecfec57507da32b0"
     file: /.gitlab/ci/android.yml
   - project: magisk3171/shared/magisk-ci-toolkit
-    ref: "28b7c310456f8753ec20de4f6e0e5a37de2638a5"
+    ref: "8c9b3affc5ffdaf9e4a74157ecfec57507da32b0"
     file: /.gitlab/ci/android-release.yml
   - project: magisk3171/shared/magisk-ci-toolkit
-    ref: "28b7c310456f8753ec20de4f6e0e5a37de2638a5"
+    ref: "8c9b3affc5ffdaf9e4a74157ecfec57507da32b0"
     file: /.gitlab/ci/telegram.yml
   - project: magisk3171/shared/magisk-ci-toolkit
-    ref: "28b7c310456f8753ec20de4f6e0e5a37de2638a5"
+    ref: "8c9b3affc5ffdaf9e4a74157ecfec57507da32b0"
     file: /.gitlab/ci/renovate.yml
   - project: magisk3171/shared/magisk-ci-toolkit
-    ref: "28b7c310456f8753ec20de4f6e0e5a37de2638a5"
+    ref: "8c9b3affc5ffdaf9e4a74157ecfec57507da32b0"
     file: /.gitlab/ci/cancel-mr-pipelines.yml
   # Utility-job anchor (alpine, pinned): the GitHub mirror and the README-badge
   # job extend it instead of pinning their own image. Language-tool jobs
   # (backend:go, webui:check, the docker/node jobs) keep their own pinned tool
   # images by design.
   - project: magisk3171/shared/magisk-ci-toolkit
-    ref: "28b7c310456f8753ec20de4f6e0e5a37de2638a5"
+    ref: "8c9b3affc5ffdaf9e4a74157ecfec57507da32b0"
     file: /.gitlab/ci/utility.yml
   - project: magisk3171/shared/magisk-ci-toolkit
-    ref: "28b7c310456f8753ec20de4f6e0e5a37de2638a5"
+    ref: "8c9b3affc5ffdaf9e4a74157ecfec57507da32b0"
     file: /.gitlab/ci/github-sync.yml
   - project: magisk3171/shared/magisk-ci-toolkit
-    ref: "28b7c310456f8753ec20de4f6e0e5a37de2638a5"
+    ref: "8c9b3affc5ffdaf9e4a74157ecfec57507da32b0"
     file: /.gitlab/ci/readme-badges.yml
 
 workflow:
@@ -51,7 +51,7 @@ stages:
 
 variables:
   MAGISK_CI_TOOLKIT_REPOSITORY: "https://gitlab.com/magisk3171/shared/magisk-ci-toolkit.git"
-  MAGISK_CI_TOOLKIT_REF: "28b7c310456f8753ec20de4f6e0e5a37de2638a5"
+  MAGISK_CI_TOOLKIT_REF: "8c9b3affc5ffdaf9e4a74157ecfec57507da32b0"
   MAGISK_CANCEL_OLDER_MR_PIPELINES: "true"
   # Cancel the merged MR's own merge_request_event pipeline from the push
   # pipeline that lands the merge. GitLab has no cancel-on-merge hook and
@@ -633,6 +633,10 @@ cancel:older:mr:pipelines:
         echo "No Android test tasks selected for this change."
         exit 0
       fi
+      selected_file="$(mktemp)"
+      trap 'rm -f "$selected_file"' EXIT
+      printf '%s\n' "$selected" > "$selected_file"
+      python3 "$MAGISK_CI_TOOLKIT_DIR/ci/verify_test_task_mapping.py"         --root "$CI_PROJECT_DIR"         --toolkit "$MAGISK_CI_TOOLKIT_DIR"         --config "$CI_PROJECT_DIR/scripts/config/android-test-tasks.json"         --tasks-file "$selected_file"
       mapfile -t selected_tasks <<< "$selected"
       bash "$MAGISK_CI_TOOLKIT_DIR/gradle/run_gradle_with_retry.sh" $MAGISK_GRADLE_ARGS \
         "${selected_tasks[@]}" -PskipGoogleServices=true
