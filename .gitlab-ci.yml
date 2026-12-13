@@ -542,6 +542,7 @@ android:build:
       :app:assembleGithubDebug
       -PbuildSplits
       -PminifyDebug
+      -PcompileSdk=DEV
       -PskipGoogleServices=true
     # Bind artifact versionCode to the shared allocator: the pipeline iid used to
     # play this role, but Play's own scale runs ahead of it and Google Play compares
@@ -883,7 +884,7 @@ android:release:apk:
     MAGISK_ANDROID_RELEASE_APK_BUILD_TYPES: "release debug"
     MAGISK_ANDROID_RELEASE_MAX_APK_BYTES: "52428800"
     MAGISK_ANDROID_RELEASE_ALLOW_NON_DEBUGGABLE_DEBUG: "true"
-    MAGISK_ANDROID_RELEASE_GRADLE_EXTRA_ARGS: "-PbuildSplits -PminifyDebug"
+    MAGISK_ANDROID_RELEASE_GRADLE_EXTRA_ARGS: "-PbuildSplits -PminifyDebug -PcompileSdk=DEV"
   before_script:
     - !reference [.magisk_android_base, before_script]
     - *xinyi_decode_google_services
