@@ -29,6 +29,12 @@ with tempfile.TemporaryDirectory(prefix="selector-ci-") as directory:
     (toolkit / "gradle/run_gradle_with_retry.sh").write_text(
         '#!/usr/bin/env bash\nprintf "%s\\n" "$@" > "$SELECTOR_TEST_MARKER"\n'
     )
+    # The CI test block also runs verify_test_task_mapping.py before invoking
+    # Gradle. Provide a no-op stub in the fixture: this test is about selector
+    # failure behavior, not the mapper itself.
+    (toolkit / "ci/verify_test_task_mapping.py").write_text(
+        '#!/usr/bin/env python3\nimport sys\nsys.exit(0)\n'
+    )
     env = dict(os.environ, CI_PROJECT_DIR=str(root), MAGISK_CI_TOOLKIT_DIR=str(toolkit),
                SELECTOR_TEST_MARKER=str(marker))
     for name, selector, success, expected_tasks in (
