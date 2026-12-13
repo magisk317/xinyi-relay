@@ -99,6 +99,10 @@ android {
     productFlavors {
         getByName("play") {
             buildConfigField("boolean", "ENABLE_STANDARD_MODE_SERVICE", "false")
+            // Google Play has not opened Android 38 for uploads yet and rejects a
+            // targetSdk 38 bundle with "SDK version used by APK is too high"; the
+            // github flavor keeps the catalog level (38).
+            targetSdk = 37
         }
         getByName("github") {
             buildConfigField("boolean", "ENABLE_STANDARD_MODE_SERVICE", "true")

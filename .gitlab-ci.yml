@@ -1,31 +1,31 @@
 include:
   - project: magisk3171/shared/magisk-ci-toolkit
-    ref: "2a72f50cba87bbd758cf86dbab76c4ed8656b671"
+    ref: "bcad32ca3b0237fb953725eb3c4004ce26c640c4"
     file: /.gitlab/ci/android.yml
   - project: magisk3171/shared/magisk-ci-toolkit
-    ref: "2a72f50cba87bbd758cf86dbab76c4ed8656b671"
+    ref: "bcad32ca3b0237fb953725eb3c4004ce26c640c4"
     file: /.gitlab/ci/android-release.yml
   - project: magisk3171/shared/magisk-ci-toolkit
-    ref: "2a72f50cba87bbd758cf86dbab76c4ed8656b671"
+    ref: "bcad32ca3b0237fb953725eb3c4004ce26c640c4"
     file: /.gitlab/ci/telegram.yml
   - project: magisk3171/shared/magisk-ci-toolkit
-    ref: "2a72f50cba87bbd758cf86dbab76c4ed8656b671"
+    ref: "bcad32ca3b0237fb953725eb3c4004ce26c640c4"
     file: /.gitlab/ci/renovate.yml
   - project: magisk3171/shared/magisk-ci-toolkit
-    ref: "2a72f50cba87bbd758cf86dbab76c4ed8656b671"
+    ref: "bcad32ca3b0237fb953725eb3c4004ce26c640c4"
     file: /.gitlab/ci/cancel-mr-pipelines.yml
   # Utility-job anchor (alpine, pinned): the GitHub mirror and the README-badge
   # job extend it instead of pinning their own image. Language-tool jobs
   # (backend:go, webui:check, the docker/node jobs) keep their own pinned tool
   # images by design.
   - project: magisk3171/shared/magisk-ci-toolkit
-    ref: "2a72f50cba87bbd758cf86dbab76c4ed8656b671"
+    ref: "bcad32ca3b0237fb953725eb3c4004ce26c640c4"
     file: /.gitlab/ci/utility.yml
   - project: magisk3171/shared/magisk-ci-toolkit
-    ref: "2a72f50cba87bbd758cf86dbab76c4ed8656b671"
+    ref: "bcad32ca3b0237fb953725eb3c4004ce26c640c4"
     file: /.gitlab/ci/github-sync.yml
   - project: magisk3171/shared/magisk-ci-toolkit
-    ref: "2a72f50cba87bbd758cf86dbab76c4ed8656b671"
+    ref: "bcad32ca3b0237fb953725eb3c4004ce26c640c4"
     file: /.gitlab/ci/readme-badges.yml
 
 workflow:
@@ -51,7 +51,7 @@ stages:
 
 variables:
   MAGISK_CI_TOOLKIT_REPOSITORY: "https://gitlab.com/magisk3171/shared/magisk-ci-toolkit.git"
-  MAGISK_CI_TOOLKIT_REF: "2a72f50cba87bbd758cf86dbab76c4ed8656b671"
+  MAGISK_CI_TOOLKIT_REF: "bcad32ca3b0237fb953725eb3c4004ce26c640c4"
   MAGISK_CANCEL_OLDER_MR_PIPELINES: "true"
   # Cancel the merged MR's own merge_request_event pipeline from the push
   # pipeline that lands the merge. GitLab has no cancel-on-merge hook and
@@ -62,8 +62,8 @@ variables:
   GIT_SUBMODULE_STRATEGY: recursive
   GIT_SUBMODULE_DEPTH: "0"
   MAGISK_ANDROID_SDKMANAGER_CHANNEL: "3"
-  MAGISK_ANDROID_COMPILE_SDK: "37.2"
-  MAGISK_ANDROID_COMPILE_SDK_PACKAGE: "platforms;android-37.2"
+  MAGISK_ANDROID_COMPILE_SDK: "DEV"
+  MAGISK_ANDROID_COMPILE_SDK_PACKAGE: "platforms;android-38.0-beta1"
   MAGISK_ANDROID_SDK_PACKAGES: "platform-tools build-tools;38.0.0-rc1"
   MAGISK_GRADLE_ARGS: "--warning-mode all"
   MAGISK_ANDROID_RELEASE_PACKAGE_NAME: "io.github.magisk317.xinyi.relay"
@@ -936,6 +936,8 @@ android:release:aab:
     # mirroring the shared .magisk_android_release_aab template. xinyi cannot use
     # that template directly because it must decode google-services.json first.
     MAGISK_ANDROID_RELEASE_AAB_TASKS: ":app:bundlePlayRelease"
+    MAGISK_ANDROID_COMPILE_SDK: "37.2"
+    MAGISK_ANDROID_COMPILE_SDK_PACKAGE: "platforms;android-37.2"
     MAGISK_PLAY_TRACK_OVERRIDE: "production"
   script:
     - *xinyi_decode_google_services
@@ -1038,6 +1040,10 @@ android:ci:aab:
     # Play tracks require a signed, non-debuggable AAB, so this internal diagnostic
     # artifact deliberately uses bundlePlayRelease while keeping the CI log channel.
     MAGISK_IS_CI_BUILD: "true"
+    # The Play bundle must land on a stable platform: the DEV preview alias
+    # set globally only serves the github channel.
+    MAGISK_ANDROID_COMPILE_SDK: "37.2"
+    MAGISK_ANDROID_COMPILE_SDK_PACKAGE: "platforms;android-37.2"
   script:
     - *xinyi_decode_google_services
     - |
