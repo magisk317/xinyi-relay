@@ -76,6 +76,7 @@ include(
     ":magisk-xposed-kit",
     ":magisk-xposed-kit:backup",
     ":magisk-xposed-kit:backup-webdav",
+    ":magisk-xposed-kit:install",
     ":magisk-xposed-kit:contract",
     ":magisk-xposed-kit:logging",
     ":magisk-xposed-kit:diagnostics",
@@ -113,6 +114,7 @@ project(":smscode-core").projectDir = file("smscode/core")
 project(":magisk-xposed-kit:contract").projectDir = file("magisk-xposed-kit/contract")
 project(":magisk-xposed-kit:backup").projectDir = file("magisk-xposed-kit/backup")
 project(":magisk-xposed-kit:backup-webdav").projectDir = file("magisk-xposed-kit/backup-webdav")
+project(":magisk-xposed-kit:install").projectDir = file("magisk-xposed-kit/install")
 project(":magisk-xposed-kit:logging").projectDir = file("magisk-xposed-kit/logging")
 project(":magisk-xposed-kit:capture").projectDir = file("magisk-xposed-kit/capture")
 project(":magisk-xposed-kit:diagnostics").projectDir = file("magisk-xposed-kit/diagnostics")
