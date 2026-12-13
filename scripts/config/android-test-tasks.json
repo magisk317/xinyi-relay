@@ -64,7 +64,8 @@
     ":magisk-forward-core:security:testGithubDebugUnitTest",
     ":magisk-forward-core:security:testPlayDebugUnitTest",
     ":mobile:core:testGithubDebugUnitTest",
-    ":mobile:feature:setup:testGithubDebugUnitTest"
+    ":mobile:feature:setup:testGithubDebugUnitTest",
+    ":build-logic:test"
   ],
   "full_paths": [
     "build.gradle*",

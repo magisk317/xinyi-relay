@@ -99,6 +99,9 @@ android {
     productFlavors {
         getByName("play") {
             buildConfigField("boolean", "ENABLE_STANDARD_MODE_SERVICE", "false")
+            // Play has not opened Android 38 for production uploads yet; the
+            // github flavor keeps the catalog targetSdk (38).
+            targetSdk = 37
         }
         getByName("github") {
             buildConfigField("boolean", "ENABLE_STANDARD_MODE_SERVICE", "true")
