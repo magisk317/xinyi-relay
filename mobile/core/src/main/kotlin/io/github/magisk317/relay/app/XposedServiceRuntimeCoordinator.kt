@@ -18,6 +18,9 @@ import io.github.magisk317.xposed.logging.MagiskLogPolicy
 import io.github.magisk317.xposed.logging.MagiskOtel
 
 object XposedServiceRuntimeCoordinator {
+    private const val REMOTE_PREFS_MAX_BIND_PUBLISH_ATTEMPTS = 3
+    private const val REMOTE_PREFS_RETRY_BASE_DELAY_MS = 250L
+
     fun handleServiceBound(
         application: Application,
         applicationScope: CoroutineScope,
@@ -30,17 +33,23 @@ object XposedServiceRuntimeCoordinator {
         val pending = AppPreferencesDataStore.hasPendingRemotePrefsPublish()
         applicationScope.launch {
             var published = false
-            for (attempt in 0 until 3) {
+            for (attempt in 0 until REMOTE_PREFS_MAX_BIND_PUBLISH_ATTEMPTS) {
                 published = HookPreferenceMirror.publish(application)
                 if (published) break
-                if (attempt < 2) delay(250L * (attempt + 1))
+                if (attempt < REMOTE_PREFS_MAX_BIND_PUBLISH_ATTEMPTS - 1) {
+                    delay(REMOTE_PREFS_RETRY_BASE_DELAY_MS * (attempt + 1))
+                }
             }
             if (published) {
                 if (pending) {
                     RelayLogger.i(LogRoute.APP, "RemotePrefs sync pending before bind; published after bind")
                 }
             } else {
-                RelayLogger.w(LogRoute.APP, "RemotePrefs sync failed after bind retries=%d", 3)
+                RelayLogger.w(
+                    LogRoute.APP,
+                    "RemotePrefs sync failed after bind retries=%d",
+                    REMOTE_PREFS_MAX_BIND_PUBLISH_ATTEMPTS,
+                )
             }
         }
         val verboseLogEnabled = readVerboseLogMode(application)
