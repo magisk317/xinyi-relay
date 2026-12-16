@@ -12,12 +12,15 @@ import io.github.magisk317.relay.feature.mode.XposedRuntimeState
 import io.github.magisk317.xposed.runtime.contract.logging.LogRoute
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import io.github.magisk317.xposed.logging.MagiskLogPolicy
 import io.github.magisk317.xposed.logging.MagiskOtel
 
 object XposedServiceRuntimeCoordinator {
+    private const val REMOTE_PREFS_MAX_BIND_PUBLISH_ATTEMPTS = 3
+    private const val REMOTE_PREFS_RETRY_BASE_DELAY_MS = 250L
+
     fun handleServiceBound(
         application: Application,
         applicationScope: CoroutineScope,
@@ -29,10 +32,24 @@ object XposedServiceRuntimeCoordinator {
         AppPreferencesDataStore.setRemotePrefsProvider(remotePrefsProvider)
         val pending = AppPreferencesDataStore.hasPendingRemotePrefsPublish()
         applicationScope.launch {
-            HookPreferenceMirror.publish(application)
-            if (pending) {
-                RelayLogger.w(LogRoute.APP, "RemotePrefs sync pending after bind; retrying once")
-                AppPreferencesDataStore.syncToRemotePrefs(application)
+            var published = false
+            for (attempt in 0 until REMOTE_PREFS_MAX_BIND_PUBLISH_ATTEMPTS) {
+                published = HookPreferenceMirror.publish(application)
+                if (published) break
+                if (attempt < REMOTE_PREFS_MAX_BIND_PUBLISH_ATTEMPTS - 1) {
+                    delay(REMOTE_PREFS_RETRY_BASE_DELAY_MS * (attempt + 1))
+                }
+            }
+            if (published) {
+                if (pending) {
+                    RelayLogger.i(LogRoute.APP, "RemotePrefs sync pending before bind; published after bind")
+                }
+            } else {
+                RelayLogger.w(
+                    LogRoute.APP,
+                    "RemotePrefs sync failed after bind retries=%d",
+                    REMOTE_PREFS_MAX_BIND_PUBLISH_ATTEMPTS,
+                )
             }
         }
         val verboseLogEnabled = readVerboseLogMode(application)

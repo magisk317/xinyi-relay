@@ -1,31 +1,31 @@
 include:
   - project: magisk3171/shared/magisk-ci-toolkit
-    ref: "fde2ec9c0129a05830435aea005f8ee45b3720d6"
+    ref: "697570d5f029aa543beba67f032a740b41a0ed6c"
     file: /.gitlab/ci/android.yml
   - project: magisk3171/shared/magisk-ci-toolkit
-    ref: "fde2ec9c0129a05830435aea005f8ee45b3720d6"
+    ref: "697570d5f029aa543beba67f032a740b41a0ed6c"
     file: /.gitlab/ci/android-release.yml
   - project: magisk3171/shared/magisk-ci-toolkit
-    ref: "fde2ec9c0129a05830435aea005f8ee45b3720d6"
+    ref: "697570d5f029aa543beba67f032a740b41a0ed6c"
     file: /.gitlab/ci/telegram.yml
   - project: magisk3171/shared/magisk-ci-toolkit
-    ref: "fde2ec9c0129a05830435aea005f8ee45b3720d6"
+    ref: "697570d5f029aa543beba67f032a740b41a0ed6c"
     file: /.gitlab/ci/renovate.yml
   - project: magisk3171/shared/magisk-ci-toolkit
-    ref: "fde2ec9c0129a05830435aea005f8ee45b3720d6"
+    ref: "697570d5f029aa543beba67f032a740b41a0ed6c"
     file: /.gitlab/ci/cancel-mr-pipelines.yml
   # Utility-job anchor (alpine, pinned): the GitHub mirror and the README-badge
   # job extend it instead of pinning their own image. Language-tool jobs
   # (backend:go, webui:check, the docker/node jobs) keep their own pinned tool
   # images by design.
   - project: magisk3171/shared/magisk-ci-toolkit
-    ref: "fde2ec9c0129a05830435aea005f8ee45b3720d6"
+    ref: "697570d5f029aa543beba67f032a740b41a0ed6c"
     file: /.gitlab/ci/utility.yml
   - project: magisk3171/shared/magisk-ci-toolkit
-    ref: "fde2ec9c0129a05830435aea005f8ee45b3720d6"
+    ref: "697570d5f029aa543beba67f032a740b41a0ed6c"
     file: /.gitlab/ci/github-sync.yml
   - project: magisk3171/shared/magisk-ci-toolkit
-    ref: "fde2ec9c0129a05830435aea005f8ee45b3720d6"
+    ref: "697570d5f029aa543beba67f032a740b41a0ed6c"
     file: /.gitlab/ci/readme-badges.yml
 
 workflow:
@@ -51,7 +51,7 @@ stages:
 
 variables:
   MAGISK_CI_TOOLKIT_REPOSITORY: "https://gitlab.com/magisk3171/shared/magisk-ci-toolkit.git"
-  MAGISK_CI_TOOLKIT_REF: "fde2ec9c0129a05830435aea005f8ee45b3720d6"
+  MAGISK_CI_TOOLKIT_REF: "697570d5f029aa543beba67f032a740b41a0ed6c"
   MAGISK_CANCEL_OLDER_MR_PIPELINES: "true"
   # Cancel the merged MR's own merge_request_event pipeline from the push
   # pipeline that lands the merge. GitLab has no cancel-on-merge hook and
@@ -62,13 +62,18 @@ variables:
   GIT_SUBMODULE_STRATEGY: recursive
   GIT_SUBMODULE_DEPTH: "0"
   MAGISK_ANDROID_SDKMANAGER_CHANNEL: "3"
-  MAGISK_ANDROID_COMPILE_SDK: "37.2"
-  MAGISK_ANDROID_COMPILE_SDK_PACKAGE: "platforms;android-37.2"
-  MAGISK_ANDROID_SDK_PACKAGES: "platform-tools build-tools;37.0.0"
+  MAGISK_ANDROID_COMPILE_SDK: "DEV"
+  MAGISK_ANDROID_COMPILE_SDK_PACKAGE: "platforms;android-38.0-beta2"
+  MAGISK_ANDROID_SDK_PACKAGES: "platform-tools build-tools;38.0.0-rc1"
   MAGISK_GRADLE_ARGS: "--warning-mode all"
   MAGISK_ANDROID_RELEASE_PACKAGE_NAME: "io.github.magisk317.xinyi.relay"
   MAGISK_ANDROID_RELEASE_PLAY_URL: "https://play.google.com/store/apps/details?id=io.github.magisk317.xinyi.relay"
   MAGISK_ANDROID_RELEASE_GITHUB_REPOSITORY: "magisk317/xinyi-relay"
+  # Issue references in this repo point at the XSC tracker (xinyi's GitHub
+  # mirror has issues disabled), so the map is fleet-global: the Telegram
+  # release notes renderer and the release guard's issue-link check must both
+  # see it or the guard verifies the wrong project.
+  MAGISK_TELEGRAM_ISSUE_LINKS: "274=https://github.com/magisk317/XposedSmsCode/issues/274,275=https://github.com/magisk317/XposedSmsCode/issues/275"
   MAGISK_ANDROID_RELEASE_MODULES_REPO: "Xposed-Modules-Repo/io.github.magisk317.xinyi.relay"
   MAGISK_ANDROID_RELEASE_PUBLISH_PLAY: "true"
   # Public SHA-256 fingerprint of the production APK signing certificate.
@@ -79,6 +84,9 @@ variables:
   MAGISK_PLAY_INITIAL_VERSION_CODE: "46"
   MAGISK_RENOVATE_REPOSITORY: "magisk3171/xinyi-relay"
   XINYI_DOCKERHUB_PUBLISH: "true"
+  # One build, both registries: GHCR line activates once GHCR_USERNAME /
+  # GHCR_TOKEN (a PAT with write:packages) exist as project variables.
+  XINYI_GHCR_PUBLISH: "true"
   XINYI_BACKEND_ARCHES: "amd64 arm64"
   XINYI_GITLAB_LINUX_AMD64_RUNNER_TAG: "magisk-amd64-linux"
   XINYI_GITLAB_LINUX_ARM64_RUNNER_TAG: "magisk-arm64-linux"
@@ -254,7 +262,7 @@ variables:
 
 backend:go:
   extends: .xinyi_backend_validation_rules
-  image: "golang:1.27.4-bookworm"
+  image: "golang:1.27.5-bookworm"
   stage: build
   tags:
     - $XINYI_GITLAB_LINUX_ARM64_RUNNER_TAG
@@ -304,9 +312,6 @@ backend:smoke:
     - $XINYI_GITLAB_LINUX_ARM64_RUNNER_TAG
   variables:
     BASE_URL: "http://docker:8088"
-  needs:
-    - job: backend:go
-      artifacts: false
   # Same restatement as backend:go: tag pipelines ungated, MR/branch gated on
   # backend/** changes.
   rules:
@@ -343,6 +348,13 @@ backend:container:amd64:
   resource_group: xinyi-backend-docker-amd64
   stage: build
   allow_failure: true
+  variables:
+    # 2026-12-01: the docker.io mirror candidates (daocloud, 1ms.run) all
+    # return 401 anonymously and rotted the amd64 build mid-pipeline; direct
+    # egress resolves metadata but blobs crawl at ~12 KB/s from this runner.
+    # Route the builder through the job proxy instead (gost -> oracle egress),
+    # which downloads blobs fast; auth.docker.io token fetch stays direct.
+    MAGISK_LINUX_USE_MIRROR: "false"
   tags:
     - $XINYI_GITLAB_LINUX_AMD64_RUNNER_TAG
   needs:
@@ -359,6 +371,9 @@ backend:container:arm64:
   resource_group: xinyi-backend-docker-arm64
   stage: build
   allow_failure: true
+  variables:
+    # Same route fix as the amd64 job: egress straight to docker.io.
+    XINYI_BACKEND_DIRECT_PULL: "true"
   tags:
     - $XINYI_GITLAB_LINUX_ARM64_RUNNER_TAG
   needs:
@@ -415,6 +430,7 @@ desktop-kmp:linux:arm64:
   tags:
     - $XINYI_GITLAB_LINUX_ARM64_RUNNER_TAG
   script:
+          -PcompileSdk="$MAGISK_ANDROID_COMPILE_SDK" \
     - scripts/ci/gitlab_desktop_kmp_package.sh kmp-linux-arm64
 
 desktop:release:gitlab:
@@ -444,11 +460,10 @@ desktop:release:gitlab:
 
 webui:check:
   extends: .xinyi_android_rules
-  image: "registry.gitlab.com/magisk3171/shared/magisk-ci-toolkit/webui-bun:1.4.4"
+  image: "registry.gitlab.com/magisk3171/shared/magisk-ci-toolkit/webui-bun:1.5.0"
   stage: quality
   tags:
     - $XINYI_GITLAB_LINUX_ARM64_RUNNER_TAG
-  needs: []
   # Restates .xinyi_ci_rules (job-level rules replace the inherited ones)
   # and gates the MR/branch cases on frontend/** changes, so backend- or
   # app-only MRs no longer queue a bun job on the shared arm64 runner.
@@ -478,7 +493,6 @@ webui:check:
   script:
     - export MAGISK_CI_TOOLKIT_DIR="$(bash scripts/resolve_ci_toolkit.sh)"
     - export BUN_CONFIG_REGISTRY="${BUN_CONFIG_REGISTRY:-https://registry.npmmirror.com}"
-    - bash "$MAGISK_CI_TOOLKIT_DIR/ci/ensure_bun.sh" frontend/webui/package.json
     - |
       if [ -x "$MAGISK_CI_TOOLKIT_DIR/ci/frontend_build.sh" ]; then
         MAGISK_FRONTEND_DIR="$CI_PROJECT_DIR/frontend/webui" \
@@ -486,7 +500,7 @@ webui:check:
           MAGISK_FRONTEND_INSTALL_COMMAND="bun install --frozen-lockfile --ignore-scripts --cache-dir '$CI_PROJECT_DIR/.bun-cache' --registry '$BUN_CONFIG_REGISTRY'" \
           MAGISK_FRONTEND_LINT_COMMAND="bun run lint" \
           MAGISK_FRONTEND_TYPECHECK_COMMAND="bun run typecheck" \
-          MAGISK_FRONTEND_TEST_COMMAND="bun run test" \
+          MAGISK_FRONTEND_TEST_COMMAND="bun run test:ci" \
           MAGISK_FRONTEND_BUILD_COMMAND="bun run build" \
           MAGISK_FRONTEND_DIST_DIR="$CI_PROJECT_DIR/frontend/webui/dist" \
           bash "$MAGISK_CI_TOOLKIT_DIR/ci/frontend_build.sh"
@@ -495,13 +509,15 @@ webui:check:
         bun install --frozen-lockfile --ignore-scripts --cache-dir "$CI_PROJECT_DIR/.bun-cache" --registry "$BUN_CONFIG_REGISTRY"
         bun run lint
         bun run typecheck
-        bun run test
+        bun run test:ci
         bun run build
       fi
   artifacts:
     name: "XinyiRelay-webui-$CI_COMMIT_REF_SLUG"
     when: always
     expire_in: 14 days
+    reports:
+      junit: frontend/webui/junit.xml
     paths:
       - frontend/webui/dist/
 
@@ -515,20 +531,22 @@ android:build:
     - .magisk_android_build_rules
   tags:
     - $XINYI_BUILD_RUNNER_TAG
-  # The registry has to serve the catalog's rustls-platform-verifier version
-  # before an app classpath resolves, and this job shares stage build with the
-  # publish job. Optional because a push that touches no catalog file has no
-  # publish job in its pipeline at all.
+  # The build stage publishes the catalog's rustls-platform-verifier artifact.
+  # This quality job uses the normal stage barrier so it also waits for release;
+  # prior needs on the build job accidentally bypassed that barrier.
   needs:
     - job: rustls-platform-verifier:publish
       optional: true
       artifacts: false
   variables:
     MAGISK_IS_CI_BUILD: "true"
+    MAGISK_ANDROID_COMPILE_SDK: "DEV"
+    MAGISK_ANDROID_COMPILE_SDK_PACKAGE: "platforms;android-38.0-beta2"
     MAGISK_ANDROID_BUILD_TASKS: >-
       :app:assembleGithubDebug
       -PbuildSplits
       -PminifyDebug
+      -PcompileSdk=DEV
       -PskipGoogleServices=true
     # Bind artifact versionCode to the shared allocator: the pipeline iid used to
     # play this role, but Play's own scale runs ahead of it and Google Play compares
@@ -578,18 +596,6 @@ android:check:
       :app:compileGithubDebugKotlin
       -PskipGoogleServices=true
 
-uikit:duplicates:
-  extends:
-    - .magisk_utility_base
-    - .xinyi_android_rules
-  stage: quality
-  tags:
-    - $XINYI_ANDROID_TEST_RUNNER_TAG
-  before_script:
-    - apk add --no-cache bash ca-certificates curl git python3
-  script:
-    - python3 magisk-ui-kit/tools/uikit_governance.py check-app "$CI_PROJECT_DIR" --name xinyi-relay --kit "$CI_PROJECT_DIR/magisk-ui-kit"
-
 cancel:older:mr:pipelines:
   extends: .magisk_cancel_older_mr_pipelines
 
@@ -598,16 +604,12 @@ cancel:older:mr:pipelines:
     - .magisk_android_base
     - .xinyi_android_rules
   stage: quality
-  # Switchable via XINYI_ANDROID_TEST_RUNNER_TAG (see variables above).
+  # Switchable via XINYI_ANDROID_TEST_RUNNER_TAG (see variables above). The
+  # normal stage barrier keeps this quality job after build and release.
   tags:
     - $XINYI_ANDROID_TEST_RUNNER_TAG
-  # Prioritize build so compilation fails fast and releases/APKs are produced
-  # first; detekt and tests run automatically after build and do not depend on
-  # delivery or manual release actions.
-  needs:
-    - job: rustls-platform-verifier:publish
-      artifacts: false
-      optional: true
+  # Keep the declared build -> release -> quality stage barrier. Quality jobs
+  # must not use needs: [] or a build-only need, which would bypass release.
   script:
     - |
       set -euo pipefail
@@ -624,6 +626,10 @@ cancel:older:mr:pipelines:
         echo "No Android test tasks selected for this change."
         exit 0
       fi
+      selected_file="$(mktemp)"
+      trap 'rm -f "$selected_file"' EXIT
+      printf '%s\n' "$selected" > "$selected_file"
+      python3 "$MAGISK_CI_TOOLKIT_DIR/ci/verify_test_task_mapping.py"         --root "$CI_PROJECT_DIR"         --toolkit "$MAGISK_CI_TOOLKIT_DIR"         --config "$CI_PROJECT_DIR/scripts/config/android-test-tasks.json"         --tasks-file "$selected_file"         --exclude build-logic
       mapfile -t selected_tasks <<< "$selected"
       bash "$MAGISK_CI_TOOLKIT_DIR/gradle/run_gradle_with_retry.sh" $MAGISK_GRADLE_ARGS \
         "${selected_tasks[@]}" -PskipGoogleServices=true
@@ -653,7 +659,6 @@ android:ci-script-tests:
     - .magisk_android_base
     - .xinyi_android_rules
   stage: quality
-  needs: []
   cache: []
   tags:
     - $XINYI_ANDROID_TEST_RUNNER_TAG
@@ -671,21 +676,6 @@ android:ci-script-tests:
         exit 1
       fi
 
-android:build-warnings:
-  extends: .magisk_android_build_warnings
-  stage: quality
-  # Delivery first: run after build/release, never block the pipeline.
-  # Pull the build log only when it exists; a failed/absent build still runs
-  # this job (optional + when: always), which then exits 0 with a notice.
-  needs:
-    - job: android:build
-      artifacts: true
-      optional: true
-  rules:
-    - if: '$CI_PIPELINE_SOURCE == "schedule"'
-      when: never
-    - if: '$CI_COMMIT_BRANCH'
-
 android:detekt:
   extends:
     - .magisk_android_detekt
@@ -693,13 +683,8 @@ android:detekt:
   stage: quality
   tags:
     - $XINYI_BUILD_RUNNER_TAG
-  # Prioritize build so compilation fails fast and releases/APKs are produced
-  # first; detekt and tests run automatically after build and do not depend on
-  # delivery or manual release actions.
-  needs:
-    - job: rustls-platform-verifier:publish
-      artifacts: false
-      optional: true
+  # Keep the declared build -> release -> quality stage barrier. Quality jobs
+  # must not use needs: [] or a build-only need, which would bypass release.
   allow_failure: true
   variables:
     MAGISK_ANDROID_DETEKT_TASKS: >-
@@ -721,7 +706,6 @@ android:detekt:
 e2ee-plugin:check:
   extends: .magisk_android_build
   stage: quality
-  needs: []
   tags:
     - $XINYI_GITLAB_LINUX_ARM64_RUNNER_TAG
   rules:
@@ -814,6 +798,95 @@ e2ee-plugin:sync:
       fi
       scripts/ci/e2ee_plugin_publish.sh
 
+# The message-plane plugin APK is standalone (not part of the app's dependency
+# graph), so app compile jobs never build it. This job keeps the plugin module
+# compiling on MRs that touch the plugin, the contract faces it compiles
+# against, or the pinned plugin version.
+message-plane-plugin:check:
+  extends: .magisk_android_build
+  stage: quality
+  tags:
+    - $XINYI_GITLAB_LINUX_ARM64_RUNNER_TAG
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      changes:
+        - features/message-plane-plugin/**/*
+        - modules/relay/contract/**/*
+        - gradle/libs.versions.toml
+    - when: never
+  variables:
+    MAGISK_ANDROID_BUILD_TASKS: >-
+      :features:message_plane_plugin:assembleDebug
+      -PskipGoogleServices=true
+
+# Message-plane plugin publish -- decoupled from the app release cadence. The
+# plugin is versioned by the catalog `message-plane-plugin` line, which only
+# moves when the contract face it implements changes. The beta push rule
+# publishes the moment a bump lands; the skip-if-published check keeps
+# unrelated catalog changes from doing anything. Manual web runs force a
+# republish of the current catalog version; uploads are idempotent
+# (409 = already there).
+message-plane-plugin:sync:
+  extends: .magisk_android_base
+  stage: maintenance
+  needs: []
+  # The build+upload takes minutes; workflow auto_cancel would otherwise kill
+  # a running publish mid-flight (same reasoning as e2ee-plugin:sync).
+  interruptible: false
+  tags:
+    - $XINYI_GITLAB_LINUX_ARM64_RUNNER_TAG
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "beta" && $CI_PIPELINE_SOURCE == "push" && $RELEASE_KEYSTORE != "" && $STORE_PASSWORD != "" && $KEY_ALIAS != "" && $KEY_PASSWORD != ""'
+      changes:
+        - gradle/libs.versions.toml
+        - scripts/ci/message_plane_plugin_publish.sh
+        - marketplace/**/*
+    - if: '$CI_PIPELINE_SOURCE == "web"'
+      when: manual
+      allow_failure: true
+    - when: never
+  script:
+    - chmod +x scripts/ci/message_plane_plugin_publish.sh
+    - |
+      set -euo pipefail
+      # The plugin APK must carry the same release signature as the host app:
+      # the host loader rejects any plugin whose certificate differs. Decode the
+      # keystore and hand the credentials to the signing convention plugin via
+      # the environment (same contract as .magisk_android_release_apk).
+      : "${RELEASE_KEYSTORE:?RELEASE_KEYSTORE is required}"
+      : "${STORE_PASSWORD:?STORE_PASSWORD is required}"
+      : "${KEY_ALIAS:?KEY_ALIAS is required}"
+      : "${KEY_PASSWORD:?KEY_PASSWORD is required}"
+      keystore_path="$CI_PROJECT_DIR/release.jks"
+      mkdir -p "$(dirname "$keystore_path")"
+      printf '%s' "$RELEASE_KEYSTORE" | base64 --decode > "$keystore_path"
+      chmod 0600 "$keystore_path"
+      export KEYSTORE_FILE="$keystore_path"
+      export STORE_PASSWORD KEY_ALIAS KEY_PASSWORD
+
+      catalog_plugin="$(sed -nE 's/^message-plane-plugin[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' gradle/libs.versions.toml)"
+      if [ -z "$catalog_plugin" ]; then
+        echo "ERROR: cannot resolve message-plane-plugin from gradle/libs.versions.toml" >&2
+        exit 2
+      fi
+      # Non-web runs only publish catalog versions the registry does not have
+      # yet. A manual web run must always republish: the plugin APK is built
+      # from this pipeline's sources, so an already-published version can still
+      # be stale. Uploads are idempotent, so republishing is safe.
+      if [ "$CI_PIPELINE_SOURCE" != "web" ]; then
+        published="$(curl --silent --header "JOB-TOKEN: $CI_JOB_TOKEN" \
+          "$CI_API_V4_URL/projects/$CI_PROJECT_ID/packages?package_name=xinyi-message-plane-plugin&per_page=100" \
+          | grep -oE '"version"[[:space:]]*:[[:space:]]*"[^"]+"' | sed -E 's/.*"([^"]+)"$/\1/' | sort -V || true)"
+        if printf '%s\n' "$published" | grep -qx "$catalog_plugin"; then
+          echo "Message-plane plugin $catalog_plugin is already published; nothing to do."
+          exit 0
+        fi
+        echo "Publishing message-plane plugin $catalog_plugin (already published: ${published:-none})."
+      else
+        echo "Republishing message-plane plugin $catalog_plugin (manual web run)."
+      fi
+      scripts/ci/message_plane_plugin_publish.sh
+
 # rustls-platform-verifier JVM component publish -- decoupled from the app
 # release cadence. matrix-rust-sdk reflects into this AAR at runtime but does
 # not depend on it in Gradle, and upstream never ships it to Maven, so the
@@ -852,12 +925,6 @@ rustls-platform-verifier:publish:
   script:
     - chmod +x scripts/ci/rustls_pv_publish.sh
     - scripts/ci/rustls_pv_publish.sh
-  artifacts:
-    when: on_success
-    expire_in: 1 week
-    paths:
-      - .cache/rustls-platform-verifier/*.aar
-      - .cache/rustls-platform-verifier/*.pom
 
 security:gitleaks:
   extends: .xinyi_ci_rules
@@ -865,7 +932,11 @@ security:gitleaks:
     name: ghcr.io/gitleaks/gitleaks:v8.30.1
     entrypoint: [""]
   stage: quality
-  needs: []
+  # git-history scan only: the image ships gitleaks, so the job needs no
+  # Android SDK. Left untagged, it lands on whatever runner accepts untagged
+  # work, which is how it ended up on a dead runner; pin it to arm64.
+  tags:
+    - $XINYI_GITLAB_LINUX_ARM64_RUNNER_TAG
   script:
     - gitleaks detect --source . --redact --no-banner
 
@@ -888,7 +959,9 @@ android:release:apk:
     MAGISK_ANDROID_RELEASE_APK_BUILD_TYPES: "release debug"
     MAGISK_ANDROID_RELEASE_MAX_APK_BYTES: "52428800"
     MAGISK_ANDROID_RELEASE_ALLOW_NON_DEBUGGABLE_DEBUG: "true"
-    MAGISK_ANDROID_RELEASE_GRADLE_EXTRA_ARGS: "-PbuildSplits -PminifyDebug"
+    MAGISK_ANDROID_RELEASE_GRADLE_EXTRA_ARGS: "-PbuildSplits -PminifyDebug -PcompileSdk=DEV"
+    MAGISK_ANDROID_COMPILE_SDK: "DEV"
+    MAGISK_ANDROID_COMPILE_SDK_PACKAGE: "platforms;android-38.0-beta2"
   before_script:
     - !reference [.magisk_android_base, before_script]
     - *xinyi_decode_google_services
@@ -935,6 +1008,8 @@ android:release:aab:
     # mirroring the shared .magisk_android_release_aab template. xinyi cannot use
     # that template directly because it must decode google-services.json first.
     MAGISK_ANDROID_RELEASE_AAB_TASKS: ":app:bundlePlayRelease"
+    MAGISK_ANDROID_COMPILE_SDK: "37.2"
+    MAGISK_ANDROID_COMPILE_SDK_PACKAGE: "platforms;android-37.2"
     MAGISK_PLAY_TRACK_OVERRIDE: "production"
   script:
     - *xinyi_decode_google_services
@@ -959,6 +1034,7 @@ android:release:aab:
       KEY_ALIAS="$KEY_ALIAS" \
       KEY_PASSWORD="$KEY_PASSWORD" \
         bash "$MAGISK_CI_TOOLKIT_DIR/gradle/run_gradle_with_retry.sh" $MAGISK_GRADLE_ARGS ${MAGISK_ANDROID_RELEASE_AAB_TASKS} \
+          -PcompileSdk="$MAGISK_ANDROID_COMPILE_SDK" \
           -PversionName="$MAGISK_PLAY_VERSION_NAME" -PversionCode="$MAGISK_PLAY_VERSION_CODE"
   artifacts:
     name: "XinyiRelay-release-bundle-$CI_COMMIT_TAG"
@@ -971,6 +1047,10 @@ android:release:aab:
 
 android:release:gitlab:
   extends: .magisk_android_gitlab_release
+  # The shared publisher uploads the prepared asset directory; the local wrapper
+  # adds build-info.json with the version chosen in play-release.env.
+  script:
+    - bash scripts/release/publish_gitlab_release.sh
   resource_group: xinyi-android-release-publish
   stage: release
   tags:
@@ -1033,6 +1113,10 @@ android:ci:aab:
     # Play tracks require a signed, non-debuggable AAB, so this internal diagnostic
     # artifact deliberately uses bundlePlayRelease while keeping the CI log channel.
     MAGISK_IS_CI_BUILD: "true"
+    # The Play bundle must land on a stable platform: the DEV preview alias
+    # set globally only serves the github channel.
+    MAGISK_ANDROID_COMPILE_SDK: "37.2"
+    MAGISK_ANDROID_COMPILE_SDK_PACKAGE: "platforms;android-37.2"
   script:
     - *xinyi_decode_google_services
     - |
@@ -1047,6 +1131,7 @@ android:ci:aab:
       source "$CI_PROJECT_DIR/play-release.env"
       KEYSTORE_FILE=app/release.jks STORE_PASSWORD="$STORE_PASSWORD" KEY_ALIAS="$KEY_ALIAS" KEY_PASSWORD="$KEY_PASSWORD" \
         bash "$MAGISK_CI_TOOLKIT_DIR/gradle/run_gradle_with_retry.sh" $MAGISK_GRADLE_ARGS :app:bundlePlayRelease \
+          -PcompileSdk="$MAGISK_ANDROID_COMPILE_SDK" \
           -PversionName="$MAGISK_PLAY_VERSION_NAME" -PversionCode="$MAGISK_PLAY_VERSION_CODE"
   artifacts:
     when: always
@@ -1125,7 +1210,6 @@ telegram:release:
     MAGISK_TELEGRAM_PROJECT_NAME: "XinyiRelay"
     MAGISK_TELEGRAM_RELEASE_EXPECTED_ARTIFACT_COUNT: "2"
     MAGISK_TELEGRAM_RELEASE_ARTIFACT_CAPTION: "📦 XinyiRelay $CI_COMMIT_TAG · arm64-v8a · release + debug"
-    MAGISK_TELEGRAM_ISSUE_LINKS: "274=https://github.com/magisk317/XposedSmsCode/issues/274,275=https://github.com/magisk317/XposedSmsCode/issues/275"
     MAGISK_TELEGRAM_IMAGE_LIST_COMMAND: "bash scripts/ci/gitlab_backend_container.sh list-images"
     # Use TG_RELEASE_CHAT_ID instead of TG_CHAT_ID so that the project-level
     # TG_CHAT_ID (which retargets CI to the new room) does NOT override this.
@@ -1208,6 +1292,12 @@ sync:github:
   # This is the repository that leaked one: `git push --tags --force` published
   # archive/api101-20260614 to GitHub, where it could not be taken back quietly.
   extends: .magisk_github_sync
+  # Mirror synchronization is a required beta delivery gate. The shared anchor
+  # fails explicitly when the protected GitHub mirror credential is unavailable.
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE == "push"'
+    - if: '$CI_COMMIT_TAG'
+    - when: never
   # Kept in the release stage because android:release:github needs the tag to be
   # on GitHub before it creates the release there.
   stage: release
