@@ -76,7 +76,7 @@ zxing = "3.5.4"
 google-id = "1.2.1"
 versionCode = "59"
 versionName = "0.4.6"
-matrix-sdk-android = "26.12.02"
+matrix-sdk-android = "26.12.15"
 
 [libraries]
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity-compose" }
