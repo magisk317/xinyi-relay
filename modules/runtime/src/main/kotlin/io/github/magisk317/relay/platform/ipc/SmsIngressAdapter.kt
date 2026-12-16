@@ -38,6 +38,7 @@ object SmsIngressAdapter {
                     "process" to "hook",
                     "stage" to "sms_ingress",
                     "reason" to "blank_sender_or_body",
+                    "event_id" to eventId.orEmpty(),
                 ),
                 statusOk = true,
             )
@@ -68,6 +69,7 @@ object SmsIngressAdapter {
                 "body_length" to body.length.toString(),
                 "company_present" to (!resolvedSmsMsg.company.isNullOrBlank()).toString(),
                 "event_id_present" to (!eventId.isNullOrBlank()).toString(),
+                "event_id" to eventId.orEmpty(),
             ),
             statusOk = true,
         )

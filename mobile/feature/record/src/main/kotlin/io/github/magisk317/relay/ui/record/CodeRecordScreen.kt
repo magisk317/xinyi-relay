@@ -553,13 +553,21 @@ fun CodeRecordScreen(
                     deleteAndUndo(sms)
                 },
                 onRefund = {
-                    viewModel.refund(context, sms)
-                    val message = if (sms.msgType == ReadRecordData.MSG_TYPE_APP_NOTIFY) {
-                        context.getString(R.string.prompt_notification_refunded)
-                    } else {
-                        context.getString(R.string.prompt_sms_refunded)
+                    viewModel.refund(context, sms) { accepted, detail ->
+                        val message = if (accepted) {
+                            if (sms.msgType == ReadRecordData.MSG_TYPE_APP_NOTIFY) {
+                                context.getString(R.string.prompt_notification_refunded)
+                            } else {
+                                context.getString(R.string.prompt_sms_refunded)
+                            }
+                        } else {
+                            context.getString(
+                                R.string.forward_result_failed,
+                                detail ?: context.getString(R.string.forward_status_failed),
+                            )
+                        }
+                        scope.launch { snackbarHostState.showLatestSnackbar(message) }
                     }
-                    scope.launch { snackbarHostState.showLatestSnackbar(message) }
                 },
             )
         }

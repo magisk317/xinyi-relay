@@ -2,7 +2,6 @@ package io.github.magisk317.relay.ui.record
 
 import android.app.Application
 import android.content.Context
-import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.compose.runtime.Immutable
@@ -24,6 +23,10 @@ import io.github.magisk317.smscode.runtime.contract.record.SmsMsgRecordData
 import io.github.magisk317.forward.engine.service.MessageRecordRepository
 import io.github.magisk317.relay.android.platform.icon.AppIconEncoder
 import io.github.magisk317.relay.ui.common.AppIconCache
+import io.github.magisk317.forward.runtime.ingress.ForwardBroadcastContract
+import io.github.magisk317.forward.runtime.ingress.ForwardBroadcastPayload
+import io.github.magisk317.relay.platform.ipc.ForwardBroadcastAck
+import io.github.magisk317.relay.platform.ipc.ForwardBroadcastDispatcher
 import kotlinx.serialization.Serializable
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -350,32 +353,55 @@ class CodeRecordViewModel(
         }
     }
 
-    fun refund(context: Context, smsMsg: ReadRecordData) {
+    fun refund(
+        context: Context,
+        smsMsg: ReadRecordData,
+        onResult: (accepted: Boolean, detail: String?) -> Unit = { _, _ -> },
+    ) {
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.IO) {
-                    val intent = Intent(PrefConst.ACTION_FORWARD_SMS).apply {
-                        setClassName(context.packageName, "io.github.magisk317.relay.platform.ipc.ForwardReceiver")
-                        putExtra("sender", smsMsg.sender ?: "")
-                        putExtra("body", smsMsg.body ?: "")
-                        putExtra("date", smsMsg.date)
-                        putExtra("company", smsMsg.company ?: "")
-                        putExtra("smsCode", smsMsg.smsCode ?: "")
-                        putExtra("packageName", smsMsg.packageName ?: "")
-                        putExtra("notify_channel_id", smsMsg.notifyChannelId)
-                        putExtra("msgType", when (smsMsg.msgType) {
+                    val payload = ForwardBroadcastPayload(
+                        sender = smsMsg.sender,
+                        body = smsMsg.body,
+                        date = smsMsg.date,
+                        company = smsMsg.company,
+                        smsCode = smsMsg.smsCode,
+                        packageName = smsMsg.packageName,
+                        notifyChannelId = smsMsg.notifyChannelId,
+                        msgType = when (smsMsg.msgType) {
                             ReadRecordData.MSG_TYPE_APP_NOTIFY -> "app_notify"
                             ReadRecordData.MSG_TYPE_CALL_NOTIFY -> "call_notify"
                             else -> "sms"
-                        })
-                        putExtra("forward_source", "manual_refund")
-                        putExtra("call_type", smsMsg.callType)
+                        },
+                        forwardSource = "manual_refund",
+                        eventId = ForwardBroadcastContract.buildEventId("manual_refund", smsMsg.id.toString()),
+                        callType = smsMsg.callType,
+                    )
+                    ForwardBroadcastDispatcher.dispatchFromHost(
+                        context = context,
+                        payload = payload,
+                    ) { ack: ForwardBroadcastAck ->
+                        val accepted = ack.resultCode == 0
+                        if (accepted) {
+                            XLog.i(
+                                "Re-forward accepted record id=${smsMsg.id} event_id=${payload.eventId} result=${ack.resultData}",
+                            )
+                        } else {
+                            XLog.w(
+                                "Re-forward rejected record id=${smsMsg.id} event_id=${payload.eventId} " +
+                                    "resultCode=${ack.resultCode} result=${ack.resultData}",
+                            )
+                        }
+                        viewModelScope.launch(Dispatchers.Main.immediate) {
+                            onResult(accepted, ack.resultData)
+                        }
                     }
-                    context.sendBroadcast(intent)
                 }
-                XLog.i("Re-forward triggered for record id=${smsMsg.id}")
+                XLog.i("Re-forward requested record id=${smsMsg.id}")
             } catch (e: Throwable) {
                 XLog.e("Re-forward failed", e)
+                onResult(false, e.message ?: e.javaClass.simpleName)
             }
         }
     }

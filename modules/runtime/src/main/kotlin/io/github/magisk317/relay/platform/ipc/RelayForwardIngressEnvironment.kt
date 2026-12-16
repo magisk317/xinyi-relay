@@ -20,6 +20,7 @@ import io.github.magisk317.relay.contract.settings.ControlPlaneConfigMigrator
 import io.github.magisk317.relay.contract.settings.HandlingMode
 import io.github.magisk317.relay.domain.system.RuntimeRecordFacade
 import io.github.magisk317.relay.domain.system.RuntimeSettingsCache
+import io.github.magisk317.xposed.logging.MagiskOtel
 
 /**
  * Bridges the shared ingest receivers to the relay product: settings, app
@@ -118,6 +119,20 @@ class RelayForwardIngressEnvironment(
         val result = RuntimeDependencies.get().eventPipeline.process(
             event = event,
             traceId = traceId,
+        )
+        MagiskOtel.event(
+            name = "sms.pipeline",
+            attributes = buildMap {
+                put("result", if (result.dispatchError == null) "ok" else "error")
+                put("duration_ms", "0")
+                put("process", "main")
+                put("stage", "pipeline")
+                put("event_id", traceId)
+                put("pipeline_dispatched", result.dispatched.toString())
+                result.blockedReason?.let { put("blocked_reason", it) }
+                result.dispatchError?.let { put("error_class", it.javaClass.simpleName) }
+            },
+            statusOk = result.dispatchError == null,
         )
         return ForwardPipelineOutcome(
             dispatched = result.dispatched,

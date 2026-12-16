@@ -35,8 +35,23 @@ object ForwardBroadcastDispatcher {
             context = context,
             token = token.takeIf { !it.isNullOrBlank() },
         )
+        val receiverAck = orderedAck?.let { callback ->
+            { ack: ForwardBroadcastAck ->
+                emitRelay(
+                    startedAt = startedAt,
+                    result = if (ack.resultCode == 0) "ok" else "skip",
+                    reason = "receiver_ack",
+                    msgType = payload.msgType,
+                    source = payload.forwardSource,
+                    eventId = payload.eventId,
+                    tokenPresent = !token.isNullOrBlank(),
+                    receiverAck = ack.resultCode.toString(),
+                )
+                callback(ack)
+            }
+        }
         runCatching {
-            dispatchIntent(context, intent, orderedAck)
+            dispatchIntent(context, intent, receiverAck)
         }.fold(
             onSuccess = {
                 emitRelay(
@@ -45,6 +60,8 @@ object ForwardBroadcastDispatcher {
                     reason = if (orderedAck != null) "ordered" else "unordered",
                     msgType = payload.msgType,
                     source = payload.forwardSource,
+                    eventId = payload.eventId,
+                    tokenPresent = !token.isNullOrBlank(),
                 )
             },
             onFailure = { error ->
@@ -55,6 +72,8 @@ object ForwardBroadcastDispatcher {
                     reason = "relay_failed",
                     msgType = payload.msgType,
                     source = payload.forwardSource,
+                    eventId = payload.eventId,
+                    tokenPresent = !token.isNullOrBlank(),
                     errorClass = error.javaClass.simpleName,
                 )
                 throw error
@@ -106,6 +125,8 @@ object ForwardBroadcastDispatcher {
                 reason = "token_missing",
                 msgType = payload.msgType,
                 source = payload.forwardSource,
+                eventId = payload.eventId,
+                tokenPresent = false,
                 process = "hook",
             )
             return SmsHookDispatchResult(
@@ -124,6 +145,8 @@ object ForwardBroadcastDispatcher {
                     reason = "hook_dispatch",
                     msgType = payload.msgType,
                     source = payload.forwardSource,
+                    eventId = payload.eventId,
+                    tokenPresent = true,
                     process = "hook",
                 )
             },
@@ -135,6 +158,8 @@ object ForwardBroadcastDispatcher {
                     reason = "relay_failed",
                     msgType = payload.msgType,
                     source = payload.forwardSource,
+                    eventId = payload.eventId,
+                    tokenPresent = true,
                     process = "hook",
                     errorClass = error.javaClass.simpleName,
                 )
@@ -185,6 +210,9 @@ object ForwardBroadcastDispatcher {
         reason: String? = null,
         msgType: String? = null,
         source: String? = null,
+        eventId: String? = null,
+        tokenPresent: Boolean? = null,
+        receiverAck: String? = null,
         process: String = "main",
         errorClass: String? = null,
     ) {
@@ -197,6 +225,9 @@ object ForwardBroadcastDispatcher {
         if (reason != null) attrs["reason"] = reason
         if (!msgType.isNullOrBlank()) attrs["msg_type"] = msgType
         if (!source.isNullOrBlank()) attrs["source"] = source
+        if (!eventId.isNullOrBlank()) attrs["event_id"] = eventId
+        if (tokenPresent != null) attrs["token_present"] = tokenPresent.toString()
+        if (!receiverAck.isNullOrBlank()) attrs["receiver_ack"] = receiverAck
         if (!errorClass.isNullOrBlank()) attrs["error_class"] = errorClass
         MagiskOtel.event(name = "sms.relay", attributes = attrs, statusOk = statusOk)
     }

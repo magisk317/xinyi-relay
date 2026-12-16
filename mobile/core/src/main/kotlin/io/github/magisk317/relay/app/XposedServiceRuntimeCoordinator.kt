@@ -12,8 +12,8 @@ import io.github.magisk317.relay.feature.mode.XposedRuntimeState
 import io.github.magisk317.xposed.runtime.contract.logging.LogRoute
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import io.github.magisk317.xposed.logging.MagiskLogPolicy
 import io.github.magisk317.xposed.logging.MagiskOtel
 
@@ -29,10 +29,18 @@ object XposedServiceRuntimeCoordinator {
         AppPreferencesDataStore.setRemotePrefsProvider(remotePrefsProvider)
         val pending = AppPreferencesDataStore.hasPendingRemotePrefsPublish()
         applicationScope.launch {
-            HookPreferenceMirror.publish(application)
-            if (pending) {
-                RelayLogger.w(LogRoute.APP, "RemotePrefs sync pending after bind; retrying once")
-                AppPreferencesDataStore.syncToRemotePrefs(application)
+            var published = false
+            for (attempt in 0 until 3) {
+                published = HookPreferenceMirror.publish(application)
+                if (published) break
+                if (attempt < 2) delay(250L * (attempt + 1))
+            }
+            if (published) {
+                if (pending) {
+                    RelayLogger.i(LogRoute.APP, "RemotePrefs sync pending before bind; published after bind")
+                }
+            } else {
+                RelayLogger.w(LogRoute.APP, "RemotePrefs sync failed after bind retries=%d", 3)
             }
         }
         val verboseLogEnabled = readVerboseLogMode(application)

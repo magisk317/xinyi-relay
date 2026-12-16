@@ -410,6 +410,7 @@ class SmsHandlerHook : BaseHook() {
                 result = if (parked) "skip" else "error",
                 reason = if (parked) "context_null_parked" else "context_null_parked_full",
                 stage = "sms_handler",
+                eventId = eventId,
                 eventIdPresent = true,
                 statusOk = false,
             )
@@ -421,6 +422,7 @@ class SmsHandlerHook : BaseHook() {
                 result = "skip",
                 reason = "shared_store_dedupe",
                 stage = "dedupe_shared",
+                eventId = eventId,
                 eventIdPresent = true,
             )
             return
@@ -435,6 +437,7 @@ class SmsHandlerHook : BaseHook() {
                 result = "skip",
                 reason = "intent_extra_dedupe",
                 stage = "dedupe_intent",
+                eventId = eventId,
                 eventIdPresent = true,
             )
             return
@@ -470,6 +473,7 @@ class SmsHandlerHook : BaseHook() {
                 else -> "handled"
             },
             stage = "sms_handler",
+            eventId = eventId,
             eventIdPresent = true,
         )
         if (outcome.shouldStopDispatch) {
@@ -508,6 +512,7 @@ class SmsHandlerHook : BaseHook() {
                         "replay_handled"
                     },
                     stage = "sms_handler_replay",
+                    eventId = entry.eventId,
                     eventIdPresent = true,
                     statusOk = !outcome.inboundBlocked,
                 )
@@ -772,6 +777,7 @@ class SmsHandlerHook : BaseHook() {
         eventIdPresent: Boolean = false,
         statusOk: Boolean = true,
         errorClass: String? = null,
+        eventId: String? = null,
     ) {
         val extra = buildMap {
             if (!errorClass.isNullOrBlank()) {
@@ -785,6 +791,7 @@ class SmsHandlerHook : BaseHook() {
             reason = reason,
             source = "sms_handler",
             msgType = "sms",
+            eventId = eventId,
             eventIdPresent = eventIdPresent,
             statusOk = statusOk,
             extra = extra,

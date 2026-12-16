@@ -26,6 +26,8 @@ dependencies {
     implementation(project(":relay:contract"))
     implementation(project(":magisk-forward-core:engine:api"))
     implementation(project(":mobile:core"))
+    implementation(project(":runtime"))
+    implementation(project(":magisk-forward-core:runtime"))
     implementation(project(":mobile:feature:common"))
     implementation(project(":magisk-ui-kit"))
     implementation(project(":smscode-core:runtime"))

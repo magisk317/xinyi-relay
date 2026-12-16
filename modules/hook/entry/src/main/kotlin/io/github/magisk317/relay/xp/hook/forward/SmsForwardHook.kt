@@ -259,6 +259,7 @@ class SmsForwardHook : BaseHook() {
                 result = "skip",
                 reason = "redundant_action",
                 stage = "dedupe_action",
+                eventId = XpDispatchCoordinator.ensureIncomingEventId(intent),
             )
             return null
         }
@@ -272,6 +273,7 @@ class SmsForwardHook : BaseHook() {
                 result = "skip",
                 reason = "parsed_forwarded",
                 stage = "forward_hook",
+                eventId = eventId,
                 eventIdPresent = true,
             )
             return null
@@ -286,6 +288,7 @@ class SmsForwardHook : BaseHook() {
                 result = "error",
                 reason = "context_null",
                 stage = "forward_hook",
+                eventId = eventId,
                 eventIdPresent = true,
                 statusOk = false,
             )
@@ -337,6 +340,7 @@ class SmsForwardHook : BaseHook() {
                 result = "skip",
                 reason = "intent_extra_dedupe",
                 stage = "dedupe_intent",
+                eventId = dispatch.eventId,
                 eventIdPresent = true,
             )
             return true
@@ -359,6 +363,7 @@ class SmsForwardHook : BaseHook() {
                     result = "skip",
                     reason = "module_disabled",
                     stage = "forward_hook",
+                    eventId = dispatch.eventId,
                     eventIdPresent = true,
                 )
                 true
@@ -370,6 +375,7 @@ class SmsForwardHook : BaseHook() {
                     result = "skip",
                     reason = "relay_disabled",
                     stage = "forward_hook",
+                    eventId = dispatch.eventId,
                     eventIdPresent = true,
                 )
                 true
@@ -387,6 +393,7 @@ class SmsForwardHook : BaseHook() {
                     result = "skip",
                     reason = "conflict_suppressed",
                     stage = "forward_hook",
+                    eventId = dispatch.eventId,
                     eventIdPresent = true,
                 )
                 true
@@ -403,6 +410,7 @@ class SmsForwardHook : BaseHook() {
                 result = "skip",
                 reason = "parse_failed",
                 stage = "forward_hook",
+                eventId = dispatch.eventId,
                 eventIdPresent = true,
             )
             return null
@@ -413,6 +421,7 @@ class SmsForwardHook : BaseHook() {
                 result = "skip",
                 reason = "empty_sender_or_body",
                 stage = "forward_hook",
+                eventId = dispatch.eventId,
                 eventIdPresent = true,
             )
             return null
@@ -435,6 +444,7 @@ class SmsForwardHook : BaseHook() {
                 result = "skip",
                 reason = "ingress_prepare_null",
                 stage = "forward_hook",
+                eventId = dispatch.eventId,
                 eventIdPresent = true,
             )
             return null
@@ -445,6 +455,7 @@ class SmsForwardHook : BaseHook() {
                 result = "skip",
                 reason = "message_type_missing",
                 stage = "forward_hook",
+                eventId = dispatch.eventId,
                 eventIdPresent = true,
             )
             return null
@@ -459,6 +470,7 @@ class SmsForwardHook : BaseHook() {
                 result = "skip",
                 reason = "message_type_disabled",
                 stage = "forward_hook",
+                eventId = dispatch.eventId,
                 eventIdPresent = true,
                 msgType = messageType.name.lowercase(),
             )
@@ -498,6 +510,7 @@ class SmsForwardHook : BaseHook() {
                 result = "skip",
                 reason = "shared_store_dedupe",
                 stage = "dedupe_shared",
+                eventId = dispatch.eventId,
                 eventIdPresent = true,
             )
             return true
@@ -513,6 +526,7 @@ class SmsForwardHook : BaseHook() {
                 result = "skip",
                 reason = "memory_dedupe",
                 stage = "dedupe_memory",
+                eventId = dispatch.eventId,
                 eventIdPresent = true,
             )
             return true
@@ -537,6 +551,7 @@ class SmsForwardHook : BaseHook() {
                 result = "error",
                 reason = "ipc_token_empty",
                 stage = "forward_hook",
+                eventId = dispatch.eventId,
                 eventIdPresent = true,
                 codePresent = codePresent,
                 statusOk = false,
@@ -560,6 +575,7 @@ class SmsForwardHook : BaseHook() {
             result = "ok",
             reason = if (dispatchResult.bypassUsed) "dispatched_bypass" else "dispatched",
             stage = "forward_hook",
+            eventId = dispatch.eventId,
             eventIdPresent = true,
             codePresent = codePresent,
         )
@@ -615,6 +631,7 @@ class SmsForwardHook : BaseHook() {
         msgType: String? = null,
         statusOk: Boolean = true,
         errorClass: String? = null,
+        eventId: String? = null,
     ) {
         val attrs = mutableMapOf(
             "result" to result,
@@ -644,6 +661,7 @@ class SmsForwardHook : BaseHook() {
             reason = attrs.getValue("reason"),
             source = attrs.getValue("source"),
             msgType = attrs["msg_type"],
+            eventId = eventId,
             eventIdPresent = eventIdPresent,
             statusOk = statusOk,
             extra = attrs.filterKeys { it !in setOf("result", "duration_ms", "process", "stage", "reason", "source", "msg_type", "event_id_present") },
