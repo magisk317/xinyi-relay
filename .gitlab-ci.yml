@@ -847,12 +847,6 @@ rustls-platform-verifier:publish:
   script:
     - chmod +x scripts/ci/rustls_pv_publish.sh
     - scripts/ci/rustls_pv_publish.sh
-  artifacts:
-    when: on_success
-    expire_in: 1 week
-    paths:
-      - .cache/rustls-platform-verifier/*.aar
-      - .cache/rustls-platform-verifier/*.pom
 
 security:gitleaks:
   extends: .xinyi_ci_rules
