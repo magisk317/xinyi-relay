@@ -128,6 +128,7 @@ object AutoInputResultHandler {
 
         runCatching {
             val runtimeRecordFacade = deps.runtimeRecordFacade
+            val telemetry = AutoInputResultProcessor.telemetryOutcome(result)
             when (
                 AutoInputResultProcessor.persist(
                     result = result,
@@ -151,13 +152,13 @@ object AutoInputResultHandler {
                     MagiskOtel.event(
                         name = "auto.input",
                         attributes = mapOf(
-                            "result" to if (success) "ok" else "error",
+                            "result" to telemetry.telemetryResult,
                             "duration_ms" to "0",
                             "process" to "app",
                             "stage" to "result_handler",
                             "reason" to "updated",
                         ),
-                        statusOk = success,
+                        statusOk = telemetry.statusOk,
                     )
                 }
                 AutoInputResultProcessor.PersistenceOutcome.UPSERTED -> {
@@ -169,13 +170,13 @@ object AutoInputResultHandler {
                     MagiskOtel.event(
                         name = "auto.input",
                         attributes = mapOf(
-                            "result" to if (success) "ok" else "error",
+                            "result" to telemetry.telemetryResult,
                             "duration_ms" to "0",
                             "process" to "app",
                             "stage" to "result_handler",
                             "reason" to "upserted",
                         ),
-                        statusOk = success,
+                        statusOk = telemetry.statusOk,
                     )
                 }
                 AutoInputResultProcessor.PersistenceOutcome.STALE -> {

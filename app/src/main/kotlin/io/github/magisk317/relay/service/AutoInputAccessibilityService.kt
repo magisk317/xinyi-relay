@@ -1,19 +1,18 @@
 package io.github.magisk317.relay.service
 
-import io.github.magisk317.relay.android.platform.compat.PlatformCompat
 import io.github.magisk317.smscode.runtime.common.prefs.AppPreferencesDataStore
 import android.accessibilityservice.AccessibilityService
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.content.pm.PackageManager
 import android.os.Build
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityEvent
 import androidx.core.content.ContextCompat
 import io.github.magisk317.xposed.logging.XLog
 import io.github.magisk317.smscode.runtime.verification.AutoInputExecutionOrchestrator
+import io.github.magisk317.smscode.runtime.verification.HomeWindowPackages
 import io.github.magisk317.relay.receiver.AutoInputActions
 import io.github.magisk317.relay.contract.constant.RelayPrefConst
 import io.github.magisk317.xposed.runtime.contract.autoinput.AutoInputFallbackPolicy
@@ -91,11 +90,11 @@ class AutoInputAccessibilityService : AccessibilityService() {
         )
 
     private fun handleAutoInput(code: String, autoEnter: Boolean): AutoInputResult {
-        val homePackages = resolveHomePackages()
+        val homePackages = HomeWindowPackages.resolve(this)
         val targetPackageHint = resolveTargetPackageHint()
         return autoInputOrchestrator.execute(
             perform = { attempt ->
-                val result = performAutoInput(code, autoEnter)
+                val result = performAutoInput(code, autoEnter, homePackages)
                 val shouldRetryAccessibility = AutoInputFallbackPolicy.shouldRetryAccessibilityResult(
                     success = result.success,
                     reason = result.reason,
@@ -129,8 +128,14 @@ class AutoInputAccessibilityService : AccessibilityService() {
     private fun performAutoInput(
         code: String,
         autoEnter: Boolean,
+        homePackages: Set<String>,
     ): AutoInputResult {
-        return AutoInputAccessibilityNodeHelper.performAutoInput(rootInActiveWindow, code, autoEnter)
+        return AutoInputAccessibilityNodeHelper.performAutoInput(
+            root = rootInActiveWindow,
+            code = code,
+            autoEnter = autoEnter,
+            homePackages = homePackages,
+        )
     }
     private fun shouldWaitForTargetWindow(
         result: AutoInputResult,
@@ -155,19 +160,6 @@ class AutoInputAccessibilityService : AccessibilityService() {
                 ?.firstOrNull { it.isNotBlank() && it != packageName }
         }.getOrNull()
     }
-
-    private fun resolveHomePackages(): Set<String> {
-        val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
-        return runCatching {
-            val infos = PlatformCompat.queryIntentActivities(
-                packageManager,
-                intent,
-                PackageManager.MATCH_DEFAULT_ONLY,
-            )
-            infos.mapNotNull { it.activityInfo?.packageName?.takeIf(String::isNotBlank) }.toSet()
-        }.getOrDefault(emptySet())
-    }
-
 
     private fun emitA11y(stage: String, result: String = "ok", statusOk: Boolean = true) {
         MagiskOtel.event(
