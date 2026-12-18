@@ -35,14 +35,16 @@ if regex_lines 'maven\("https://jitpack\.io"\)|maven\("https://s01\.oss\.sonatyp
   fail "root build must not carry project repositories"
 fi
 
-for asm_artifact in asm asm-commons asm-tree asm-analysis asm-util; do
-  regex_quiet "force\\(\"org\\.ow2\\.asm:${asm_artifact}:[^\"]+\"\\)" "$ROOT_BUILD" \
-    || fail "root build must keep custom migration override for ${asm_artifact}"
-done
+# The hand-forced Java 27 ASM override retired with AGP 9.6 (the plugin
+# bundles ASM 9.11.1 and lint-api 32.6.0-rc01 resolves 9.11.1). A reintroduced
+# org.ow2.asm force is now itself the violation.
+if regex_quiet "force\\(\"org\\.ow2\\.asm:" "$ROOT_BUILD"; then
+  fail "root build must not hand-force the ASM family (AGP 9.6+ bundles ASM 9.11.1)"
+fi
 
-# Hand-written force rules are limited to the ASM family (Java 27 bytecode, buildscript
-# classpath). Security-motivated forces are only allowed inside the block the
-# dependency-force workflow manages (BEGIN/END AUTO FORCED DEPENDENCIES).
+# Hand-written force rules are retired; security-motivated forces are only
+# allowed inside the block the dependency-force workflow manages
+# (BEGIN/END AUTO FORCED DEPENDENCIES).
 if awk '/BEGIN AUTO FORCED DEPENDENCIES/ { skip = 1 }
         !skip && /force\(/ && !/org\.ow2\.asm/ { found = 1 }
         /END AUTO FORCED DEPENDENCIES/ { skip = 0 }
