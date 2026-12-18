@@ -103,6 +103,11 @@ object ShizukuGrantBridge {
             ?.any { it.processName == SHIZUKU_PACKAGE } == true
         val usageStatsManager = context.getSystemService(UsageStatsManager::class.java)
         val now = System.currentTimeMillis()
+        // UsageStatsManager.queryEvents(long,long) is deprecated (API 34)
+        // with no public replacement; it is only a heuristic for whether the
+        // Shizuku manager UI is in the foreground, so the call stays with an
+        // explicit, statement-scoped exemption.
+        @Suppress("DEPRECATION")
         val events = usageStatsManager?.queryEvents(now - USAGE_LOOKBACK_MS, now)
         var lastForeground: Boolean? = null
         while (events?.hasNextEvent() == true) {
