@@ -76,7 +76,7 @@ zxing = "3.5.4"
 google-id = "1.2.1"
 versionCode = "59"
 versionName = "0.4.6"
-matrix-sdk-android = "26.12.15"
+matrix-sdk-android = "26.12.17"
 
 material-kolor = "5.0.1"
 miuix = "0.9.4"
