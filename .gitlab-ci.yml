@@ -500,7 +500,7 @@ webui:check:
           MAGISK_FRONTEND_INSTALL_COMMAND="bun install --frozen-lockfile --ignore-scripts --cache-dir '$CI_PROJECT_DIR/.bun-cache' --registry '$BUN_CONFIG_REGISTRY'" \
           MAGISK_FRONTEND_LINT_COMMAND="bun run lint" \
           MAGISK_FRONTEND_TYPECHECK_COMMAND="bun run typecheck" \
-          MAGISK_FRONTEND_TEST_COMMAND="bun run test" \
+          MAGISK_FRONTEND_TEST_COMMAND="bun run test:ci" \
           MAGISK_FRONTEND_BUILD_COMMAND="bun run build" \
           MAGISK_FRONTEND_DIST_DIR="$CI_PROJECT_DIR/frontend/webui/dist" \
           bash "$MAGISK_CI_TOOLKIT_DIR/ci/frontend_build.sh"
@@ -509,13 +509,15 @@ webui:check:
         bun install --frozen-lockfile --ignore-scripts --cache-dir "$CI_PROJECT_DIR/.bun-cache" --registry "$BUN_CONFIG_REGISTRY"
         bun run lint
         bun run typecheck
-        bun run test
+        bun run test:ci
         bun run build
       fi
   artifacts:
     name: "XinyiRelay-webui-$CI_COMMIT_REF_SLUG"
     when: always
     expire_in: 14 days
+    reports:
+      junit: frontend/webui/junit.xml
     paths:
       - frontend/webui/dist/
 

@@ -12,7 +12,8 @@
     "check": "bun check",
     "test": "bun test",
     "fmt": "bun fmt src ../shared",
-    "fmt:check": "bun fmt --check src ../shared"
+    "fmt:check": "bun fmt --check src ../shared",
+    "test:ci": "bun test --reporter=junit --reporter-outfile=junit.xml"
   },
   "dependencies": {
     "@radix-ui/react-tabs": "^1.1.13",
