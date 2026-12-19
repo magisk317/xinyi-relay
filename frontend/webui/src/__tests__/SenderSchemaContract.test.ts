@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import {
   buildSenderDraftJson,
   buildSenderJsonFromFormState,
@@ -33,8 +33,8 @@ describe('shared sender schema contract', () => {
       for (const contractField of contract.fields) {
         if (hiddenFields.includes(contractField.name)) continue
         const uiField = fields.find((field) => field.key === contractField.name)
-        expect(uiField, `${contract.senderType}.${contractField.name}`).toBeTruthy()
-        expect(EXPECTED_UI_KINDS[contractField.type]).toContain(uiField?.kind)
+        if (!uiField) throw new Error(`${contract.senderType}.${contractField.name} missing in WebUI schema`)
+        expect(EXPECTED_UI_KINDS[contractField.type]).toContain(uiField.kind)
       }
     }
   })

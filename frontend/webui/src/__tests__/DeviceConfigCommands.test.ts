@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import { appendPendingCommand, deriveEffectiveConfigRoot, latestEffectiveRevision } from '../../../shared/deviceConfigCommands'
 import type { DeviceConfigCommandState, DeviceConfigState, SnapshotSender } from '../../../shared/contracts/console'
 

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import openApi from '../../../shared/contracts/openapi.json'
 import type {
   BindCodeResponse,
@@ -208,7 +208,7 @@ function openApiSchemaFields(schemaName: string): string[] {
 }
 
 describe('shared console OpenAPI contract', () => {
-  it.each(schemaCases)('$schemaName fields match shared TypeScript contract', ({ schemaName, fields }) => {
+  it.each(schemaCases)('$schemaName fields match shared TypeScript contract', ({ schemaName, fields }: (typeof schemaCases)[number]) => {
     expect(openApiSchemaFields(schemaName)).toEqual([...fields].sort())
   })
 })
