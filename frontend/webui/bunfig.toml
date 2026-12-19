@@ -6,3 +6,7 @@
 [fmt]
 semi = false
 singleQuote = true
+# Machine-owned contracts: JSON codegen output is canonical byte-for-byte
+# (scripts/codegen/*). The .generated.ts files are emitted in this formatter's
+# canonical form by the generators and stay under fmt/lint enforcement.
+ignorePatterns = ["../shared/contracts/*.json"]
