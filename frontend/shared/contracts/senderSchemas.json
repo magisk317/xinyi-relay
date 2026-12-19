@@ -5,38 +5,50 @@
       {
         "name": "token",
         "type": "SECRET",
-        "aliases": ["o"],
+        "aliases": [
+          "o"
+        ],
         "requiredForEnable": true
       },
       {
         "name": "secret",
         "type": "SECRET",
-        "aliases": ["p"],
+        "aliases": [
+          "p"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "atAll",
         "type": "BOOLEAN",
-        "aliases": ["q"],
+        "aliases": [
+          "q"
+        ],
         "requiredForEnable": false,
         "defaultValue": "false"
       },
       {
         "name": "atMobiles",
         "type": "TEXT",
-        "aliases": ["r"],
+        "aliases": [
+          "r"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "atDingtalkIds",
         "type": "TEXT",
-        "aliases": ["s"],
+        "aliases": [
+          "s"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "msgtype",
         "type": "TEXT",
-        "aliases": ["t"],
+        "aliases": [
+          "t"
+        ],
         "requiredForEnable": false,
         "defaultValue": "text",
         "options": [
@@ -51,7 +63,9 @@
       {
         "name": "titleTemplate",
         "type": "TEXT",
-        "aliases": ["u"],
+        "aliases": [
+          "u"
+        ],
         "requiredForEnable": false
       }
     ]
@@ -62,105 +76,139 @@
       {
         "name": "mailType",
         "type": "TEXT",
-        "aliases": ["o"],
+        "aliases": [
+          "o"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "authEmail",
         "type": "TEXT",
-        "aliases": ["p"],
+        "aliases": [
+          "p"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "fromEmail",
         "type": "TEXT",
-        "aliases": ["q"],
+        "aliases": [
+          "q"
+        ],
         "requiredForEnable": true
       },
       {
         "name": "pwd",
         "type": "SECRET",
-        "aliases": ["r"],
+        "aliases": [
+          "r"
+        ],
         "requiredForEnable": true
       },
       {
         "name": "nickname",
         "type": "TEXT",
-        "aliases": ["s"],
+        "aliases": [
+          "s"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "host",
         "type": "TEXT",
-        "aliases": ["t"],
+        "aliases": [
+          "t"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "port",
         "type": "TEXT",
-        "aliases": ["u"],
+        "aliases": [
+          "u"
+        ],
         "requiredForEnable": false,
         "defaultValue": "465"
       },
       {
         "name": "ssl",
         "type": "BOOLEAN",
-        "aliases": ["v"],
+        "aliases": [
+          "v"
+        ],
         "requiredForEnable": false,
         "defaultValue": "true"
       },
       {
         "name": "startTls",
         "type": "BOOLEAN",
-        "aliases": ["w"],
+        "aliases": [
+          "w"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "title",
         "type": "TEXT",
-        "aliases": ["x"],
+        "aliases": [
+          "x"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "recipients",
         "type": "EMAIL_RECIPIENTS",
-        "aliases": ["y"],
+        "aliases": [
+          "y"
+        ],
         "requiredForEnable": true
       },
       {
         "name": "toEmail",
         "type": "TEXT",
-        "aliases": ["z"],
+        "aliases": [
+          "z"
+        ],
         "requiredForEnable": true
       },
       {
         "name": "keystore",
         "type": "TEXT",
-        "aliases": ["A"],
+        "aliases": [
+          "A"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "password",
         "type": "SECRET",
-        "aliases": ["B"],
+        "aliases": [
+          "B"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "encryptionProtocol",
         "type": "TEXT",
-        "aliases": ["C"],
+        "aliases": [
+          "C"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "fromEmailAlias",
         "type": "TEXT",
-        "aliases": ["D"],
+        "aliases": [
+          "D"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "authMethod",
         "type": "TEXT",
-        "aliases": ["E"],
+        "aliases": [
+          "E"
+        ],
         "requiredForEnable": false,
         "defaultValue": "password",
         "options": [
@@ -175,19 +223,25 @@
       {
         "name": "oauth2ClientId",
         "type": "TEXT",
-        "aliases": ["F"],
+        "aliases": [
+          "F"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "oauth2TenantId",
         "type": "TEXT",
-        "aliases": ["H"],
+        "aliases": [
+          "H"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "oauth2CredentialId",
         "type": "SECRET",
-        "aliases": ["J"],
+        "aliases": [
+          "J"
+        ],
         "requiredForEnable": false
       }
     ]
@@ -198,55 +252,73 @@
       {
         "name": "server",
         "type": "TEXT",
-        "aliases": ["o"],
+        "aliases": [
+          "o"
+        ],
         "requiredForEnable": true
       },
       {
         "name": "group",
         "type": "TEXT",
-        "aliases": ["p"],
+        "aliases": [
+          "p"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "icon",
         "type": "TEXT",
-        "aliases": ["q"],
+        "aliases": [
+          "q"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "sound",
         "type": "TEXT",
-        "aliases": ["r"],
+        "aliases": [
+          "r"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "badge",
         "type": "TEXT",
-        "aliases": ["s"],
+        "aliases": [
+          "s"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "url",
         "type": "TEXT",
-        "aliases": ["t"],
+        "aliases": [
+          "t"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "level",
         "type": "TEXT",
-        "aliases": ["u"],
+        "aliases": [
+          "u"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "title",
         "type": "TEXT",
-        "aliases": ["v"],
+        "aliases": [
+          "v"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "transformation",
         "type": "TEXT",
-        "aliases": ["w"],
+        "aliases": [
+          "w"
+        ],
         "requiredForEnable": false,
         "defaultValue": "none",
         "options": [
@@ -264,25 +336,33 @@
       {
         "name": "key",
         "type": "SECRET",
-        "aliases": ["x"],
+        "aliases": [
+          "x"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "iv",
         "type": "SECRET",
-        "aliases": ["y"],
+        "aliases": [
+          "y"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "call",
         "type": "TEXT",
-        "aliases": ["z"],
+        "aliases": [
+          "z"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "autoCopy",
         "type": "TEXT",
-        "aliases": ["A"],
+        "aliases": [
+          "A"
+        ],
         "requiredForEnable": false
       }
     ]
@@ -293,7 +373,9 @@
       {
         "name": "method",
         "type": "TEXT",
-        "aliases": ["o"],
+        "aliases": [
+          "o"
+        ],
         "requiredForEnable": false,
         "defaultValue": "POST",
         "options": [
@@ -308,37 +390,49 @@
       {
         "name": "webServer",
         "type": "TEXT",
-        "aliases": ["p"],
+        "aliases": [
+          "p"
+        ],
         "requiredForEnable": true
       },
       {
         "name": "secret",
         "type": "SECRET",
-        "aliases": ["q"],
+        "aliases": [
+          "q"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "response",
         "type": "TEXT",
-        "aliases": ["r"],
+        "aliases": [
+          "r"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "webParams",
         "type": "TEXT",
-        "aliases": ["s"],
+        "aliases": [
+          "s"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "headers",
         "type": "STRING_MAP",
-        "aliases": ["t"],
+        "aliases": [
+          "t"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "proxyType",
         "type": "PROXY_TYPE",
-        "aliases": ["u"],
+        "aliases": [
+          "u"
+        ],
         "requiredForEnable": false,
         "defaultValue": "DIRECT",
         "options": [
@@ -356,31 +450,41 @@
       {
         "name": "proxyHost",
         "type": "TEXT",
-        "aliases": ["v"],
+        "aliases": [
+          "v"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "proxyPort",
         "type": "TEXT",
-        "aliases": ["w"],
+        "aliases": [
+          "w"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "proxyAuthenticator",
         "type": "BOOLEAN",
-        "aliases": ["x"],
+        "aliases": [
+          "x"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "proxyUsername",
         "type": "TEXT",
-        "aliases": ["y"],
+        "aliases": [
+          "y"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "proxyPassword",
         "type": "SECRET",
-        "aliases": ["z"],
+        "aliases": [
+          "z"
+        ],
         "requiredForEnable": false
       },
       {
@@ -415,13 +519,17 @@
       {
         "name": "webHook",
         "type": "TEXT",
-        "aliases": ["o"],
+        "aliases": [
+          "o"
+        ],
         "requiredForEnable": true
       },
       {
         "name": "msgType",
         "type": "TEXT",
-        "aliases": ["p"],
+        "aliases": [
+          "p"
+        ],
         "requiredForEnable": false,
         "defaultValue": "text",
         "options": [
@@ -436,26 +544,34 @@
       {
         "name": "atAll",
         "type": "BOOLEAN",
-        "aliases": ["q"],
+        "aliases": [
+          "q"
+        ],
         "requiredForEnable": false,
         "defaultValue": "false"
       },
       {
         "name": "atUserIds",
         "type": "TEXT",
-        "aliases": ["r"],
+        "aliases": [
+          "r"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "atMobiles",
         "type": "TEXT",
-        "aliases": ["s"],
+        "aliases": [
+          "s"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "titleTemplate",
         "type": "TEXT",
-        "aliases": ["t"],
+        "aliases": [
+          "t"
+        ],
         "requiredForEnable": false
       }
     ]
@@ -466,51 +582,67 @@
       {
         "name": "corpID",
         "type": "TEXT",
-        "aliases": ["o"],
+        "aliases": [
+          "o"
+        ],
         "requiredForEnable": true
       },
       {
         "name": "agentID",
         "type": "TEXT",
-        "aliases": ["p"],
+        "aliases": [
+          "p"
+        ],
         "requiredForEnable": true
       },
       {
         "name": "secret",
         "type": "SECRET",
-        "aliases": ["q"],
+        "aliases": [
+          "q"
+        ],
         "requiredForEnable": true
       },
       {
         "name": "atAll",
         "type": "BOOLEAN",
-        "aliases": ["r"],
+        "aliases": [
+          "r"
+        ],
         "requiredForEnable": false,
         "defaultValue": "false"
       },
       {
         "name": "toUser",
         "type": "TEXT",
-        "aliases": ["s"],
+        "aliases": [
+          "s"
+        ],
         "requiredForEnable": false,
         "defaultValue": "@all"
       },
       {
         "name": "toParty",
         "type": "TEXT",
-        "aliases": ["t"],
+        "aliases": [
+          "t"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "toTag",
         "type": "TEXT",
-        "aliases": ["u"],
+        "aliases": [
+          "u"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "proxyType",
         "type": "PROXY_TYPE",
-        "aliases": ["v"],
+        "aliases": [
+          "v"
+        ],
         "requiredForEnable": false,
         "defaultValue": "DIRECT",
         "options": [
@@ -528,44 +660,58 @@
       {
         "name": "proxyHost",
         "type": "TEXT",
-        "aliases": ["w"],
+        "aliases": [
+          "w"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "proxyPort",
         "type": "TEXT",
-        "aliases": ["x"],
+        "aliases": [
+          "x"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "proxyAuthenticator",
         "type": "BOOLEAN",
-        "aliases": ["y"],
+        "aliases": [
+          "y"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "proxyUsername",
         "type": "TEXT",
-        "aliases": ["z"],
+        "aliases": [
+          "z"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "proxyPassword",
         "type": "SECRET",
-        "aliases": ["A"],
+        "aliases": [
+          "A"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "customizeAPI",
         "type": "TEXT",
-        "aliases": ["B"],
+        "aliases": [
+          "B"
+        ],
         "requiredForEnable": false,
         "defaultValue": "https://qyapi.weixin.qq.com"
       },
       {
         "name": "titleTemplate",
         "type": "TEXT",
-        "aliases": ["C"],
+        "aliases": [
+          "C"
+        ],
         "requiredForEnable": false
       }
     ]
@@ -576,25 +722,33 @@
       {
         "name": "sendKey",
         "type": "SECRET",
-        "aliases": ["o"],
+        "aliases": [
+          "o"
+        ],
         "requiredForEnable": true
       },
       {
         "name": "channel",
         "type": "TEXT",
-        "aliases": ["p"],
+        "aliases": [
+          "p"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "openid",
         "type": "TEXT",
-        "aliases": ["q"],
+        "aliases": [
+          "q"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "titleTemplate",
         "type": "TEXT",
-        "aliases": ["r"],
+        "aliases": [
+          "r"
+        ],
         "requiredForEnable": false
       }
     ]
@@ -605,7 +759,9 @@
       {
         "name": "method",
         "type": "TEXT",
-        "aliases": ["o"],
+        "aliases": [
+          "o"
+        ],
         "requiredForEnable": false,
         "defaultValue": "POST",
         "options": [
@@ -620,32 +776,45 @@
       {
         "name": "apiBase",
         "type": "TEXT",
-        "aliases": ["z"],
+        "aliases": [
+          "z"
+        ],
         "requiredForEnable": false,
         "defaultValue": "https://api.telegram.org"
       },
       {
         "name": "apiToken",
         "type": "SECRET",
-        "aliases": ["p"],
+        "aliases": [
+          "p"
+        ],
         "requiredForEnable": true
       },
       {
         "name": "chatId",
         "type": "TEXT",
-        "aliases": ["q"],
+        "aliases": [
+          "q"
+        ],
         "requiredForEnable": true
       },
       {
         "name": "messageThreadId",
         "type": "TEXT",
-        "aliases": ["topicId", "topic_id", "message_thread_id", "r"],
+        "aliases": [
+          "topicId",
+          "topic_id",
+          "message_thread_id",
+          "r"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "proxyType",
         "type": "PROXY_TYPE",
-        "aliases": ["s"],
+        "aliases": [
+          "s"
+        ],
         "requiredForEnable": false,
         "defaultValue": "DIRECT",
         "options": [
@@ -663,37 +832,49 @@
       {
         "name": "proxyHost",
         "type": "TEXT",
-        "aliases": ["t"],
+        "aliases": [
+          "t"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "proxyPort",
         "type": "TEXT",
-        "aliases": ["u"],
+        "aliases": [
+          "u"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "proxyAuthenticator",
         "type": "BOOLEAN",
-        "aliases": ["v"],
+        "aliases": [
+          "v"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "proxyUsername",
         "type": "TEXT",
-        "aliases": ["w"],
+        "aliases": [
+          "w"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "proxyPassword",
         "type": "SECRET",
-        "aliases": ["x"],
+        "aliases": [
+          "x"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "parseMode",
         "type": "TEXT",
-        "aliases": ["y"],
+        "aliases": [
+          "y"
+        ],
         "requiredForEnable": false,
         "defaultValue": "HTML",
         "options": [
@@ -708,7 +889,9 @@
       {
         "name": "titleTemplate",
         "type": "TEXT",
-        "aliases": ["title"],
+        "aliases": [
+          "title"
+        ],
         "requiredForEnable": false
       }
     ]
@@ -719,27 +902,35 @@
       {
         "name": "simSlot",
         "type": "INTEGER",
-        "aliases": ["o"],
+        "aliases": [
+          "o"
+        ],
         "requiredForEnable": false,
         "defaultValue": "0"
       },
       {
         "name": "mobiles",
         "type": "TEXT",
-        "aliases": ["p"],
+        "aliases": [
+          "p"
+        ],
         "requiredForEnable": true
       },
       {
         "name": "onlyNoNetwork",
         "type": "BOOLEAN",
-        "aliases": ["q"],
+        "aliases": [
+          "q"
+        ],
         "requiredForEnable": false,
         "defaultValue": "false"
       },
       {
         "name": "titleTemplate",
         "type": "TEXT",
-        "aliases": ["r"],
+        "aliases": [
+          "r"
+        ],
         "requiredForEnable": false
       }
     ]
@@ -750,19 +941,25 @@
       {
         "name": "webhook",
         "type": "TEXT",
-        "aliases": ["o"],
+        "aliases": [
+          "o"
+        ],
         "requiredForEnable": true
       },
       {
         "name": "secret",
         "type": "SECRET",
-        "aliases": ["p"],
+        "aliases": [
+          "p"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "msgType",
         "type": "TEXT",
-        "aliases": ["q"],
+        "aliases": [
+          "q"
+        ],
         "requiredForEnable": false,
         "defaultValue": "interactive",
         "options": [
@@ -777,13 +974,17 @@
       {
         "name": "titleTemplate",
         "type": "TEXT",
-        "aliases": ["r"],
+        "aliases": [
+          "r"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "messageCard",
         "type": "TEXT",
-        "aliases": ["s"],
+        "aliases": [
+          "s"
+        ],
         "requiredForEnable": false
       }
     ]
@@ -794,58 +995,76 @@
       {
         "name": "website",
         "type": "TEXT",
-        "aliases": ["o"],
+        "aliases": [
+          "o"
+        ],
         "requiredForEnable": false,
         "defaultValue": "www.pushplus.plus"
       },
       {
         "name": "token",
         "type": "SECRET",
-        "aliases": ["p"],
+        "aliases": [
+          "p"
+        ],
         "requiredForEnable": true
       },
       {
         "name": "topic",
         "type": "TEXT",
-        "aliases": ["q"],
+        "aliases": [
+          "q"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "template",
         "type": "TEXT",
-        "aliases": ["r"],
+        "aliases": [
+          "r"
+        ],
         "requiredForEnable": false,
         "defaultValue": "html"
       },
       {
         "name": "channel",
         "type": "TEXT",
-        "aliases": ["s"],
+        "aliases": [
+          "s"
+        ],
         "requiredForEnable": false,
         "defaultValue": "wechat"
       },
       {
         "name": "webhook",
         "type": "TEXT",
-        "aliases": ["t"],
+        "aliases": [
+          "t"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "callbackUrl",
         "type": "TEXT",
-        "aliases": ["u"],
+        "aliases": [
+          "u"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "validTime",
         "type": "TEXT",
-        "aliases": ["v"],
+        "aliases": [
+          "v"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "titleTemplate",
         "type": "TEXT",
-        "aliases": ["w"],
+        "aliases": [
+          "w"
+        ],
         "requiredForEnable": false
       }
     ]
@@ -856,26 +1075,34 @@
       {
         "name": "apiKey",
         "type": "SECRET",
-        "aliases": ["o"],
+        "aliases": [
+          "o"
+        ],
         "requiredForEnable": true
       },
       {
         "name": "channel",
         "type": "TEXT",
-        "aliases": ["p"],
+        "aliases": [
+          "p"
+        ],
         "requiredForEnable": false,
         "defaultValue": "wechat"
       },
       {
         "name": "topicCode",
         "type": "TEXT",
-        "aliases": ["q"],
+        "aliases": [
+          "q"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "titleTemplate",
         "type": "TEXT",
-        "aliases": ["r"],
+        "aliases": [
+          "r"
+        ],
         "requiredForEnable": false
       }
     ]
@@ -886,31 +1113,41 @@
       {
         "name": "appToken",
         "type": "SECRET",
-        "aliases": ["o"],
+        "aliases": [
+          "o"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "uids",
         "type": "TEXT",
-        "aliases": ["p"],
+        "aliases": [
+          "p"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "topicIds",
         "type": "TEXT",
-        "aliases": ["q"],
+        "aliases": [
+          "q"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "spt",
         "type": "SECRET",
-        "aliases": ["r"],
+        "aliases": [
+          "r"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "contentType",
         "type": "TEXT",
-        "aliases": ["s"],
+        "aliases": [
+          "s"
+        ],
         "requiredForEnable": false,
         "defaultValue": "1",
         "options": [
@@ -928,13 +1165,17 @@
       {
         "name": "summary",
         "type": "TEXT",
-        "aliases": ["t"],
+        "aliases": [
+          "t"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "titleTemplate",
         "type": "TEXT",
-        "aliases": ["u"],
+        "aliases": [
+          "u"
+        ],
         "requiredForEnable": false
       },
       {
@@ -951,19 +1192,25 @@
       {
         "name": "webServer",
         "type": "TEXT",
-        "aliases": ["o"],
+        "aliases": [
+          "o"
+        ],
         "requiredForEnable": true
       },
       {
         "name": "title",
         "type": "TEXT",
-        "aliases": ["p"],
+        "aliases": [
+          "p"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "priority",
         "type": "TEXT",
-        "aliases": ["q"],
+        "aliases": [
+          "q"
+        ],
         "requiredForEnable": false,
         "defaultValue": "0"
       }
@@ -975,31 +1222,41 @@
       {
         "name": "agentID",
         "type": "TEXT",
-        "aliases": ["o"],
+        "aliases": [
+          "o"
+        ],
         "requiredForEnable": true
       },
       {
         "name": "appKey",
         "type": "SECRET",
-        "aliases": ["p"],
+        "aliases": [
+          "p"
+        ],
         "requiredForEnable": true
       },
       {
         "name": "appSecret",
         "type": "SECRET",
-        "aliases": ["q"],
+        "aliases": [
+          "q"
+        ],
         "requiredForEnable": true
       },
       {
         "name": "userIds",
         "type": "TEXT",
-        "aliases": ["r"],
+        "aliases": [
+          "r"
+        ],
         "requiredForEnable": true
       },
       {
         "name": "msgKey",
         "type": "TEXT",
-        "aliases": ["s"],
+        "aliases": [
+          "s"
+        ],
         "requiredForEnable": false,
         "defaultValue": "sampleText",
         "options": [
@@ -1014,13 +1271,17 @@
       {
         "name": "titleTemplate",
         "type": "TEXT",
-        "aliases": ["t"],
+        "aliases": [
+          "t"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "proxyType",
         "type": "PROXY_TYPE",
-        "aliases": ["u"],
+        "aliases": [
+          "u"
+        ],
         "requiredForEnable": false,
         "defaultValue": "DIRECT",
         "options": [
@@ -1038,31 +1299,41 @@
       {
         "name": "proxyHost",
         "type": "TEXT",
-        "aliases": ["v"],
+        "aliases": [
+          "v"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "proxyPort",
         "type": "TEXT",
-        "aliases": ["w"],
+        "aliases": [
+          "w"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "proxyAuthenticator",
         "type": "BOOLEAN",
-        "aliases": ["x"],
+        "aliases": [
+          "x"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "proxyUsername",
         "type": "TEXT",
-        "aliases": ["y"],
+        "aliases": [
+          "y"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "proxyPassword",
         "type": "SECRET",
-        "aliases": ["z"],
+        "aliases": [
+          "z"
+        ],
         "requiredForEnable": false
       }
     ]
@@ -1073,25 +1344,33 @@
       {
         "name": "appId",
         "type": "SECRET",
-        "aliases": ["o"],
+        "aliases": [
+          "o"
+        ],
         "requiredForEnable": true
       },
       {
         "name": "appSecret",
         "type": "SECRET",
-        "aliases": ["p"],
+        "aliases": [
+          "p"
+        ],
         "requiredForEnable": true
       },
       {
         "name": "receiveId",
         "type": "TEXT",
-        "aliases": ["q"],
+        "aliases": [
+          "q"
+        ],
         "requiredForEnable": true
       },
       {
         "name": "msgType",
         "type": "TEXT",
-        "aliases": ["r"],
+        "aliases": [
+          "r"
+        ],
         "requiredForEnable": false,
         "defaultValue": "interactive",
         "options": [
@@ -1106,13 +1385,17 @@
       {
         "name": "titleTemplate",
         "type": "TEXT",
-        "aliases": ["s"],
+        "aliases": [
+          "s"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "receiveIdType",
         "type": "TEXT",
-        "aliases": ["t"],
+        "aliases": [
+          "t"
+        ],
         "requiredForEnable": false,
         "defaultValue": "user_id",
         "options": [
@@ -1136,7 +1419,9 @@
       {
         "name": "messageCard",
         "type": "TEXT",
-        "aliases": ["u"],
+        "aliases": [
+          "u"
+        ],
         "requiredForEnable": false
       }
     ]
@@ -1147,7 +1432,9 @@
       {
         "name": "urlScheme",
         "type": "TEXT",
-        "aliases": ["o"],
+        "aliases": [
+          "o"
+        ],
         "requiredForEnable": true
       }
     ]
@@ -1158,7 +1445,9 @@
       {
         "name": "method",
         "type": "TEXT",
-        "aliases": ["o"],
+        "aliases": [
+          "o"
+        ],
         "requiredForEnable": false,
         "defaultValue": "MQTT",
         "options": [
@@ -1176,99 +1465,131 @@
       {
         "name": "address",
         "type": "TEXT",
-        "aliases": ["p"],
+        "aliases": [
+          "p"
+        ],
         "requiredForEnable": true
       },
       {
         "name": "port",
         "type": "INTEGER",
-        "aliases": ["q"],
+        "aliases": [
+          "q"
+        ],
         "requiredForEnable": true
       },
       {
         "name": "msgTemplate",
         "type": "TEXT",
-        "aliases": ["r"],
+        "aliases": [
+          "r"
+        ],
         "requiredForEnable": false,
         "defaultValue": "{\"msg\":\"[msg]\"}"
       },
       {
         "name": "secret",
         "type": "SECRET",
-        "aliases": ["s"],
+        "aliases": [
+          "s"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "response",
         "type": "TEXT",
-        "aliases": ["t"],
+        "aliases": [
+          "t"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "username",
         "type": "TEXT",
-        "aliases": ["u"],
+        "aliases": [
+          "u"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "password",
         "type": "SECRET",
-        "aliases": ["v"],
+        "aliases": [
+          "v"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "inCharset",
         "type": "TEXT",
-        "aliases": ["w"],
+        "aliases": [
+          "w"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "outCharset",
         "type": "TEXT",
-        "aliases": ["x"],
+        "aliases": [
+          "x"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "inMessageTopic",
         "type": "TEXT",
-        "aliases": ["y"],
+        "aliases": [
+          "y"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "outMessageTopic",
         "type": "TEXT",
-        "aliases": ["z"],
+        "aliases": [
+          "z"
+        ],
         "requiredForEnable": false,
         "defaultValue": "relay/default"
       },
       {
         "name": "uriType",
         "type": "TEXT",
-        "aliases": ["A"],
+        "aliases": [
+          "A"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "path",
         "type": "TEXT",
-        "aliases": ["B"],
+        "aliases": [
+          "B"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "clientId",
         "type": "TEXT",
-        "aliases": ["C"],
+        "aliases": [
+          "C"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "qos",
         "type": "INTEGER",
-        "aliases": ["D"],
+        "aliases": [
+          "D"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "retained",
         "type": "BOOLEAN",
-        "aliases": ["E"],
+        "aliases": [
+          "E"
+        ],
         "requiredForEnable": false
       }
     ]
@@ -1279,38 +1600,50 @@
       {
         "name": "server",
         "type": "TEXT",
-        "aliases": ["o"],
+        "aliases": [
+          "o"
+        ],
         "requiredForEnable": true
       },
       {
         "name": "topic",
         "type": "TEXT",
-        "aliases": ["p"],
+        "aliases": [
+          "p"
+        ],
         "requiredForEnable": true
       },
       {
         "name": "token",
         "type": "SECRET",
-        "aliases": ["q"],
+        "aliases": [
+          "q"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "title",
         "type": "TEXT",
-        "aliases": ["r"],
+        "aliases": [
+          "r"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "priority",
         "type": "TEXT",
-        "aliases": ["s"],
+        "aliases": [
+          "s"
+        ],
         "requiredForEnable": false,
         "defaultValue": "3"
       },
       {
         "name": "tags",
         "type": "TEXT",
-        "aliases": ["t"],
+        "aliases": [
+          "t"
+        ],
         "requiredForEnable": false
       },
       {
@@ -1339,20 +1672,26 @@
       {
         "name": "server",
         "type": "TEXT",
-        "aliases": ["o"],
+        "aliases": [
+          "o"
+        ],
         "requiredForEnable": false,
         "defaultValue": "https://api2.pushdeer.com"
       },
       {
         "name": "pushkey",
         "type": "SECRET",
-        "aliases": ["p"],
+        "aliases": [
+          "p"
+        ],
         "requiredForEnable": true
       },
       {
         "name": "type",
         "type": "TEXT",
-        "aliases": ["q"],
+        "aliases": [
+          "q"
+        ],
         "requiredForEnable": false,
         "defaultValue": "markdown",
         "options": [
@@ -1367,7 +1706,9 @@
       {
         "name": "titleTemplate",
         "type": "TEXT",
-        "aliases": ["r"],
+        "aliases": [
+          "r"
+        ],
         "requiredForEnable": false
       }
     ]
@@ -1378,19 +1719,25 @@
       {
         "name": "token",
         "type": "SECRET",
-        "aliases": ["o"],
+        "aliases": [
+          "o"
+        ],
         "requiredForEnable": true
       },
       {
         "name": "recvId",
         "type": "TEXT",
-        "aliases": ["p"],
+        "aliases": [
+          "p"
+        ],
         "requiredForEnable": true
       },
       {
         "name": "recvType",
         "type": "TEXT",
-        "aliases": ["q"],
+        "aliases": [
+          "q"
+        ],
         "requiredForEnable": false,
         "defaultValue": "user",
         "options": [
@@ -1405,7 +1752,9 @@
       {
         "name": "contentType",
         "type": "TEXT",
-        "aliases": ["r"],
+        "aliases": [
+          "r"
+        ],
         "requiredForEnable": false,
         "defaultValue": "text",
         "options": [
@@ -1420,7 +1769,9 @@
       {
         "name": "titleTemplate",
         "type": "TEXT",
-        "aliases": ["s"],
+        "aliases": [
+          "s"
+        ],
         "requiredForEnable": false
       }
     ]
@@ -1431,32 +1782,42 @@
       {
         "name": "homeserver",
         "type": "TEXT",
-        "aliases": ["o"],
+        "aliases": [
+          "o"
+        ],
         "requiredForEnable": true,
         "defaultValue": "https://matrix.org"
       },
       {
         "name": "username",
         "type": "TEXT",
-        "aliases": ["z"],
+        "aliases": [
+          "z"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "password",
         "type": "SECRET",
-        "aliases": ["A"],
+        "aliases": [
+          "A"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "roomId",
         "type": "TEXT",
-        "aliases": ["q"],
+        "aliases": [
+          "q"
+        ],
         "requiredForEnable": true
       },
       {
         "name": "messageType",
         "type": "TEXT",
-        "aliases": ["r"],
+        "aliases": [
+          "r"
+        ],
         "requiredForEnable": false,
         "defaultValue": "text",
         "options": [
@@ -1471,13 +1832,17 @@
       {
         "name": "titleTemplate",
         "type": "TEXT",
-        "aliases": ["s"],
+        "aliases": [
+          "s"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "proxyType",
         "type": "PROXY_TYPE",
-        "aliases": ["t"],
+        "aliases": [
+          "t"
+        ],
         "requiredForEnable": false,
         "defaultValue": "DIRECT",
         "options": [
@@ -1495,31 +1860,41 @@
       {
         "name": "proxyHost",
         "type": "TEXT",
-        "aliases": ["u"],
+        "aliases": [
+          "u"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "proxyPort",
         "type": "TEXT",
-        "aliases": ["v"],
+        "aliases": [
+          "v"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "proxyAuthenticator",
         "type": "BOOLEAN",
-        "aliases": ["w"],
+        "aliases": [
+          "w"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "proxyUsername",
         "type": "TEXT",
-        "aliases": ["x"],
+        "aliases": [
+          "x"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "proxyPassword",
         "type": "SECRET",
-        "aliases": ["y"],
+        "aliases": [
+          "y"
+        ],
         "requiredForEnable": false
       }
     ]
@@ -1530,19 +1905,25 @@
       {
         "name": "appId",
         "type": "TEXT",
-        "aliases": ["o"],
+        "aliases": [
+          "o"
+        ],
         "requiredForEnable": true
       },
       {
         "name": "appSecret",
         "type": "SECRET",
-        "aliases": ["p"],
+        "aliases": [
+          "p"
+        ],
         "requiredForEnable": true
       },
       {
         "name": "targetType",
         "type": "TEXT",
-        "aliases": ["q"],
+        "aliases": [
+          "q"
+        ],
         "requiredForEnable": false,
         "defaultValue": "group",
         "options": [
@@ -1557,13 +1938,17 @@
       {
         "name": "targetId",
         "type": "TEXT",
-        "aliases": ["r"],
+        "aliases": [
+          "r"
+        ],
         "requiredForEnable": true
       },
       {
         "name": "msgType",
         "type": "TEXT",
-        "aliases": ["s"],
+        "aliases": [
+          "s"
+        ],
         "requiredForEnable": false,
         "defaultValue": "text",
         "options": [
@@ -1578,7 +1963,9 @@
       {
         "name": "titleTemplate",
         "type": "TEXT",
-        "aliases": ["t"],
+        "aliases": [
+          "t"
+        ],
         "requiredForEnable": false
       }
     ]
@@ -1589,25 +1976,33 @@
       {
         "name": "botToken",
         "type": "SECRET",
-        "aliases": ["o"],
+        "aliases": [
+          "o"
+        ],
         "requiredForEnable": true
       },
       {
         "name": "ilinkUserId",
         "type": "TEXT",
-        "aliases": ["p"],
+        "aliases": [
+          "p"
+        ],
         "requiredForEnable": true
       },
       {
         "name": "titleTemplate",
         "type": "TEXT",
-        "aliases": ["q"],
+        "aliases": [
+          "q"
+        ],
         "requiredForEnable": false
       },
       {
         "name": "apiBaseUrl",
         "type": "TEXT",
-        "aliases": ["r"],
+        "aliases": [
+          "r"
+        ],
         "requiredForEnable": false,
         "defaultValue": "https://ilinkai.weixin.qq.com"
       }
