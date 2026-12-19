@@ -27,13 +27,12 @@
     "@tailwindcss/postcss": "^4.2.2",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
-    "@typescript/native": "npm:typescript@^7.0.2",
     "@vitejs/plugin-react": "^6.0.0",
     "autoprefixer": "^10.4.20",
     "bun-types": "1.5.0",
     "postcss": "^8.4.49",
     "tailwindcss": "^4.2.2",
-    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "typescript": "^7.1.2",
     "vite": "^8.0.1"
   },
   "engines": {
