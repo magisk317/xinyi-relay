@@ -4,12 +4,11 @@
 
 import type { SenderActiveSchedule } from '../senderActiveSchedule'
 
-export type HandlingMode = 'OFF' | 'LOCAL_ONLY' | 'FORWARD'
+export type HandlingMode = 'OFF' | 'LOCAL_ONLY' | 'FORWARD';
 
-export type SenderSubscription =
-  'sms_code' | 'sms_plain' | 'app_notify' | 'call_notify'
+export type SenderSubscription = 'sms_code' | 'sms_plain' | 'app_notify' | 'call_notify';
 
-export type AppSourceMode = 'UNCONFIGURED' | 'ENABLED' | 'DISABLED'
+export type AppSourceMode = 'UNCONFIGURED' | 'ENABLED' | 'DISABLED';
 
 export interface RemoteConfigRoot extends Record<string, unknown> {
   controlPlane: ControlPlaneConfigSnapshot

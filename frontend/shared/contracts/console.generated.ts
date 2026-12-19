@@ -235,14 +235,7 @@ export interface PatchDeviceRequest {
 export interface RealtimeEvent {
   data?: JsonObject | null
   time: string
-  type:
-    | 'device.registered'
-    | 'device.updated'
-    | 'device.revoked'
-    | 'device.heartbeat'
-    | 'device.config.updated'
-    | 'device.config.command.updated'
-    | 'records.ingested'
+  type: "device.registered" | "device.updated" | "device.revoked" | "device.heartbeat" | "device.config.updated" | "device.config.command.updated" | "records.ingested"
 }
 
 export interface RecordsResponse {
