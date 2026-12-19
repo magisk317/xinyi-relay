@@ -16,32 +16,52 @@ export function AppLayout() {
       label: t('layout.nav.group.overview'),
       items: [
         { to: '/overview', label: t('layout.nav.overview'), icon: HomeIcon },
-        { to: '/analytics', label: t('layout.nav.analytics'), icon: StarIcon }
-      ]
+        { to: '/analytics', label: t('layout.nav.analytics'), icon: StarIcon },
+      ],
     },
     {
       label: t('layout.nav.group.automation'),
       items: [
         { to: '/apps', label: t('layout.nav.apps'), icon: ClipboardListIcon },
         { to: '/senders', label: t('layout.nav.senders'), icon: StarIcon },
-        { to: '/scheduled-tasks', label: t('layout.nav.scheduled_tasks'), icon: ClipboardListIcon }
-      ]
+        {
+          to: '/scheduled-tasks',
+          label: t('layout.nav.scheduled_tasks'),
+          icon: ClipboardListIcon,
+        },
+      ],
     },
     {
       label: t('layout.nav.group.records'),
-      items: [{ to: '/records', label: t('layout.nav.records'), icon: ClipboardListIcon }]
+      items: [
+        {
+          to: '/records',
+          label: t('layout.nav.records'),
+          icon: ClipboardListIcon,
+        },
+      ],
     },
     {
       label: t('layout.nav.group.devices'),
       items: [
-        { to: '/advanced', label: t('layout.nav.devices'), icon: ClipboardListIcon },
-        { to: '/device-control', label: t('layout.nav.deviceControl'), icon: ClipboardListIcon }
-      ]
+        {
+          to: '/advanced',
+          label: t('layout.nav.devices'),
+          icon: ClipboardListIcon,
+        },
+        {
+          to: '/device-control',
+          label: t('layout.nav.deviceControl'),
+          icon: ClipboardListIcon,
+        },
+      ],
     },
     {
       label: t('layout.nav.group.settings'),
-      items: [{ to: '/settings', label: t('layout.nav.settings'), icon: HomeIcon }]
-    }
+      items: [
+        { to: '/settings', label: t('layout.nav.settings'), icon: HomeIcon },
+      ],
+    },
   ]
   const navItems = navGroups.flatMap((group) => group.items)
 
@@ -55,23 +75,28 @@ export function AppLayout() {
             type="button"
             onClick={() => navigate(item.to)}
             className={cx(
-              mobile ? 'relay-mobile-nav-item' : 'relay-nav-item flex w-full items-center gap-2.5 px-3 py-2.5 text-left text-sm transition',
-              active && 'relay-nav-item-active'
+              mobile
+                ? 'relay-mobile-nav-item'
+                : 'relay-nav-item flex w-full items-center gap-2.5 px-3 py-2.5 text-left text-sm transition',
+              active && 'relay-nav-item-active',
             )}
           >
-            {!mobile && (() => {
-              const Icon = item.icon
-              return (
-                <span
-                  className={cx(
-                    'flex h-5 w-5 shrink-0 items-center justify-center',
-                    active ? 'text-[var(--relay-accent-strong)]' : 'text-[var(--relay-muted)]'
-                  )}
-                >
-                  <Icon className="h-4 w-4" aria-hidden="true" />
-                </span>
-              )
-            })()}
+            {!mobile &&
+              (() => {
+                const Icon = item.icon
+                return (
+                  <span
+                    className={cx(
+                      'flex h-5 w-5 shrink-0 items-center justify-center',
+                      active
+                        ? 'text-[var(--relay-accent-strong)]'
+                        : 'text-[var(--relay-muted)]',
+                    )}
+                  >
+                    <Icon className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                )
+              })()}
             <span className="font-medium">{item.label}</span>
           </button>
         )
@@ -96,7 +121,7 @@ export function AppLayout() {
                   onClick={() => navigate(item.to)}
                   className={cx(
                     'relay-nav-item flex w-full items-center gap-2.5 px-3 py-2.5 text-left text-sm transition',
-                    active && 'relay-nav-item-active'
+                    active && 'relay-nav-item-active',
                   )}
                 >
                   <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -124,11 +149,19 @@ export function AppLayout() {
             onClick={() => navigate('/overview')}
           >
             <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-md border border-[var(--relay-border)] bg-[var(--relay-surface)]">
-              <img src="/app-logo.png" alt="Xinyi Relay" className="h-full w-full object-contain p-1" />
+              <img
+                src="/app-logo.png"
+                alt="Xinyi Relay"
+                className="h-full w-full object-contain p-1"
+              />
             </div>
             <div>
-              <div className="text-base font-semibold text-[var(--relay-text)]">Xinyi Relay</div>
-              <div className="text-xs text-[var(--relay-muted)]">Web console</div>
+              <div className="text-base font-semibold text-[var(--relay-text)]">
+                Xinyi Relay
+              </div>
+              <div className="text-xs text-[var(--relay-muted)]">
+                Web console
+              </div>
             </div>
           </button>
 
@@ -143,26 +176,32 @@ export function AppLayout() {
 
       <div className="mx-auto max-w-[1600px] px-4 pb-8 pt-4 lg:px-8 lg:pt-20">
         <section className="relay-mobile-brand mb-4 flex items-center justify-between gap-4 rounded-lg px-4 py-3 lg:hidden">
-            <button
-              type="button"
-              className="flex min-w-0 items-center gap-3 text-left"
-              onClick={() => navigate('/overview')}
-            >
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-md border border-[var(--relay-border)] bg-[var(--relay-surface)]">
-                <img src="/app-logo.png" alt="Xinyi Relay" className="h-full w-full object-contain p-1" />
+          <button
+            type="button"
+            className="flex min-w-0 items-center gap-3 text-left"
+            onClick={() => navigate('/overview')}
+          >
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-md border border-[var(--relay-border)] bg-[var(--relay-surface)]">
+              <img
+                src="/app-logo.png"
+                alt="Xinyi Relay"
+                className="h-full w-full object-contain p-1"
+              />
+            </div>
+            <div className="min-w-0">
+              <div className="truncate text-base font-semibold text-[var(--relay-text)]">
+                Xinyi Relay
               </div>
-              <div className="min-w-0">
-                <div className="truncate text-base font-semibold text-[var(--relay-text)]">Xinyi Relay</div>
-              </div>
-            </button>
+            </div>
+          </button>
 
-            <AccountMenu
-              username={username}
-              onLogout={() => void logout()}
-              selectedLocale={selectedLocale}
-              onChangeLocale={setSelectedLocale}
-              compact
-            />
+          <AccountMenu
+            username={username}
+            onLogout={() => void logout()}
+            selectedLocale={selectedLocale}
+            onChangeLocale={setSelectedLocale}
+            compact
+          />
         </section>
 
         <div className="mt-4 flex gap-6">
@@ -180,7 +219,9 @@ export function AppLayout() {
             <Outlet />
 
             <footer className="relay-footer mt-8 rounded-md px-4 py-3 text-sm leading-6 text-[var(--relay-muted)]">
-              <span className="font-medium text-[var(--relay-text)]">Xinyi Relay</span>
+              <span className="font-medium text-[var(--relay-text)]">
+                Xinyi Relay
+              </span>
               <span className="mx-2 text-[var(--relay-border)]">/</span>
               {t('layout.footerHint')}
             </footer>
@@ -196,7 +237,7 @@ function AccountMenu({
   onLogout,
   selectedLocale,
   onChangeLocale,
-  compact = false
+  compact = false,
 }: {
   username: string
   onLogout: () => void
@@ -229,7 +270,7 @@ function AccountMenu({
       setMenuStyle({
         top: rect.bottom + 10,
         left: rect.right - 224,
-        width: 224
+        width: 224,
       })
     }
     updateMenuPosition()
@@ -249,11 +290,13 @@ function AccountMenu({
         onClick={() => setOpen((value) => !value)}
         className={cx(
           'relay-account-trigger inline-flex items-center gap-2 px-3 py-2 text-sm transition',
-          compact ? 'px-3.5 py-2 text-sm' : 'px-4 py-2.5 text-sm'
+          compact ? 'px-3.5 py-2 text-sm' : 'px-4 py-2.5 text-sm',
         )}
       >
         <span className="max-w-[5.5rem] truncate">{username}</span>
-        <span className={cx('text-[10px] transition', open && 'rotate-180')}>▼</span>
+        <span className={cx('text-[10px] transition', open && 'rotate-180')}>
+          ▼
+        </span>
       </button>
 
       {open
@@ -263,25 +306,30 @@ function AccountMenu({
               style={{
                 top: menuStyle.top,
                 left: Math.max(8, menuStyle.left),
-                width: Math.min(menuStyle.width, window.innerWidth - 16)
+                width: Math.min(menuStyle.width, window.innerWidth - 16),
               }}
             >
               <div className="px-2 pb-2 pt-1">
-                <div className="relay-menu-section-title">{t('layout.language')}</div>
+                <div className="relay-menu-section-title">
+                  {t('layout.language')}
+                </div>
                 <div className="mt-2 grid gap-2">
-                  {(['system', 'zh-CN', 'zh-TW', 'en'] as const).map((value) => (
-                    <button
-                      key={value}
-                      type="button"
-                      onClick={() => onChangeLocale(value)}
-                      className={cx(
-                        'relay-menu-choice flex w-full items-center justify-center px-3 py-2 text-sm font-medium whitespace-nowrap transition',
-                        selectedLocale === value && 'relay-menu-choice-active'
-                      )}
-                    >
-                      {t(`locale.${value}`)}
-                    </button>
-                  ))}
+                  {(['system', 'zh-CN', 'zh-TW', 'en'] as const).map(
+                    (value) => (
+                      <button
+                        key={value}
+                        type="button"
+                        onClick={() => onChangeLocale(value)}
+                        className={cx(
+                          'relay-menu-choice flex w-full items-center justify-center px-3 py-2 text-sm font-medium whitespace-nowrap transition',
+                          selectedLocale === value &&
+                            'relay-menu-choice-active',
+                        )}
+                      >
+                        {t(`locale.${value}`)}
+                      </button>
+                    ),
+                  )}
                 </div>
               </div>
               <button
@@ -295,7 +343,7 @@ function AccountMenu({
                 <span>{t('layout.logout')}</span>
               </button>
             </div>,
-            document.body
+            document.body,
           )
         : null}
     </div>

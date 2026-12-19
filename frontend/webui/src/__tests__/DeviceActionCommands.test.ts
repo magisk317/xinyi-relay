@@ -9,13 +9,15 @@ import {
   buildDeviceActionRequest,
   deviceActionStatusTone,
   isDeviceActionPending,
-  summarizeDeviceAction
+  summarizeDeviceAction,
 } from '../../../shared/deviceActionCommands'
 
 describe('shared device action helpers', () => {
   it('mirrors the shared Kotlin contract vocabulary', () => {
     expect(DEVICE_ACTIONS.SET_RINGER_MODE).toBe('SET_RINGER_MODE')
-    expect(DEVICE_ACTIONS.SET_INTERRUPTION_FILTER).toBe('SET_INTERRUPTION_FILTER')
+    expect(DEVICE_ACTIONS.SET_INTERRUPTION_FILTER).toBe(
+      'SET_INTERRUPTION_FILTER',
+    )
     expect(DEVICE_ACTION_PARAM_KEYS.MODE).toBe('mode')
     expect(DEVICE_ACTION_PARAM_KEYS.FILTER).toBe('filter')
     expect(RINGER_MODES.NORMAL).toBe('normal')
@@ -34,14 +36,16 @@ describe('shared device action helpers', () => {
       { action: 'SET_RINGER_MODE', params: { mode: 'silent' } },
       { action: 'SET_RINGER_MODE', params: { mode: 'vibrate' } },
       { action: 'SET_INTERRUPTION_FILTER', params: { filter: 'priority' } },
-      { action: 'SET_INTERRUPTION_FILTER', params: { filter: 'all' } }
+      { action: 'SET_INTERRUPTION_FILTER', params: { filter: 'all' } },
     ])
   })
 
   it('builds wire requests with action and params only', () => {
-    expect(buildDeviceActionRequest('SET_RINGER_MODE', { mode: 'silent' })).toEqual({
+    expect(
+      buildDeviceActionRequest('SET_RINGER_MODE', { mode: 'silent' }),
+    ).toEqual({
       action: 'SET_RINGER_MODE',
-      params: { mode: 'silent' }
+      params: { mode: 'silent' },
     })
   })
 
@@ -61,9 +65,11 @@ describe('shared device action helpers', () => {
     expect(
       summarizeDeviceAction({
         action: 'SET_RINGER_MODE',
-        params: { mode: 'silent' }
-      })
+        params: { mode: 'silent' },
+      }),
     ).toBe('SET_RINGER_MODE (mode=silent)')
-    expect(summarizeDeviceAction({ action: 'SET_RINGER_MODE', params: {} })).toBe('SET_RINGER_MODE')
+    expect(
+      summarizeDeviceAction({ action: 'SET_RINGER_MODE', params: {} }),
+    ).toBe('SET_RINGER_MODE')
   })
 })

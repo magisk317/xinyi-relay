@@ -18,7 +18,9 @@ export type NormalizedScheduledTask = {
   syncDeleted: boolean
 }
 
-export function normalizeScheduledTask(task: SnapshotScheduledTask): NormalizedScheduledTask {
+export function normalizeScheduledTask(
+  task: SnapshotScheduledTask,
+): NormalizedScheduledTask {
   return {
     syncId: task.syncId ?? '',
     name: task.name ?? '',
@@ -30,16 +32,19 @@ export function normalizeScheduledTask(task: SnapshotScheduledTask): NormalizedS
     status: task.status ?? 1,
     createdAt: task.createdAt ?? 0,
     conflictId: task.conflictId ?? null,
-    conflictSide: task.conflictSide === 'local' || task.conflictSide === 'remote' ? task.conflictSide : '',
+    conflictSide:
+      task.conflictSide === 'local' || task.conflictSide === 'remote'
+        ? task.conflictSide
+        : '',
     conflictPreviousStatus: task.conflictPreviousStatus ?? null,
-    syncDeleted: task.syncDeleted ?? false
+    syncDeleted: task.syncDeleted ?? false,
   }
 }
 
 export function resolveScheduledTaskConflict(
   tasks: NormalizedScheduledTask[],
   conflictId: string,
-  choice: ScheduledTaskConflictChoice
+  choice: ScheduledTaskConflictChoice,
 ): NormalizedScheduledTask[] {
   const group = tasks.filter((task) => task.conflictId === conflictId)
   if (!group.length) throw new Error('Scheduled task conflict not found.')
@@ -49,7 +54,11 @@ export function resolveScheduledTaskConflict(
     resolved = [
       ...group.map((task) => ({
         ...task,
-        syncId: deterministicConflictSyncId(conflictId, task.syncId, task.conflictSide),
+        syncId: deterministicConflictSyncId(
+          conflictId,
+          task.syncId,
+          task.conflictSide,
+        ),
         status: task.conflictPreviousStatus ?? 1,
         conflictId: null,
         conflictSide: '' as const,
@@ -64,20 +73,28 @@ export function resolveScheduledTaskConflict(
     resolved = [
       {
         ...selected,
-        status: selected.syncDeleted ? 0 : selected.conflictPreviousStatus ?? 1,
+        status: selected.syncDeleted
+          ? 0
+          : (selected.conflictPreviousStatus ?? 1),
         conflictId: null,
         conflictSide: '',
         conflictPreviousStatus: null,
       },
-      ...group.filter((task) => task.syncId !== selected.syncId).map(tombstoneConflictVersion),
+      ...group
+        .filter((task) => task.syncId !== selected.syncId)
+        .map(tombstoneConflictVersion),
     ]
   }
 
-  return [...tasks.filter((task) => task.conflictId !== conflictId), ...resolved]
-    .sort((left, right) => left.syncId.localeCompare(right.syncId))
+  return [
+    ...tasks.filter((task) => task.conflictId !== conflictId),
+    ...resolved,
+  ].sort((left, right) => left.syncId.localeCompare(right.syncId))
 }
 
-function tombstoneConflictVersion(task: NormalizedScheduledTask): NormalizedScheduledTask {
+function tombstoneConflictVersion(
+  task: NormalizedScheduledTask,
+): NormalizedScheduledTask {
   return {
     ...task,
     status: 0,
@@ -88,7 +105,11 @@ function tombstoneConflictVersion(task: NormalizedScheduledTask): NormalizedSche
   }
 }
 
-function deterministicConflictSyncId(conflictId: string, syncId: string, side: string): string {
+function deterministicConflictSyncId(
+  conflictId: string,
+  syncId: string,
+  side: string,
+): string {
   const source = `${conflictId}:${syncId}:${side}`
   const hashes = [2166136261, 2246822519, 3266489917, 668265263].map((seed) => {
     let hash = seed
@@ -104,7 +125,10 @@ function deterministicConflictSyncId(conflictId: string, syncId: string, side: s
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20, 32)}`
 }
 
-export function isScheduledTaskHeartbeatEligible(lastSeenAt: string | null | undefined, now = Date.now()): boolean {
+export function isScheduledTaskHeartbeatEligible(
+  lastSeenAt: string | null | undefined,
+  now = Date.now(),
+): boolean {
   if (!lastSeenAt) return false
   const timestamp = Date.parse(lastSeenAt)
   return Number.isFinite(timestamp) && now - timestamp <= 15 * 60 * 1000

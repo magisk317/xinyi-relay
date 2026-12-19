@@ -10,7 +10,9 @@
     "lint": "bun lint src ../shared --max-warnings=0",
     "typecheck": "bun check",
     "check": "bun check",
-    "test": "bun test"
+    "test": "bun test",
+    "fmt": "bun fmt src ../shared",
+    "fmt:check": "bun fmt --check src ../shared"
   },
   "dependencies": {
     "@radix-ui/react-tabs": "^1.1.13",

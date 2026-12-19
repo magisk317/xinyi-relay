@@ -6,7 +6,14 @@ import type { BindCodeResponse } from '../types'
 import { trackEvent } from '../analytics'
 import { useI18n } from '../i18n'
 import { QRCodeSVG } from 'qrcode.react'
-import { ActionButton, ErrorBanner, LoadingCard, PageShell, RelayBadge, SurfaceCard } from '../template'
+import {
+  ActionButton,
+  ErrorBanner,
+  LoadingCard,
+  PageShell,
+  RelayBadge,
+  SurfaceCard,
+} from '../template'
 
 export function AdvancedPage() {
   const { t } = useI18n()
@@ -38,7 +45,14 @@ export function AdvancedPage() {
   }, [load])
 
   const handleRealtimeEvent = useEffectEvent((eventType: string) => {
-    if (['device.registered', 'device.updated', 'device.heartbeat', 'device.revoked'].includes(eventType)) {
+    if (
+      [
+        'device.registered',
+        'device.updated',
+        'device.heartbeat',
+        'device.revoked',
+      ].includes(eventType)
+    ) {
       queueMicrotask(() => {
         void load()
       })
@@ -68,24 +82,45 @@ export function AdvancedPage() {
 
   if (loading && !devices.length && !error && !bindCode) {
     return (
-      <PageShell title={t('advanced.title')} description={t('advanced.description')} badge={t('advanced.title')} actions={actions}>
-        <LoadingCard title={t('advanced.loadingTitle')} message={t('advanced.loadingMessage')} />
+      <PageShell
+        title={t('advanced.title')}
+        description={t('advanced.description')}
+        badge={t('advanced.title')}
+        actions={actions}
+      >
+        <LoadingCard
+          title={t('advanced.loadingTitle')}
+          message={t('advanced.loadingMessage')}
+        />
       </PageShell>
     )
   }
 
   return (
-    <PageShell title={t('advanced.title')} description={t('advanced.remoteDescription')} badge={t('advanced.title')} actions={actions}>
+    <PageShell
+      title={t('advanced.title')}
+      description={t('advanced.remoteDescription')}
+      badge={t('advanced.title')}
+      actions={actions}
+    >
       <ErrorBanner message={error} />
 
-      <SurfaceCard title={t('advanced.bindTitle')} subtitle={t('advanced.bindSubtitle')}>
+      <SurfaceCard
+        title={t('advanced.bindTitle')}
+        subtitle={t('advanced.bindSubtitle')}
+      >
         <div className="flex flex-wrap items-center gap-3">
           <ActionButton
             tone="primary"
             onClick={() => {
-              void apiClient.createBindCode()
+              void apiClient
+                .createBindCode()
                 .then((value) => setBindCode(value))
-                .catch((err) => setError(err instanceof Error ? err.message : t('common.loadFailed')))
+                .catch((err) =>
+                  setError(
+                    err instanceof Error ? err.message : t('common.loadFailed'),
+                  ),
+                )
             }}
           >
             {t('advanced.bindGenerate')}
@@ -93,7 +128,9 @@ export function AdvancedPage() {
           {bindCode && (
             <>
               <RelayBadge tone="accent">{bindCode.code}</RelayBadge>
-              <RelayBadge>{new Date(bindCode.expiresAt).toLocaleString()}</RelayBadge>
+              <RelayBadge>
+                {new Date(bindCode.expiresAt).toLocaleString()}
+              </RelayBadge>
             </>
           )}
         </div>
@@ -102,37 +139,69 @@ export function AdvancedPage() {
             <div className="rounded-md border border-[var(--relay-border)] bg-[var(--relay-surface)] p-3">
               <QRCodeSVG value={bindQrValue} size={180} includeMargin />
             </div>
-            <div className="text-sm text-[#6c785d]">{t('advanced.bindQrHint')}</div>
+            <div className="text-sm text-[#6c785d]">
+              {t('advanced.bindQrHint')}
+            </div>
           </div>
         ) : null}
       </SurfaceCard>
 
       <div className="space-y-4">
         {!devices.length ? (
-          <SurfaceCard title={t('advanced.noAgentsTitle')} subtitle={t('advanced.noAgentsSubtitle')}>
-            <div className="text-sm text-[#6c785d]">{t('advanced.noAgentsBody')}</div>
+          <SurfaceCard
+            title={t('advanced.noAgentsTitle')}
+            subtitle={t('advanced.noAgentsSubtitle')}
+          >
+            <div className="text-sm text-[#6c785d]">
+              {t('advanced.noAgentsBody')}
+            </div>
           </SurfaceCard>
-        ) : devices.map((device) => (
+        ) : (
+          devices.map((device) => (
             <SurfaceCard key={device.id} className="bg-white/96">
               <div className="flex items-start justify-between gap-4">
                 <div className="space-y-2">
-                  <div className="text-lg font-semibold text-[#243115]">{device.displayName || device.deviceName}</div>
-                  <div className="text-sm text-[#6c785d]">{device.platform} / {device.deviceModel || t('common.unknownModel')} / {device.appVersion || t('common.unknownVersion')}</div>
+                  <div className="text-lg font-semibold text-[#243115]">
+                    {device.displayName || device.deviceName}
+                  </div>
+                  <div className="text-sm text-[#6c785d]">
+                    {device.platform} /{' '}
+                    {device.deviceModel || t('common.unknownModel')} /{' '}
+                    {device.appVersion || t('common.unknownVersion')}
+                  </div>
                   <div className="flex flex-wrap gap-2">
                     <RelayBadge tone={device.enabled ? 'success' : 'warning'}>
-                      {device.enabled ? t('common.enabled') : t('common.disabled')}
+                      {device.enabled
+                        ? t('common.enabled')
+                        : t('common.disabled')}
                     </RelayBadge>
-                    <RelayBadge>{device.lastSeenAt ? t('common.lastSeen', { time: new Date(device.lastSeenAt).toLocaleString() }) : t('common.neverSeen')}</RelayBadge>
+                    <RelayBadge>
+                      {device.lastSeenAt
+                        ? t('common.lastSeen', {
+                            time: new Date(device.lastSeenAt).toLocaleString(),
+                          })
+                        : t('common.neverSeen')}
+                    </RelayBadge>
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <ActionButton
                     onClick={() => {
-                      const nextName = window.prompt(t('advanced.deviceRenamePrompt'), device.displayName || device.deviceName)
+                      const nextName = window.prompt(
+                        t('advanced.deviceRenamePrompt'),
+                        device.displayName || device.deviceName,
+                      )
                       if (nextName == null) return
-                      void apiClient.patchDevice(device.id, { displayName: nextName })
+                      void apiClient
+                        .patchDevice(device.id, { displayName: nextName })
                         .then(() => load())
-                        .catch((err) => setError(err instanceof Error ? err.message : t('common.saveFailed')))
+                        .catch((err) =>
+                          setError(
+                            err instanceof Error
+                              ? err.message
+                              : t('common.saveFailed'),
+                          ),
+                        )
                     }}
                   >
                     {t('advanced.deviceRename')}
@@ -140,20 +209,37 @@ export function AdvancedPage() {
                   <ActionButton
                     tone={device.enabled ? 'warning' : 'primary'}
                     onClick={() => {
-                      void apiClient.patchDevice(device.id, { enabled: !device.enabled })
+                      void apiClient
+                        .patchDevice(device.id, { enabled: !device.enabled })
                         .then(() => load())
-                        .catch((err) => setError(err instanceof Error ? err.message : t('common.saveFailed')))
+                        .catch((err) =>
+                          setError(
+                            err instanceof Error
+                              ? err.message
+                              : t('common.saveFailed'),
+                          ),
+                        )
                     }}
                   >
-                    {device.enabled ? t('advanced.deviceDisable') : t('advanced.deviceEnable')}
+                    {device.enabled
+                      ? t('advanced.deviceDisable')
+                      : t('advanced.deviceEnable')}
                   </ActionButton>
                   <ActionButton
                     tone="danger"
                     onClick={() => {
-                      if (!window.confirm(t('advanced.deviceRevokeConfirm'))) return
-                      void apiClient.revokeDevice(device.id)
+                      if (!window.confirm(t('advanced.deviceRevokeConfirm')))
+                        return
+                      void apiClient
+                        .revokeDevice(device.id)
                         .then(() => load())
-                        .catch((err) => setError(err instanceof Error ? err.message : t('common.saveFailed')))
+                        .catch((err) =>
+                          setError(
+                            err instanceof Error
+                              ? err.message
+                              : t('common.saveFailed'),
+                          ),
+                        )
                     }}
                   >
                     {t('advanced.deviceRevoke')}
@@ -161,7 +247,8 @@ export function AdvancedPage() {
                 </div>
               </div>
             </SurfaceCard>
-          ))}
+          ))
+        )}
       </div>
     </PageShell>
   )

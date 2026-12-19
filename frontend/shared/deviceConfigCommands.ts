@@ -18,7 +18,9 @@ export function latestEffectiveRevision(
 export function appendPendingCommand<
   Command extends Pick<DeviceConfigCommandState, 'targetRevision'>,
 >(pendingCommands: readonly Command[], command: Command): Command[] {
-  return [...pendingCommands, command].sort((left, right) => left.targetRevision - right.targetRevision)
+  return [...pendingCommands, command].sort(
+    (left, right) => left.targetRevision - right.targetRevision,
+  )
 }
 
 export function deriveEffectiveConfigRoot(
@@ -39,5 +41,7 @@ export function deriveEffectiveConfigRoot(
 function sortedPendingCommands<
   Command extends Pick<DeviceConfigCommandState, 'targetRevision'>,
 >(pendingCommands: readonly Command[]): Command[] {
-  return [...pendingCommands].sort((left, right) => left.targetRevision - right.targetRevision)
+  return [...pendingCommands].sort(
+    (left, right) => left.targetRevision - right.targetRevision,
+  )
 }

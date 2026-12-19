@@ -6,7 +6,8 @@ import type {
   SnapshotSender,
 } from './contracts/configRoot.generated'
 
-export type ControlPlaneCategory = keyof ControlPlaneConfigSnapshot['categories']
+export type ControlPlaneCategory =
+  keyof ControlPlaneConfigSnapshot['categories']
 
 export function supportsDeviceConfigV2(
   capabilities: Record<string, unknown> | null | undefined,
@@ -19,13 +20,17 @@ export function effectiveCategoryMode(
   category: ControlPlaneCategory,
 ): HandlingMode {
   if (!snapshot.moduleEnabled) return 'OFF'
-  if (category === 'smsCode' && !snapshot.verificationFeaturesEnabled) return 'OFF'
+  if (category === 'smsCode' && !snapshot.verificationFeaturesEnabled)
+    return 'OFF'
   const configured = snapshot.categories[category]
-  if (configured === 'FORWARD' && !snapshot.externalDeliveryEnabled) return 'LOCAL_ONLY'
+  if (configured === 'FORWARD' && !snapshot.externalDeliveryEnabled)
+    return 'LOCAL_ONLY'
   return configured
 }
 
-export function summarizeSources(apps: SnapshotAppInfo[]): Record<AppSourceMode, number> {
+export function summarizeSources(
+  apps: SnapshotAppInfo[],
+): Record<AppSourceMode, number> {
   const counts: Record<AppSourceMode, number> = {
     UNCONFIGURED: 0,
     ENABLED: 0,
@@ -42,7 +47,8 @@ export function summarizeSubscriptions(
   for (const sender of senders) {
     if (sender.status !== 1) continue
     for (const subscription of new Set(sender.subscriptions)) {
-      if (subscription in counts) counts[subscription as keyof typeof counts] += 1
+      if (subscription in counts)
+        counts[subscription as keyof typeof counts] += 1
     }
   }
   return counts

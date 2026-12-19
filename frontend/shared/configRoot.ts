@@ -6,17 +6,23 @@ import type {
   SnapshotNotifyRouteRule,
   SnapshotRule,
   SnapshotSender,
-  SnapshotSmsCodeRule
+  SnapshotSmsCodeRule,
 } from './contracts/console'
 import { normalizeSnapshotSender } from './senderDefaults'
 
-export function cloneConfigRoot(snapshot: Record<string, unknown>): RemoteConfigRoot {
+export function cloneConfigRoot(
+  snapshot: Record<string, unknown>,
+): RemoteConfigRoot {
   return JSON.parse(JSON.stringify(snapshot)) as RemoteConfigRoot
 }
 
-export function normalizeConfigRoot(snapshot: Record<string, unknown>): RemoteConfigRoot {
+export function normalizeConfigRoot(
+  snapshot: Record<string, unknown>,
+): RemoteConfigRoot {
   const root = cloneConfigRoot(snapshot)
-  root.senders = normalizeArray<SnapshotSender>(root.senders).map(normalizeSnapshotSender)
+  root.senders = normalizeArray<SnapshotSender>(root.senders).map(
+    normalizeSnapshotSender,
+  )
   root.rules = normalizeArray<SnapshotRule>(root.rules).map((rule) => ({
     ...rule,
     senderList: rule.senderList?.map(normalizeSnapshotSender),
@@ -24,7 +30,9 @@ export function normalizeConfigRoot(snapshot: Record<string, unknown>): RemoteCo
   root.deviceAppInfos = normalizeDeviceAppInfos(root.deviceAppInfos)
   root.smsCodeRules = normalizeArray<SnapshotSmsCodeRule>(root.smsCodeRules)
   root.notifyRoutes = normalizeArray<SnapshotNotifyRouteRule>(root.notifyRoutes)
-  root.forwardFilters = normalizeArray<SnapshotForwardFilterRule>(root.forwardFilters)
+  root.forwardFilters = normalizeArray<SnapshotForwardFilterRule>(
+    root.forwardFilters,
+  )
   return root
 }
 
@@ -32,13 +40,17 @@ function normalizeArray<T>(value: unknown): T[] {
   return Array.isArray(value) ? (value as T[]) : []
 }
 
-function normalizeDeviceAppInfos(value: unknown): Record<string, SnapshotAppInfo[]> {
+function normalizeDeviceAppInfos(
+  value: unknown,
+): Record<string, SnapshotAppInfo[]> {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
     return {}
   }
   const result: Record<string, SnapshotAppInfo[]> = {}
   for (const [key, val] of Object.entries(value)) {
-    result[key] = normalizeArray<SnapshotAppInfo>(val).map(normalizeSnapshotAppInfo)
+    result[key] = normalizeArray<SnapshotAppInfo>(val).map(
+      normalizeSnapshotAppInfo,
+    )
   }
   return result
 }

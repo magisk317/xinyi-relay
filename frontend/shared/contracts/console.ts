@@ -4,7 +4,7 @@ import type {
   DeviceConfigStateResponse,
   RealtimeEvent as OpenApiRealtimeEvent,
   RelayRecord,
-  SystemInfoResponse
+  SystemInfoResponse,
 } from './console.generated'
 import type {
   SnapshotAppInfo,
@@ -54,7 +54,7 @@ export type {
   RelayRecordsBatchRequest,
   RelayRecordsBatchResponse,
   SimpleOKResponse,
-  SystemInfoResponse
+  SystemInfoResponse,
 } from './console.generated'
 
 export type {
@@ -112,11 +112,17 @@ export interface ConfigMutationBatch {
   operations: ConfigMutationOperation[]
 }
 
-export interface DeviceConfigCommandState extends Omit<DeviceConfigCommandItem, 'mutation'> {
+export interface DeviceConfigCommandState extends Omit<
+  DeviceConfigCommandItem,
+  'mutation'
+> {
   mutation: ConfigMutationBatch
 }
 
-export interface DeviceConfigState extends Omit<DeviceConfigStateResponse, 'mirrorContent' | 'pendingCommands'> {
+export interface DeviceConfigState extends Omit<
+  DeviceConfigStateResponse,
+  'mirrorContent' | 'pendingCommands'
+> {
   mirrorContent: Record<string, unknown>
   pendingCommands: DeviceConfigCommandState[]
 }
@@ -125,7 +131,8 @@ export type RecordItem = RelayRecord
 
 export type RunMode = 'local' | 'remote' | 'hybrid'
 
-export type ConnectionState = 'disconnected' | 'connecting' | 'connected' | 'degraded' | 'local' | 'hybrid'
+export type ConnectionState =
+  'disconnected' | 'connecting' | 'connected' | 'degraded' | 'local' | 'hybrid'
 
 export interface DesktopProfile {
   id: string

@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'bun:test'
-import { appendPendingCommand, deriveEffectiveConfigRoot, latestEffectiveRevision } from '../../../shared/deviceConfigCommands'
-import type { DeviceConfigCommandState, DeviceConfigState, SnapshotSender } from '../../../shared/contracts/console'
+import {
+  appendPendingCommand,
+  deriveEffectiveConfigRoot,
+  latestEffectiveRevision,
+} from '../../../shared/deviceConfigCommands'
+import type {
+  DeviceConfigCommandState,
+  DeviceConfigState,
+  SnapshotSender,
+} from '../../../shared/contracts/console'
 
 describe('shared device config command helpers', () => {
   it('uses the highest pending target revision as the next command base', () => {
@@ -10,15 +18,19 @@ describe('shared device config command helpers', () => {
           revision: 2,
           pendingCommands: [
             pendingCommand({ id: 11, baseRevision: 2, targetRevision: 5 }),
-            pendingCommand({ id: 12, baseRevision: 5, targetRevision: 3 })
-          ]
-        })
-      )
+            pendingCommand({ id: 12, baseRevision: 5, targetRevision: 3 }),
+          ],
+        }),
+      ),
     ).toBe(5)
   })
 
   it('falls back to the mirrored revision when no commands are pending', () => {
-    expect(latestEffectiveRevision(deviceConfig({ revision: 7, pendingCommands: [] }))).toBe(7)
+    expect(
+      latestEffectiveRevision(
+        deviceConfig({ revision: 7, pendingCommands: [] }),
+      ),
+    ).toBe(7)
   })
 
   it('normalizes appended pending commands by target revision for preview order', () => {
@@ -26,10 +38,10 @@ describe('shared device config command helpers', () => {
       appendPendingCommand(
         [
           pendingCommand({ id: 11, targetRevision: 5 }),
-          pendingCommand({ id: 12, targetRevision: 3 })
+          pendingCommand({ id: 12, targetRevision: 3 }),
         ],
         pendingCommand({ id: 13, targetRevision: 4 }),
-      ).map((command) => command.targetRevision)
+      ).map((command) => command.targetRevision),
     ).toEqual([3, 4, 5])
   })
 
@@ -40,15 +52,23 @@ describe('shared device config command helpers', () => {
           pendingCommand({
             id: 11,
             targetRevision: 5,
-            mutation: { operations: [{ type: 'replace_senders', senders: [sender(5, 'newer')] }] }
+            mutation: {
+              operations: [
+                { type: 'replace_senders', senders: [sender(5, 'newer')] },
+              ],
+            },
           }),
           pendingCommand({
             id: 12,
             targetRevision: 3,
-            mutation: { operations: [{ type: 'replace_senders', senders: [sender(3, 'older')] }] }
-          })
-        ]
-      })
+            mutation: {
+              operations: [
+                { type: 'replace_senders', senders: [sender(3, 'older')] },
+              ],
+            },
+          }),
+        ],
+      }),
     )
 
     expect(root.senders.map((item) => item.id)).toEqual([5])
@@ -63,28 +83,36 @@ describe('shared device config command helpers', () => {
           notifyRoutes: [],
           forwardFilters: [],
           smsCodeRules: [],
-          deviceAppInfos: {}
+          deviceAppInfos: {},
         },
         pendingCommands: [
           pendingCommand({
             id: 11,
             targetRevision: 3,
-            mutation: { operations: [{ type: 'replace_root', snapshot: { senders: [] } }] } as never
+            mutation: {
+              operations: [{ type: 'replace_root', snapshot: { senders: [] } }],
+            } as never,
           }),
           pendingCommand({
             id: 12,
             targetRevision: 4,
-            mutation: { operations: [{ type: 'replace_senders', senders: [sender(4, 'valid')] }] }
-          })
-        ]
-      })
+            mutation: {
+              operations: [
+                { type: 'replace_senders', senders: [sender(4, 'valid')] },
+              ],
+            },
+          }),
+        ],
+      }),
     )
 
     expect(root.senders.map((item) => item.id)).toEqual([4])
   })
 })
 
-function deviceConfig(overrides: Partial<DeviceConfigState> = {}): DeviceConfigState {
+function deviceConfig(
+  overrides: Partial<DeviceConfigState> = {},
+): DeviceConfigState {
   return {
     deviceId: 1,
     revision: 2,
@@ -94,15 +122,17 @@ function deviceConfig(overrides: Partial<DeviceConfigState> = {}): DeviceConfigS
       notifyRoutes: [],
       forwardFilters: [],
       smsCodeRules: [],
-      deviceAppInfos: {}
+      deviceAppInfos: {},
     },
     pendingCommands: [],
     updatedAt: '2026-04-09T09:58:00Z',
-    ...overrides
+    ...overrides,
   }
 }
 
-function pendingCommand(overrides: Partial<DeviceConfigCommandState> = {}): DeviceConfigCommandState {
+function pendingCommand(
+  overrides: Partial<DeviceConfigCommandState> = {},
+): DeviceConfigCommandState {
   return {
     id: 1,
     baseRevision: 2,
@@ -116,7 +146,7 @@ function pendingCommand(overrides: Partial<DeviceConfigCommandState> = {}): Devi
     createdAt: '2026-04-09T09:58:00Z',
     updatedAt: '2026-04-09T09:58:00Z',
     appliedAt: null,
-    ...overrides
+    ...overrides,
   }
 }
 
@@ -127,6 +157,10 @@ function sender(id: number, name: string): SnapshotSender {
     name,
     jsonSetting: '{}',
     status: 1,
-    subscriptions: ['sms_code', 'sms_plain', 'app_notify'] as SnapshotSender['subscriptions']
+    subscriptions: [
+      'sms_code',
+      'sms_plain',
+      'app_notify',
+    ] as SnapshotSender['subscriptions'],
   }
 }

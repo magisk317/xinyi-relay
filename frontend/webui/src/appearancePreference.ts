@@ -14,11 +14,15 @@ function browserStorage(): AppearanceStorage | null {
   }
 }
 
-export function loadAppearancePreference(storage: AppearanceStorage | null = browserStorage()): AppearanceChoice {
+export function loadAppearancePreference(
+  storage: AppearanceStorage | null = browserStorage(),
+): AppearanceChoice {
   if (!storage) return 'system'
   try {
     const value = storage.getItem(APPEARANCE_STORAGE_KEY)
-    return value === 'light' || value === 'dark' || value === 'system' ? value : 'system'
+    return value === 'light' || value === 'dark' || value === 'system'
+      ? value
+      : 'system'
   } catch {
     return 'system'
   }
@@ -26,7 +30,7 @@ export function loadAppearancePreference(storage: AppearanceStorage | null = bro
 
 export function saveAppearancePreference(
   appearance: AppearanceChoice,
-  storage: AppearanceStorage | null = browserStorage()
+  storage: AppearanceStorage | null = browserStorage(),
 ): void {
   try {
     storage?.setItem(APPEARANCE_STORAGE_KEY, appearance)
@@ -35,7 +39,10 @@ export function saveAppearancePreference(
   }
 }
 
-export function resolveAppearance(appearance: AppearanceChoice, prefersDark: boolean): ResolvedAppearance {
+export function resolveAppearance(
+  appearance: AppearanceChoice,
+  prefersDark: boolean,
+): ResolvedAppearance {
   if (appearance === 'system') return prefersDark ? 'dark' : 'light'
   return appearance
 }

@@ -1,11 +1,10 @@
 import type { SnapshotSender } from './contracts/console'
 import senderSchemaContract from './contracts/senderSchemas.json'
-import {
-  normalizeSenderActiveSchedule
-} from './senderActiveSchedule'
+import { normalizeSenderActiveSchedule } from './senderActiveSchedule'
 
 export type SenderUiLocale = 'en' | 'zh-CN' | 'zh-TW'
-export type SenderFieldKind = 'text' | 'password' | 'textarea' | 'number' | 'boolean' | 'select' | 'json'
+export type SenderFieldKind =
+  'text' | 'password' | 'textarea' | 'number' | 'boolean' | 'select' | 'json'
 export type SenderSettingContractFieldType =
   | 'TEXT'
   | 'SECRET'
@@ -52,9 +51,10 @@ export type SenderSettingSchemaContract = {
   fields: SenderSettingContractField[]
 }
 
-const SENDER_SCHEMA_CONTRACTS = senderSchemaContract as SenderSettingSchemaContract[]
+const SENDER_SCHEMA_CONTRACTS =
+  senderSchemaContract as SenderSettingSchemaContract[]
 const SENDER_SCHEMA_CONTRACT_BY_TYPE = new Map(
-  SENDER_SCHEMA_CONTRACTS.map((schema) => [schema.senderType, schema])
+  SENDER_SCHEMA_CONTRACTS.map((schema) => [schema.senderType, schema]),
 )
 
 const DEFAULT_SENDER_SETTING_OVERRIDES: Record<number, JsonRecord> = {
@@ -68,22 +68,44 @@ const DEFAULT_SENDER_SETTINGS: Record<number, JsonRecord> = Object.fromEntries(
     schema.senderType,
     {
       ...Object.fromEntries(
-        schema.fields.map((field) => [field.name, defaultValueForContractField(field)])
+        schema.fields.map((field) => [
+          field.name,
+          defaultValueForContractField(field),
+        ]),
       ),
-      ...(DEFAULT_SENDER_SETTING_OVERRIDES[schema.senderType] ?? {})
-    }
-  ])
+      ...(DEFAULT_SENDER_SETTING_OVERRIDES[schema.senderType] ?? {}),
+    },
+  ]),
 )
 
 const PROXY_OPTIONS = [
-  { value: 'DIRECT', label: { en: 'Direct', 'zh-CN': '直连', 'zh-TW': '直連' } },
-  { value: 'HTTP', label: { en: 'HTTP proxy', 'zh-CN': 'HTTP 代理', 'zh-TW': 'HTTP 代理' } },
-  { value: 'SOCKS', label: { en: 'SOCKS proxy', 'zh-CN': 'SOCKS 代理', 'zh-TW': 'SOCKS 代理' } },
+  {
+    value: 'DIRECT',
+    label: { en: 'Direct', 'zh-CN': '直连', 'zh-TW': '直連' },
+  },
+  {
+    value: 'HTTP',
+    label: { en: 'HTTP proxy', 'zh-CN': 'HTTP 代理', 'zh-TW': 'HTTP 代理' },
+  },
+  {
+    value: 'SOCKS',
+    label: { en: 'SOCKS proxy', 'zh-CN': 'SOCKS 代理', 'zh-TW': 'SOCKS 代理' },
+  },
 ] as const
 
 const FLAG_FIELDS = ['status'] as const
-const SUBSCRIPTION_IDS = ['sms_code', 'sms_plain', 'app_notify', 'call_notify'] as const
-const LEGACY_RECEIVE_FIELDS = ['receiveCode', 'receiveNonCode', 'receiveAppNotify', 'receiveCallNotify'] as const
+const SUBSCRIPTION_IDS = [
+  'sms_code',
+  'sms_plain',
+  'app_notify',
+  'call_notify',
+] as const
+const LEGACY_RECEIVE_FIELDS = [
+  'receiveCode',
+  'receiveNonCode',
+  'receiveAppNotify',
+  'receiveCallNotify',
+] as const
 
 const SENDER_FIELD_SCHEMAS: Record<number, SenderFieldSchema[]> = {
   0: [
@@ -92,8 +114,16 @@ const SENDER_FIELD_SCHEMAS: Record<number, SenderFieldSchema[]> = {
     field('msgtype', 'text', '消息类型', 'Message type'),
     field('titleTemplate', 'text', '标题模板', 'Title template'),
     field('atAll', 'boolean', '艾特所有人', 'Mention all'),
-    field('atMobiles', 'textarea', '艾特手机号', 'Mention mobiles', { rows: 3 }),
-    field('atDingtalkIds', 'textarea', '艾特 DingTalk ID', 'Mention DingTalk IDs', { rows: 3 }),
+    field('atMobiles', 'textarea', '艾特手机号', 'Mention mobiles', {
+      rows: 3,
+    }),
+    field(
+      'atDingtalkIds',
+      'textarea',
+      '艾特 DingTalk ID',
+      'Mention DingTalk IDs',
+      { rows: 3 },
+    ),
   ],
   1: [
     field('mailType', 'text', '邮件类型', 'Mail type'),
@@ -108,16 +138,34 @@ const SENDER_FIELD_SCHEMAS: Record<number, SenderFieldSchema[]> = {
     field('toEmail', 'text', '收件邮箱', 'Recipient email'),
     field('fromEmailAlias', 'text', '显示发件人名称', 'Visible sender name'),
     field('encryptionProtocol', 'text', '加密协议', 'Encryption protocol'),
-    field('keystore', 'textarea', '证书内容', 'Keystore / certificate', { rows: 3 }),
+    field('keystore', 'textarea', '证书内容', 'Keystore / certificate', {
+      rows: 3,
+    }),
     field('password', 'text', '证书密码', 'Certificate password'),
-    field('recipients', 'json', '收件人映射 JSON', 'Recipients JSON', { rows: 5, fullWidth: true }),
-    field('authMethod', 'select', '验证方式', 'Auth method', { options: [
-      { value: 'password', label: { en: 'password', 'zh-CN': '密码', 'zh-TW': '密碼' } },
-      { value: 'oauth2', label: { en: 'oauth2', 'zh-CN': 'OAuth2', 'zh-TW': 'OAuth2' } },
-    ] }),
+    field('recipients', 'json', '收件人映射 JSON', 'Recipients JSON', {
+      rows: 5,
+      fullWidth: true,
+    }),
+    field('authMethod', 'select', '验证方式', 'Auth method', {
+      options: [
+        {
+          value: 'password',
+          label: { en: 'password', 'zh-CN': '密码', 'zh-TW': '密碼' },
+        },
+        {
+          value: 'oauth2',
+          label: { en: 'oauth2', 'zh-CN': 'OAuth2', 'zh-TW': 'OAuth2' },
+        },
+      ],
+    }),
     field('oauth2ClientId', 'text', 'OAuth2 客户端 ID', 'OAuth2 client ID'),
     field('oauth2TenantId', 'text', 'OAuth2 租户 ID', 'OAuth2 tenant ID'),
-    field('oauth2CredentialId', 'text', 'OAuth2 凭据 ID', 'OAuth2 credential ID'),
+    field(
+      'oauth2CredentialId',
+      'text',
+      'OAuth2 凭据 ID',
+      'OAuth2 credential ID',
+    ),
   ],
   2: [
     field('server', 'text', 'Bark 地址', 'Bark server'),
@@ -139,25 +187,57 @@ const SENDER_FIELD_SCHEMAS: Record<number, SenderFieldSchema[]> = {
     field('webServer', 'text', 'Webhook 地址', 'Webhook URL'),
     field('secret', 'text', '签名密钥', 'Secret'),
     field('response', 'text', '成功响应关键字', 'Success response keyword'),
-    field('proxyType', 'select', '代理类型', 'Proxy type', { options: PROXY_OPTIONS }),
+    field('proxyType', 'select', '代理类型', 'Proxy type', {
+      options: PROXY_OPTIONS,
+    }),
     field('proxyHost', 'text', '代理主机', 'Proxy host'),
     field('proxyPort', 'text', '代理端口', 'Proxy port'),
     field('proxyAuthenticator', 'boolean', '代理鉴权', 'Proxy auth'),
     field('proxyUsername', 'text', '代理用户名', 'Proxy username'),
     field('proxyPassword', 'text', '代理密码', 'Proxy password'),
-    field('webParams', 'textarea', '请求参数', 'Request params', { rows: 4, fullWidth: true }),
-    field('headers', 'json', '请求头 JSON', 'Headers JSON', { rows: 4, fullWidth: true }),
-    field('clientCert', 'textarea', '客户端证书（mTLS）', 'Client certificate (mTLS)', { rows: 4, fullWidth: true }),
-    field('clientCertPassword', 'text', '证书口令（PKCS#12）', 'Certificate password (PKCS#12)'),
-    field('caCert', 'textarea', '私有 CA 证书', 'Private CA certificate', { rows: 3, fullWidth: true }),
-    field('channelRegex', 'textarea', '通道正则规则（可选）', 'Channel regex rules (optional)', { rows: 3, fullWidth: true }),
+    field('webParams', 'textarea', '请求参数', 'Request params', {
+      rows: 4,
+      fullWidth: true,
+    }),
+    field('headers', 'json', '请求头 JSON', 'Headers JSON', {
+      rows: 4,
+      fullWidth: true,
+    }),
+    field(
+      'clientCert',
+      'textarea',
+      '客户端证书（mTLS）',
+      'Client certificate (mTLS)',
+      { rows: 4, fullWidth: true },
+    ),
+    field(
+      'clientCertPassword',
+      'text',
+      '证书口令（PKCS#12）',
+      'Certificate password (PKCS#12)',
+    ),
+    field('caCert', 'textarea', '私有 CA 证书', 'Private CA certificate', {
+      rows: 3,
+      fullWidth: true,
+    }),
+    field(
+      'channelRegex',
+      'textarea',
+      '通道正则规则（可选）',
+      'Channel regex rules (optional)',
+      { rows: 3, fullWidth: true },
+    ),
   ],
   4: [
     field('webHook', 'text', '机器人 WebHook', 'Robot WebHook'),
     field('msgType', 'text', '消息类型', 'Message type'),
     field('atAll', 'boolean', '艾特所有人', 'Mention all'),
-    field('atUserIds', 'textarea', '艾特成员 ID', 'Mention user IDs', { rows: 3 }),
-    field('atMobiles', 'textarea', '艾特手机号', 'Mention mobiles', { rows: 3 }),
+    field('atUserIds', 'textarea', '艾特成员 ID', 'Mention user IDs', {
+      rows: 3,
+    }),
+    field('atMobiles', 'textarea', '艾特手机号', 'Mention mobiles', {
+      rows: 3,
+    }),
     field('titleTemplate', 'text', '标题模板', 'Title template'),
   ],
   5: [
@@ -169,7 +249,9 @@ const SENDER_FIELD_SCHEMAS: Record<number, SenderFieldSchema[]> = {
     field('toTag', 'textarea', '接收标签', 'To tag', { rows: 2 }),
     field('customizeAPI', 'text', 'API 地址', 'Custom API'),
     field('atAll', 'boolean', '艾特所有人', 'Mention all'),
-    field('proxyType', 'select', '代理类型', 'Proxy type', { options: PROXY_OPTIONS }),
+    field('proxyType', 'select', '代理类型', 'Proxy type', {
+      options: PROXY_OPTIONS,
+    }),
     field('proxyHost', 'text', '代理主机', 'Proxy host'),
     field('proxyPort', 'text', '代理端口', 'Proxy port'),
     field('proxyAuthenticator', 'boolean', '代理鉴权', 'Proxy auth'),
@@ -190,7 +272,9 @@ const SENDER_FIELD_SCHEMAS: Record<number, SenderFieldSchema[]> = {
     field('chatId', 'text', 'Chat ID', 'Chat ID'),
     field('messageThreadId', 'text', '话题 ID', 'Message thread ID'),
     field('parseMode', 'text', '解析模式', 'Parse mode'),
-    field('proxyType', 'select', '代理类型', 'Proxy type', { options: PROXY_OPTIONS }),
+    field('proxyType', 'select', '代理类型', 'Proxy type', {
+      options: PROXY_OPTIONS,
+    }),
     field('proxyHost', 'text', '代理主机', 'Proxy host'),
     field('proxyPort', 'text', '代理端口', 'Proxy port'),
     field('proxyAuthenticator', 'boolean', '代理鉴权', 'Proxy auth'),
@@ -209,7 +293,10 @@ const SENDER_FIELD_SCHEMAS: Record<number, SenderFieldSchema[]> = {
     field('secret', 'text', '签名密钥', 'Secret'),
     field('msgType', 'text', '消息类型', 'Message type'),
     field('titleTemplate', 'text', '标题模板', 'Title template'),
-    field('messageCard', 'textarea', '消息卡片 JSON', 'Message card JSON', { rows: 5, fullWidth: true }),
+    field('messageCard', 'textarea', '消息卡片 JSON', 'Message card JSON', {
+      rows: 5,
+      fullWidth: true,
+    }),
   ],
   10: [
     field('website', 'text', 'PushPlus 域名', 'PushPlus host'),
@@ -234,7 +321,9 @@ const SENDER_FIELD_SCHEMAS: Record<number, SenderFieldSchema[]> = {
     field('userIds', 'textarea', '接收用户 ID', 'User IDs', { rows: 3 }),
     field('msgKey', 'text', '消息 Key', 'Message key'),
     field('titleTemplate', 'text', '标题模板', 'Title template'),
-    field('proxyType', 'select', '代理类型', 'Proxy type', { options: PROXY_OPTIONS }),
+    field('proxyType', 'select', '代理类型', 'Proxy type', {
+      options: PROXY_OPTIONS,
+    }),
     field('proxyHost', 'text', '代理主机', 'Proxy host'),
     field('proxyPort', 'text', '代理端口', 'Proxy port'),
     field('proxyAuthenticator', 'boolean', '代理鉴权', 'Proxy auth'),
@@ -256,21 +345,33 @@ const SENDER_FIELD_SCHEMAS: Record<number, SenderFieldSchema[]> = {
     }),
     field('msgType', 'select', '消息类型', 'Message type', {
       options: [
-        { value: 'interactive', label: { en: 'Interactive', 'zh-CN': '交互卡片' } },
+        {
+          value: 'interactive',
+          label: { en: 'Interactive', 'zh-CN': '交互卡片' },
+        },
         { value: 'text', label: { en: 'Text', 'zh-CN': '文本' } },
       ],
     }),
     field('titleTemplate', 'text', '标题模板', 'Title template'),
-    field('messageCard', 'textarea', '消息卡片 JSON', 'Message card JSON', { rows: 5, fullWidth: true }),
+    field('messageCard', 'textarea', '消息卡片 JSON', 'Message card JSON', {
+      rows: 5,
+      fullWidth: true,
+    }),
   ],
   14: [
-    field('urlScheme', 'textarea', 'URL Scheme', 'URL scheme', { rows: 4, fullWidth: true }),
+    field('urlScheme', 'textarea', 'URL Scheme', 'URL scheme', {
+      rows: 4,
+      fullWidth: true,
+    }),
   ],
   15: [
     field('method', 'text', '协议类型', 'Method'),
     field('address', 'text', '地址', 'Address'),
     field('port', 'number', '端口', 'Port'),
-    field('msgTemplate', 'textarea', '消息模板', 'Message template', { rows: 3, fullWidth: true }),
+    field('msgTemplate', 'textarea', '消息模板', 'Message template', {
+      rows: 3,
+      fullWidth: true,
+    }),
     field('secret', 'text', '签名密钥', 'Secret'),
     field('response', 'text', '成功响应关键字', 'Success response'),
     field('username', 'text', '用户名', 'Username'),
@@ -292,23 +393,49 @@ const SENDER_FIELD_SCHEMAS: Record<number, SenderFieldSchema[]> = {
     field('title', 'text', '标题', 'Title'),
     field('priority', 'text', '优先级', 'Priority'),
     field('tags', 'text', '标签', 'Tags'),
-    field('clientCert', 'textarea', '客户端证书（mTLS）', 'Client certificate (mTLS)', { rows: 4, fullWidth: true }),
-    field('clientCertPassword', 'text', '证书口令（PKCS#12）', 'Certificate password (PKCS#12)'),
-    field('caCert', 'textarea', '私有 CA 证书', 'Private CA certificate', { rows: 3, fullWidth: true }),
+    field(
+      'clientCert',
+      'textarea',
+      '客户端证书（mTLS）',
+      'Client certificate (mTLS)',
+      { rows: 4, fullWidth: true },
+    ),
+    field(
+      'clientCertPassword',
+      'text',
+      '证书口令（PKCS#12）',
+      'Certificate password (PKCS#12)',
+    ),
+    field('caCert', 'textarea', '私有 CA 证书', 'Private CA certificate', {
+      rows: 3,
+      fullWidth: true,
+    }),
   ],
   17: [
     field('token', 'text', 'Token', 'Token'),
     field('recvId', 'text', '接收者 ID', 'Recipient ID'),
     field('recvType', 'select', '接收者类型', 'Recipient type', {
       options: [
-        { value: 'user', label: { en: 'User', 'zh-CN': '用户', 'zh-TW': '用戶' } },
-        { value: 'group', label: { en: 'Group', 'zh-CN': '群组', 'zh-TW': '群組' } },
+        {
+          value: 'user',
+          label: { en: 'User', 'zh-CN': '用户', 'zh-TW': '用戶' },
+        },
+        {
+          value: 'group',
+          label: { en: 'Group', 'zh-CN': '群组', 'zh-TW': '群組' },
+        },
       ],
     }),
     field('contentType', 'select', '消息类型', 'Message type', {
       options: [
-        { value: 'text', label: { en: 'Text', 'zh-CN': '文本', 'zh-TW': '文字' } },
-        { value: 'markdown', label: { en: 'Markdown', 'zh-CN': 'Markdown', 'zh-TW': 'Markdown' } },
+        {
+          value: 'text',
+          label: { en: 'Text', 'zh-CN': '文本', 'zh-TW': '文字' },
+        },
+        {
+          value: 'markdown',
+          label: { en: 'Markdown', 'zh-CN': 'Markdown', 'zh-TW': 'Markdown' },
+        },
       ],
     }),
     field('titleTemplate', 'text', '标题模板', 'Title template'),
@@ -318,8 +445,14 @@ const SENDER_FIELD_SCHEMAS: Record<number, SenderFieldSchema[]> = {
     field('pushkey', 'text', 'PushKey', 'PushKey'),
     field('type', 'select', '消息类型', 'Message type', {
       options: [
-        { value: 'markdown', label: { en: 'Markdown', 'zh-CN': 'Markdown', 'zh-TW': 'Markdown' } },
-        { value: 'text', label: { en: 'Text', 'zh-CN': '文本', 'zh-TW': '文字' } },
+        {
+          value: 'markdown',
+          label: { en: 'Markdown', 'zh-CN': 'Markdown', 'zh-TW': 'Markdown' },
+        },
+        {
+          value: 'text',
+          label: { en: 'Text', 'zh-CN': '文本', 'zh-TW': '文字' },
+        },
       ],
     }),
     field('titleTemplate', 'text', '标题模板', 'Title template'),
@@ -332,12 +465,20 @@ const SENDER_FIELD_SCHEMAS: Record<number, SenderFieldSchema[]> = {
     field('roomId', 'text', 'Room ID', 'Room ID'),
     field('messageType', 'select', '消息类型', 'Message type', {
       options: [
-        { value: 'text', label: { en: 'Text', 'zh-CN': '文本', 'zh-TW': '文字' } },
-        { value: 'markdown', label: { en: 'Markdown', 'zh-CN': 'Markdown', 'zh-TW': 'Markdown' } },
+        {
+          value: 'text',
+          label: { en: 'Text', 'zh-CN': '文本', 'zh-TW': '文字' },
+        },
+        {
+          value: 'markdown',
+          label: { en: 'Markdown', 'zh-CN': 'Markdown', 'zh-TW': 'Markdown' },
+        },
       ],
     }),
     field('titleTemplate', 'text', '标题模板', 'Title template'),
-    field('proxyType', 'select', '代理类型', 'Proxy type', { options: PROXY_OPTIONS }),
+    field('proxyType', 'select', '代理类型', 'Proxy type', {
+      options: PROXY_OPTIONS,
+    }),
     field('proxyHost', 'text', '代理主机', 'Proxy host'),
     field('proxyPort', 'text', '代理端口', 'Proxy port'),
     field('proxyAuthenticator', 'boolean', '代理鉴权', 'Proxy auth'),
@@ -349,15 +490,27 @@ const SENDER_FIELD_SCHEMAS: Record<number, SenderFieldSchema[]> = {
     field('appSecret', 'text', 'App Secret', 'App secret'),
     field('targetType', 'select', '目标类型', 'Target type', {
       options: [
-        { value: 'group', label: { en: 'Group', 'zh-CN': '群聊', 'zh-TW': '群聊' } },
-        { value: 'user', label: { en: 'Private chat', 'zh-CN': '单聊', 'zh-TW': '單聊' } },
+        {
+          value: 'group',
+          label: { en: 'Group', 'zh-CN': '群聊', 'zh-TW': '群聊' },
+        },
+        {
+          value: 'user',
+          label: { en: 'Private chat', 'zh-CN': '单聊', 'zh-TW': '單聊' },
+        },
       ],
     }),
     field('targetId', 'text', '目标 ID', 'Target ID'),
     field('msgType', 'select', '消息类型', 'Message type', {
       options: [
-        { value: 'text', label: { en: 'Text', 'zh-CN': '文本', 'zh-TW': '文字' } },
-        { value: 'markdown', label: { en: 'Markdown', 'zh-CN': 'Markdown', 'zh-TW': 'Markdown' } },
+        {
+          value: 'text',
+          label: { en: 'Text', 'zh-CN': '文本', 'zh-TW': '文字' },
+        },
+        {
+          value: 'markdown',
+          label: { en: 'Markdown', 'zh-CN': 'Markdown', 'zh-TW': 'Markdown' },
+        },
       ],
     }),
     field('titleTemplate', 'text', '标题模板', 'Title template'),
@@ -383,12 +536,21 @@ const SENDER_FIELD_SCHEMAS: Record<number, SenderFieldSchema[]> = {
       options: [
         { value: '1', label: { en: 'Text', 'zh-CN': '文本', 'zh-TW': '文字' } },
         { value: '2', label: { en: 'HTML', 'zh-CN': 'HTML', 'zh-TW': 'HTML' } },
-        { value: '3', label: { en: 'Markdown', 'zh-CN': 'Markdown', 'zh-TW': 'Markdown' } },
+        {
+          value: '3',
+          label: { en: 'Markdown', 'zh-CN': 'Markdown', 'zh-TW': 'Markdown' },
+        },
       ],
     }),
     field('summary', 'text', '摘要', 'Summary'),
     field('titleTemplate', 'text', '标题模板', 'Title template'),
-    field('channelRegex', 'textarea', '通道正则规则（可选）', 'Channel regex rules (optional)', { rows: 3, fullWidth: true }),
+    field(
+      'channelRegex',
+      'textarea',
+      '通道正则规则（可选）',
+      'Channel regex rules (optional)',
+      { rows: 3, fullWidth: true },
+    ),
   ],
 }
 
@@ -426,14 +588,19 @@ export function resolveSenderJsonForTypeChange(
     return buildSenderDraftJson(nextType)
   }
 
-  const currentDefaultJson = canonicalizeJsonObject(buildSenderDraftJson(currentType))
+  const currentDefaultJson = canonicalizeJsonObject(
+    buildSenderDraftJson(currentType),
+  )
   const normalizedCurrentJson = canonicalizeJsonObject(currentJson)
-  return normalizedCurrentJson != null && normalizedCurrentJson === currentDefaultJson
+  return normalizedCurrentJson != null &&
+    normalizedCurrentJson === currentDefaultJson
     ? buildSenderDraftJson(nextType)
     : currentJson
 }
 
-export function normalizeSnapshotSender(sender: SnapshotSender): SnapshotSender {
+export function normalizeSnapshotSender(
+  sender: SnapshotSender,
+): SnapshotSender {
   const rawSender = sender as SnapshotSender & Record<string, unknown>
   const normalized = { ...rawSender }
   for (const field of LEGACY_RECEIVE_FIELDS) {
@@ -447,7 +614,9 @@ export function normalizeSnapshotSender(sender: SnapshotSender): SnapshotSender 
     jsonSetting: normalizePersistedSenderJson(sender.type, sender.jsonSetting),
     activeSchedule: normalizeSenderActiveSchedule(sender.activeSchedule),
     subscriptions: normalizeSubscriptions(
-      Array.isArray(rawSender.subscriptions) ? rawSender.subscriptions : legacySubscriptions(rawSender),
+      Array.isArray(rawSender.subscriptions)
+        ? rawSender.subscriptions
+        : legacySubscriptions(rawSender),
     ),
   }
 
@@ -458,15 +627,26 @@ export function normalizeSnapshotSender(sender: SnapshotSender): SnapshotSender 
   return result
 }
 
-function normalizeSubscriptions(value: unknown): SnapshotSender['subscriptions'] {
+function normalizeSubscriptions(
+  value: unknown,
+): SnapshotSender['subscriptions'] {
   if (!Array.isArray(value)) return []
   const allowed = new Set<string>(SUBSCRIPTION_IDS)
-  return [...new Set(value.filter((subscription): subscription is SnapshotSender['subscriptions'][number] =>
-    typeof subscription === 'string' && allowed.has(subscription),
-  ))]
+  return [
+    ...new Set(
+      value.filter(
+        (
+          subscription,
+        ): subscription is SnapshotSender['subscriptions'][number] =>
+          typeof subscription === 'string' && allowed.has(subscription),
+      ),
+    ),
+  ]
 }
 
-function legacySubscriptions(sender: Record<string, unknown>): SnapshotSender['subscriptions'] {
+function legacySubscriptions(
+  sender: Record<string, unknown>,
+): SnapshotSender['subscriptions'] {
   const subscriptions: SnapshotSender['subscriptions'] = []
   const enabled = (field: string, defaultValue: boolean): boolean => {
     const value = sender[field]
@@ -493,16 +673,19 @@ export function getSenderFieldSchemas(type: number): SenderFieldSchema[] {
     const contractField = contractFields.find((item) => item.name === field.key)
     if (!contractField) return field
 
-    const kind = contractField.type === 'SECRET'
-      ? 'password'
-      : contractField.options?.length
-        ? 'select'
-        : field.kind
+    const kind =
+      contractField.type === 'SECRET'
+        ? 'password'
+        : contractField.options?.length
+          ? 'select'
+          : field.kind
     if (!contractField.options?.length) {
       return kind === field.kind ? field : { ...field, kind }
     }
 
-    const existingLabels = new Map((field.options ?? []).map((option) => [option.value, option.label]))
+    const existingLabels = new Map(
+      (field.options ?? []).map((option) => [option.value, option.label]),
+    )
     return {
       ...field,
       kind,
@@ -512,8 +695,8 @@ export function getSenderFieldSchemas(type: number): SenderFieldSchema[] {
           en: option.value,
           'zh-CN': option.value,
           'zh-TW': option.value,
-        }
-      }))
+        },
+      })),
     }
   })
 }
@@ -522,25 +705,36 @@ export function getSenderSettingSchemaContracts(): SenderSettingSchemaContract[]
   return SENDER_SCHEMA_CONTRACTS
 }
 
-export function getSenderSettingContractFields(type: number): SenderSettingContractField[] {
+export function getSenderSettingContractFields(
+  type: number,
+): SenderSettingContractField[] {
   return SENDER_SCHEMA_CONTRACT_BY_TYPE.get(type)?.fields ?? []
 }
 
-export function parseSenderFormState(type: number, rawJson: string): JsonRecord {
+export function parseSenderFormState(
+  type: number,
+  rawJson: string,
+): JsonRecord {
   const normalizedJson = normalizeSenderJson(type, rawJson)
   const parsed = parseJsonObject(normalizedJson) ?? {}
   const fields = getSenderFieldSchemas(type)
   const formState: JsonRecord = {}
   for (const field of fields) {
     const value = parsed[field.key]
-    formState[field.key] = field.kind === 'json'
-      ? JSON.stringify(isPlainObject(value) ? value : {}, null, 2)
-      : value
+    formState[field.key] =
+      field.kind === 'json'
+        ? JSON.stringify(isPlainObject(value) ? value : {}, null, 2)
+        : value
   }
   if (type === 1) {
-    const authEmail = typeof formState.authEmail === 'string' ? formState.authEmail : ''
-    const fromEmail = typeof formState.fromEmail === 'string' ? formState.fromEmail : ''
-    const alias = typeof formState.fromEmailAlias === 'string' ? formState.fromEmailAlias : ''
+    const authEmail =
+      typeof formState.authEmail === 'string' ? formState.authEmail : ''
+    const fromEmail =
+      typeof formState.fromEmail === 'string' ? formState.fromEmail : ''
+    const alias =
+      typeof formState.fromEmailAlias === 'string'
+        ? formState.fromEmailAlias
+        : ''
     const nickname = typeof parsed.nickname === 'string' ? parsed.nickname : ''
     formState.authEmail = authEmail || fromEmail
     formState.fromEmailAlias = alias || nickname
@@ -548,7 +742,10 @@ export function parseSenderFormState(type: number, rawJson: string): JsonRecord 
   return formState
 }
 
-export function buildSenderJsonFromFormState(type: number, formState: JsonRecord): string {
+export function buildSenderJsonFromFormState(
+  type: number,
+  formState: JsonRecord,
+): string {
   const defaults = DEFAULT_SENDER_SETTINGS[type]
   if (defaults == null) {
     return ''
@@ -568,7 +765,8 @@ export function buildSenderJsonFromFormState(type: number, formState: JsonRecord
   if (type === 1) {
     const authEmail = typeof raw.authEmail === 'string' ? raw.authEmail : ''
     const fromEmail = typeof raw.fromEmail === 'string' ? raw.fromEmail : ''
-    const alias = typeof raw.fromEmailAlias === 'string' ? raw.fromEmailAlias : ''
+    const alias =
+      typeof raw.fromEmailAlias === 'string' ? raw.fromEmailAlias : ''
     raw.authEmail = authEmail || fromEmail
     raw.nickname = alias
   }
@@ -586,7 +784,10 @@ export function normalizeSenderJson(type: number, rawJson: string): string {
   return JSON.stringify(normalized)
 }
 
-export function resolveSenderText(locale: SenderUiLocale, text: LocalizedText): string {
+export function resolveSenderText(
+  locale: SenderUiLocale,
+  text: LocalizedText,
+): string {
   if (locale === 'zh-TW') return text['zh-TW'] ?? text['zh-CN']
   if (locale === 'zh-CN') return text['zh-CN']
   return text.en
@@ -611,12 +812,17 @@ function field(
   }
 }
 
-function normalizeFormValue(field: SenderFieldSchema, defaultValue: unknown, candidate: unknown): unknown {
+function normalizeFormValue(
+  field: SenderFieldSchema,
+  defaultValue: unknown,
+  candidate: unknown,
+): unknown {
   if (field.kind === 'boolean') {
     return candidate === true
   }
   if (field.kind === 'number') {
-    if (typeof candidate === 'number' && Number.isFinite(candidate)) return candidate
+    if (typeof candidate === 'number' && Number.isFinite(candidate))
+      return candidate
     if (typeof candidate === 'string' && candidate.trim() !== '') {
       const parsed = Number(candidate)
       if (Number.isFinite(parsed)) return parsed
@@ -640,12 +846,19 @@ function normalizeFormValue(field: SenderFieldSchema, defaultValue: unknown, can
   if (field.kind === 'select') {
     if (typeof candidate !== 'string') return defaultValue
     const options = field.options ?? []
-    return options.length === 0 || options.some((option) => option.value === candidate) ? candidate : defaultValue
+    return options.length === 0 ||
+      options.some((option) => option.value === candidate)
+      ? candidate
+      : defaultValue
   }
-  return typeof candidate === 'string' ? candidate : `${candidate ?? defaultValue ?? ''}`
+  return typeof candidate === 'string'
+    ? candidate
+    : `${candidate ?? defaultValue ?? ''}`
 }
 
-function defaultValueForContractField(field: SenderSettingContractField): unknown {
+function defaultValueForContractField(
+  field: SenderSettingContractField,
+): unknown {
   const defaultValue = field.defaultValue
   if (field.type === 'BOOLEAN') {
     return defaultValue === 'true'
@@ -676,17 +889,25 @@ function canonicalizeJsonObject(rawJson: string): string | null {
   return parsed == null ? null : JSON.stringify(parsed)
 }
 
-function sanitizeBySchema(schema: JsonRecord, raw: JsonRecord | null): JsonRecord {
+function sanitizeBySchema(
+  schema: JsonRecord,
+  raw: JsonRecord | null,
+): JsonRecord {
   const normalized: JsonRecord = {}
   for (const [key, defaultValue] of Object.entries(schema)) {
     const candidate = raw?.[key]
     normalized[key] = sanitizeValue(defaultValue, candidate)
   }
   if (schema === DEFAULT_SENDER_SETTINGS[1]) {
-    const fromEmail = typeof normalized.fromEmail === 'string' ? normalized.fromEmail : ''
-    const authEmail = typeof normalized.authEmail === 'string' ? normalized.authEmail : ''
+    const fromEmail =
+      typeof normalized.fromEmail === 'string' ? normalized.fromEmail : ''
+    const authEmail =
+      typeof normalized.authEmail === 'string' ? normalized.authEmail : ''
     const rawNickname = typeof raw?.nickname === 'string' ? raw.nickname : ''
-    const alias = typeof normalized.fromEmailAlias === 'string' ? normalized.fromEmailAlias : ''
+    const alias =
+      typeof normalized.fromEmailAlias === 'string'
+        ? normalized.fromEmailAlias
+        : ''
     const resolvedAlias = alias || rawNickname
     normalized.authEmail = authEmail || fromEmail
     normalized.fromEmailAlias = resolvedAlias
@@ -703,7 +924,9 @@ function sanitizeValue(defaultValue: unknown, candidate: unknown): unknown {
     return typeof candidate === 'string' ? candidate : defaultValue
   }
   if (typeof defaultValue === 'number') {
-    return typeof candidate === 'number' && Number.isFinite(candidate) ? candidate : defaultValue
+    return typeof candidate === 'number' && Number.isFinite(candidate)
+      ? candidate
+      : defaultValue
   }
   if (typeof defaultValue === 'boolean') {
     return typeof candidate === 'boolean' ? candidate : defaultValue

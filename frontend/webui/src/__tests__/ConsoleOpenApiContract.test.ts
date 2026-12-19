@@ -20,7 +20,7 @@ import type {
   RealtimeEvent,
   RecordItem,
   RecordsResponse,
-  SystemInfoState
+  SystemInfoState,
 } from '../../../shared/contracts/console'
 
 type OpenApiSchema = {
@@ -34,17 +34,26 @@ type OpenApiDocument = {
 }
 
 type StringKeyOf<T> = Extract<keyof T, string>
-type MissingKeys<T, Keys extends readonly string[]> = Exclude<StringKeyOf<T>, Keys[number]>
-type ExtraKeys<T, Keys extends readonly string[]> = Exclude<Keys[number], StringKeyOf<T>>
-type ExactKeys<T, Keys extends readonly string[]> =
-  [MissingKeys<T, Keys>] extends [never]
-    ? [ExtraKeys<T, Keys>] extends [never]
-      ? unknown
-      : ['extra keys', ExtraKeys<T, Keys>]
-    : ['missing keys', MissingKeys<T, Keys>]
+type MissingKeys<T, Keys extends readonly string[]> = Exclude<
+  StringKeyOf<T>,
+  Keys[number]
+>
+type ExtraKeys<T, Keys extends readonly string[]> = Exclude<
+  Keys[number],
+  StringKeyOf<T>
+>
+type ExactKeys<T, Keys extends readonly string[]> = [
+  MissingKeys<T, Keys>,
+] extends [never]
+  ? [ExtraKeys<T, Keys>] extends [never]
+    ? unknown
+    : ['extra keys', ExtraKeys<T, Keys>]
+  : ['missing keys', MissingKeys<T, Keys>]
 
 function fieldsFor<T>() {
-  return <const Keys extends readonly string[]>(...keys: Keys & ExactKeys<T, Keys>) => keys
+  return <const Keys extends readonly string[]>(
+    ...keys: Keys & ExactKeys<T, Keys>
+  ) => keys
 }
 
 const schemaCases = [
@@ -58,18 +67,31 @@ const schemaCases = [
       'publicBaseUrl',
       'databaseReady',
       'userCount',
-      'time'
-    )
+      'time',
+    ),
   },
   {
     schemaName: 'LoginResponse',
-    fields: fieldsFor<LoginResponse>()('authenticated', 'username', 'csrfToken', 'languageTag')
+    fields: fieldsFor<LoginResponse>()(
+      'authenticated',
+      'username',
+      'csrfToken',
+      'languageTag',
+    ),
   },
   {
     schemaName: 'MeResponse',
-    fields: fieldsFor<MeResponse>()('authenticated', 'username', 'csrfToken', 'languageTag')
+    fields: fieldsFor<MeResponse>()(
+      'authenticated',
+      'username',
+      'csrfToken',
+      'languageTag',
+    ),
   },
-  { schemaName: 'BindCodeResponse', fields: fieldsFor<BindCodeResponse>()('code', 'expiresAt') },
+  {
+    schemaName: 'BindCodeResponse',
+    fields: fieldsFor<BindCodeResponse>()('code', 'expiresAt'),
+  },
   {
     schemaName: 'DeviceItem',
     fields: fieldsFor<DeviceItem>()(
@@ -87,13 +109,22 @@ const schemaCases = [
       'localAddresses',
       'capabilities',
       'createdAt',
-      'updatedAt'
-    )
+      'updatedAt',
+    ),
   },
-  { schemaName: 'DevicesResponse', fields: fieldsFor<DevicesResponse>()('devices') },
+  {
+    schemaName: 'DevicesResponse',
+    fields: fieldsFor<DevicesResponse>()('devices'),
+  },
   {
     schemaName: 'DeviceConfigStateResponse',
-    fields: fieldsFor<DeviceConfigState>()('deviceId', 'revision', 'mirrorContent', 'pendingCommands', 'updatedAt')
+    fields: fieldsFor<DeviceConfigState>()(
+      'deviceId',
+      'revision',
+      'mirrorContent',
+      'pendingCommands',
+      'updatedAt',
+    ),
   },
   {
     schemaName: 'AgentConfigCommandsPullResponse',
@@ -103,8 +134,8 @@ const schemaCases = [
       'mirrorContent',
       'pendingCommands',
       'pendingActions',
-      'updatedAt'
-    )
+      'updatedAt',
+    ),
   },
   {
     schemaName: 'DeviceConfigCommandItem',
@@ -120,8 +151,8 @@ const schemaCases = [
       'failureReason',
       'createdAt',
       'updatedAt',
-      'appliedAt'
-    )
+      'appliedAt',
+    ),
   },
   {
     schemaName: 'DeviceConfigAuditLogItem',
@@ -134,16 +165,20 @@ const schemaCases = [
       'actorType',
       'actorId',
       'summary',
-      'createdAt'
-    )
+      'createdAt',
+    ),
   },
   {
     schemaName: 'DeviceConfigAuditLogsResponse',
-    fields: fieldsFor<DeviceConfigAuditLogsResponse>()('logs', 'limit', 'offset')
+    fields: fieldsFor<DeviceConfigAuditLogsResponse>()(
+      'logs',
+      'limit',
+      'offset',
+    ),
   },
   {
     schemaName: 'DeviceActionRequest',
-    fields: fieldsFor<DeviceActionRequest>()('action', 'params')
+    fields: fieldsFor<DeviceActionRequest>()('action', 'params'),
   },
   {
     schemaName: 'DeviceActionCommandItem',
@@ -155,16 +190,20 @@ const schemaCases = [
       'failureReason',
       'id',
       'params',
-      'status'
-    )
+      'status',
+    ),
   },
   {
     schemaName: 'DeviceActionsResponse',
-    fields: fieldsFor<DeviceActionsResponse>()('actions', 'limit', 'offset')
+    fields: fieldsFor<DeviceActionsResponse>()('actions', 'limit', 'offset'),
   },
   {
     schemaName: 'DeviceActionAckRequest',
-    fields: fieldsFor<DeviceActionAckRequest>()('actionId', 'failureReason', 'status')
+    fields: fieldsFor<DeviceActionAckRequest>()(
+      'actionId',
+      'failureReason',
+      'status',
+    ),
   },
   {
     schemaName: 'RelayRecord',
@@ -181,10 +220,13 @@ const schemaCases = [
       'msgType',
       'callType',
       'occurredAt',
-      'uploadedAt'
-    )
+      'uploadedAt',
+    ),
   },
-  { schemaName: 'RecordsResponse', fields: fieldsFor<RecordsResponse>()('records', 'limit', 'offset') },
+  {
+    schemaName: 'RecordsResponse',
+    fields: fieldsFor<RecordsResponse>()('records', 'limit', 'offset'),
+  },
   {
     schemaName: 'DesktopSessionResponse',
     fields: fieldsFor<DesktopAuthExchangeResponse>()(
@@ -193,22 +235,31 @@ const schemaCases = [
       'accessToken',
       'refreshToken',
       'expiresAt',
-      'refreshExpiresAt'
-    )
+      'refreshExpiresAt',
+    ),
   },
-  { schemaName: 'RealtimeEvent', fields: fieldsFor<RealtimeEvent>()('type', 'time', 'data') }
+  {
+    schemaName: 'RealtimeEvent',
+    fields: fieldsFor<RealtimeEvent>()('type', 'time', 'data'),
+  },
 ] as const
 
 function openApiSchemaFields(schemaName: string): string[] {
   const doc = openApi as OpenApiDocument
   const schema = doc.components.schemas[schemaName]
   expect(schema, `schema ${schemaName} should exist`).toBeTruthy()
-  expect(schema.properties, `schema ${schemaName} should declare properties`).toBeTruthy()
+  expect(
+    schema.properties,
+    `schema ${schemaName} should declare properties`,
+  ).toBeTruthy()
   return Object.keys(schema.properties ?? {}).sort()
 }
 
 describe('shared console OpenAPI contract', () => {
-  it.each(schemaCases)('$schemaName fields match shared TypeScript contract', ({ schemaName, fields }: (typeof schemaCases)[number]) => {
-    expect(openApiSchemaFields(schemaName)).toEqual([...fields].sort())
-  })
+  it.each(schemaCases)(
+    '$schemaName fields match shared TypeScript contract',
+    ({ schemaName, fields }: (typeof schemaCases)[number]) => {
+      expect(openApiSchemaFields(schemaName)).toEqual([...fields].sort())
+    },
+  )
 })

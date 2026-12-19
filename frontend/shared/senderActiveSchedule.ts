@@ -26,7 +26,7 @@ export function buildDefaultSenderActiveScheduleRule(): SenderActiveScheduleRule
     enabled: false,
     mode: 'blacklist',
     weekdays: [...ALL_WEEKDAYS],
-    ranges: []
+    ranges: [],
   }
 }
 
@@ -35,7 +35,7 @@ export function buildStarterSenderActiveScheduleRule(): SenderActiveScheduleRule
     enabled: true,
     mode: 'blacklist',
     weekdays: [...ALL_WEEKDAYS],
-    ranges: [{ start: '09:00', end: '18:00' }]
+    ranges: [{ start: '09:00', end: '18:00' }],
   }
 }
 
@@ -43,31 +43,37 @@ export function buildDefaultSenderActiveSchedule(): SenderActiveSchedule {
   return {
     sms: buildDefaultSenderActiveScheduleRule(),
     appNotify: buildDefaultSenderActiveScheduleRule(),
-    callNotify: buildDefaultSenderActiveScheduleRule()
+    callNotify: buildDefaultSenderActiveScheduleRule(),
   }
 }
 
-export function normalizeSenderActiveSchedule(value: unknown): SenderActiveSchedule {
+export function normalizeSenderActiveSchedule(
+  value: unknown,
+): SenderActiveSchedule {
   const raw = isPlainObject(value) ? value : {}
   return {
     sms: normalizeSenderActiveScheduleRule(raw.sms),
     appNotify: normalizeSenderActiveScheduleRule(raw.appNotify),
-    callNotify: normalizeSenderActiveScheduleRule(raw.callNotify)
+    callNotify: normalizeSenderActiveScheduleRule(raw.callNotify),
   }
 }
 
-export function normalizeSenderActiveScheduleRule(value: unknown): SenderActiveScheduleRule {
+export function normalizeSenderActiveScheduleRule(
+  value: unknown,
+): SenderActiveScheduleRule {
   const raw = isPlainObject(value) ? value : {}
   const ranges = normalizeRanges(raw.ranges)
   return {
     enabled: raw.enabled === true && ranges.length > 0,
     mode: raw.mode === 'whitelist' ? 'whitelist' : 'blacklist',
     weekdays: normalizeWeekdays(raw.weekdays),
-    ranges
+    ranges,
   }
 }
 
-export function countEnabledScheduleRanges(rule: SenderActiveScheduleRule): number {
+export function countEnabledScheduleRanges(
+  rule: SenderActiveScheduleRule,
+): number {
   return rule.enabled ? rule.ranges.length : 0
 }
 
@@ -86,7 +92,8 @@ function normalizeRanges(value: unknown): SenderActiveScheduleRange[] {
     if (!isPlainObject(item)) return []
     const start = typeof item.start === 'string' ? item.start.trim() : ''
     const end = typeof item.end === 'string' ? item.end.trim() : ''
-    if (!TIME_PATTERN.test(start) || !TIME_PATTERN.test(end) || start === end) return []
+    if (!TIME_PATTERN.test(start) || !TIME_PATTERN.test(end) || start === end)
+      return []
     return [{ start, end }]
   })
 }

@@ -1,9 +1,15 @@
-import { createContext, useContext, useLayoutEffect, useState, type PropsWithChildren } from 'react'
+import {
+  createContext,
+  useContext,
+  useLayoutEffect,
+  useState,
+  type PropsWithChildren,
+} from 'react'
 import {
   loadAppearancePreference,
   resolveAppearance,
   saveAppearancePreference,
-  type AppearanceChoice
+  type AppearanceChoice,
 } from './appearancePreference'
 
 type AppearanceContextValue = {
@@ -14,13 +20,18 @@ type AppearanceContextValue = {
 const AppearanceContext = createContext<AppearanceContextValue | null>(null)
 
 export function AppearanceProvider({ children }: PropsWithChildren) {
-  const [appearance, setAppearance] = useState<AppearanceChoice>(() => loadAppearancePreference())
+  const [appearance, setAppearance] = useState<AppearanceChoice>(() =>
+    loadAppearancePreference(),
+  )
 
   useLayoutEffect(() => {
     saveAppearancePreference(appearance)
     const media = window.matchMedia('(prefers-color-scheme: dark)')
     const apply = () => {
-      document.documentElement.dataset.theme = resolveAppearance(appearance, media.matches)
+      document.documentElement.dataset.theme = resolveAppearance(
+        appearance,
+        media.matches,
+      )
       document.documentElement.dataset.appearance = appearance
     }
     apply()
@@ -37,6 +48,7 @@ export function AppearanceProvider({ children }: PropsWithChildren) {
 
 export function useAppearance() {
   const value = useContext(AppearanceContext)
-  if (!value) throw new Error('useAppearance must be used inside AppearanceProvider')
+  if (!value)
+    throw new Error('useAppearance must be used inside AppearanceProvider')
   return value
 }

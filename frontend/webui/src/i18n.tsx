@@ -4,7 +4,7 @@ import {
   useEffect,
   useMemo,
   useState,
-  type PropsWithChildren
+  type PropsWithChildren,
 } from 'react'
 
 export type SupportedLocale = 'en' | 'zh-CN' | 'zh-TW'
@@ -20,10 +20,13 @@ const zhCnMessages: Messages = {
   'locale.zh-CN': '简体中文',
   'locale.zh-TW': '繁體中文',
   'layout.workspace': '工作区',
-  'layout.workspaceDesc': '切换页面后，当前内容区会保持同一视觉层级和工作节奏。',
+  'layout.workspaceDesc':
+    '切换页面后，当前内容区会保持同一视觉层级和工作节奏。',
   'layout.keepaliveTitle': '保活提示',
-  'layout.keepaliveBody': '如果页面长时间无响应，先确认远程 Backend 与 Android Agent 仍在线。',
-  'layout.footerHint': '如果页面长时间无响应，请先检查远程 Backend、设备心跳与网络连通性。',
+  'layout.keepaliveBody':
+    '如果页面长时间无响应，先确认远程 Backend 与 Android Agent 仍在线。',
+  'layout.footerHint':
+    '如果页面长时间无响应，请先检查远程 Backend、设备心跳与网络连通性。',
   'layout.logout': '退出登录',
   'layout.language': '语言',
   'layout.nav.group.overview': '工作台',
@@ -90,13 +93,16 @@ const zhCnMessages: Messages = {
   'login.submit': '进入 WebUI',
   'login.submitting': '正在验证连接...',
   'login.bootstrap': '初始化管理员',
-  'login.bootstrapHint': '后台尚未初始化管理员，请先在 backend/.env 中配置 RELAY_ADMIN_USERNAME 和 RELAY_ADMIN_PASSWORD，然后重启服务。',
+  'login.bootstrapHint':
+    '后台尚未初始化管理员，请先在 backend/.env 中配置 RELAY_ADMIN_USERNAME 和 RELAY_ADMIN_PASSWORD，然后重启服务。',
   'overview.title': '概览',
-  'overview.description': '查看远程 Backend、设备数量与当前服务状态，快速确认控制台主链路是否正常。',
+  'overview.description':
+    '查看远程 Backend、设备数量与当前服务状态，快速确认控制台主链路是否正常。',
   'overview.loadingTitle': '正在加载概览',
   'overview.loadingMessage': '正在汇总应用、记录和通道状态。',
   'overview.refresh': '刷新概览',
-  'overview.remoteDescription': '远程 Backend 总览，用于查看系统状态和已连接 Android Agent。',
+  'overview.remoteDescription':
+    '远程 Backend 总览，用于查看系统状态和已连接 Android Agent。',
   'overview.metric.service': '服务',
   'overview.metric.users': '用户',
   'overview.metric.usersHelper': '已初始化的后台账户数',
@@ -131,13 +137,15 @@ const zhCnMessages: Messages = {
   'apps.refresh': '刷新应用',
   'apps.searchPlaceholder': '搜索包名或应用名',
   'apps.listTitle': '应用列表',
-  'apps.listSubtitle': '当前显示 {filtered} / {total} 个应用，模板字段失焦后自动提交。',
+  'apps.listSubtitle':
+    '当前显示 {filtered} / {total} 个应用，模板字段失焦后自动提交。',
   'apps.table.app': '应用',
   'apps.table.package': '包名',
   'apps.table.blocked': '自动输入拦截',
   'apps.table.sourceMode': '通知来源状态',
   'apps.table.template': '模板',
-  'apps.remoteDescription': '编辑当前选中设备的应用级配置，变更会进入命令队列等待设备应用。',
+  'apps.remoteDescription':
+    '编辑当前选中设备的应用级配置，变更会进入命令队列等待设备应用。',
   'apps.metric.tracked': '应用条目',
   'apps.metric.trackedHelper': '当前选中设备配置中的应用条目数量',
   'apps.metric.blocked': '已拦截应用',
@@ -147,16 +155,19 @@ const zhCnMessages: Messages = {
   'apps.metric.routingAssets': '路由资源',
   'apps.metric.routingAssetsHelper': '应用路由、短信规则与过滤规则总量',
   'apps.addTitle': '新增应用',
-  'apps.addSubtitle': '在 Agent 同步完整应用列表之前，也可以先手动添加应用条目。',
+  'apps.addSubtitle':
+    '在 Agent 同步完整应用列表之前，也可以先手动添加应用条目。',
   'apps.packagePlaceholder': '例如：com.example.app',
   'apps.labelPlaceholder': '显示名称',
   'apps.addAction': '添加应用',
   'apps.packageRequired': '包名不能为空',
   'apps.filteredSubtitle': '当前显示 {filtered} / {total} 个应用条目。',
   'apps.emptyFilteredTitle': '没有匹配的应用',
-  'apps.emptyFilteredMessage': '请调整搜索关键字，或等待 Android Agent 同步应用元数据。',
+  'apps.emptyFilteredMessage':
+    '请调整搜索关键字，或等待 Android Agent 同步应用元数据。',
   'apps.emptyTitle': '暂无应用',
-  'apps.emptyMessage': '你可以先手动添加应用，或等待第一台 Android Agent 完成同步。',
+  'apps.emptyMessage':
+    '你可以先手动添加应用，或等待第一台 Android Agent 完成同步。',
   'apps.badge.blocked': '已拦截',
   'apps.badge.allowed': '允许',
   'apps.badge.forwardingEnabled': '已开启转发',
@@ -168,11 +179,13 @@ const zhCnMessages: Messages = {
   'apps.sourceMode.ENABLED': '已启用',
   'apps.sourceMode.DISABLED': '已停用',
   'records.title': '记录',
-  'records.description': '查看最近转发、验证码提取与来源信息，适合排查运行状态。',
+  'records.description':
+    '查看最近转发、验证码提取与来源信息，适合排查运行状态。',
   'records.loadingTitle': '正在加载记录',
   'records.loadingMessage': '正在读取最近 80 条记录。',
   'records.refresh': '刷新记录',
-  'records.remoteDescription': '查看由 Android Agent 上传的记录；切换到全部设备可包含已吊销设备的历史记录。',
+  'records.remoteDescription':
+    '查看由 Android Agent 上传的记录；切换到全部设备可包含已吊销设备的历史记录。',
   'records.allDevices': '全部设备（含已吊销）',
   'records.deviceBadge': '设备 #{deviceId}',
   'records.revokedDeviceBadge': '已吊销设备 #{deviceId}',
@@ -186,7 +199,8 @@ const zhCnMessages: Messages = {
   'records.empty': '暂无记录',
   'records.emptyMessage': '当前还没有可展示的转发或识别记录。',
   'records.classificationTitle': '记录分类',
-  'records.classificationSubtitle': '按和 app 一致的四类记录查看，避免短信、通知和通话混在一起。',
+  'records.classificationSubtitle':
+    '按和 app 一致的四类记录查看，避免短信、通知和通话混在一起。',
   'records.emptyTab': '暂无{label}',
   'records.emptyTabMessage': '当前分类下还没有可展示的记录。',
   'records.tab.code': '验证码',
@@ -212,7 +226,8 @@ const zhCnMessages: Messages = {
   'records.smsCode': '验证码: {code}',
   'records.package': '包名: {packageName}',
   'senders.title': '通道管理',
-  'senders.description': '统一管理当前选中设备的发送通道、接收范围与结构化配置。',
+  'senders.description':
+    '统一管理当前选中设备的发送通道、接收范围与结构化配置。',
   'senders.loadingTitle': '正在加载通道',
   'senders.loadingMessage': '正在读取当前已配置的发送通道。',
   'senders.refresh': '刷新通道',
@@ -269,14 +284,17 @@ const zhCnMessages: Messages = {
   'settings.loadingTitle': '正在加载设置',
   'settings.loadingMessage': '正在同步当前运行时设置。',
   'settings.refresh': '刷新设置',
-  'settings.remoteDescription': '为当前设备设置全局与分类处理方式。应用来源和通道订阅可在自动化页面中详细编辑。',
+  'settings.remoteDescription':
+    '为当前设备设置全局与分类处理方式。应用来源和通道订阅可在自动化页面中详细编辑。',
   'settings.controlPlaneTitle': '处理总开关',
   'settings.controlPlaneSubtitle': '全局开关会影响所有分类的有效处理方式。',
   'settings.controlPlaneUnavailableMessage': '当前设备配置尚未提供控制面 v2。',
-  'settings.deviceConfigUpgradeRequired': '此设备需要更新 Android 应用后才能编辑转发配置。',
+  'settings.deviceConfigUpgradeRequired':
+    '此设备需要更新 Android 应用后才能编辑转发配置。',
   'settings.externalDeliveryEnabled': '允许外部发送',
   'settings.categoriesTitle': '分类处理方式',
-  'settings.categoriesSubtitle': '关闭、仅本地处理，或通过已配置的规则和通道转发。',
+  'settings.categoriesSubtitle':
+    '关闭、仅本地处理，或通过已配置的规则和通道转发。',
   'settings.effectiveMode': '当前生效',
   'settings.mode.OFF': '关闭',
   'settings.mode.LOCAL_ONLY': '仅本地',
@@ -303,7 +321,8 @@ const zhCnMessages: Messages = {
   'settings.section.module': '模块级开关',
   'settings.section.moduleSubtitle': '决定整个 Relay 运行时是否继续处理事件。',
   'settings.section.verification': '验证码能力',
-  'settings.section.verificationSubtitle': '控制验证码通知、复制和自动输入行为。',
+  'settings.section.verificationSubtitle':
+    '控制验证码通知、复制和自动输入行为。',
   'settings.section.relay': '转发与提醒',
   'settings.section.relaySubtitle': '影响转发链和提示方式。',
   'settings.section.state': '当前状态',
@@ -331,7 +350,8 @@ const zhCnMessages: Messages = {
   'analytics.loadingTitle': '正在加载统计',
   'analytics.loadingMessage': '正在汇总全量、7 天和 30 天窗口数据。',
   'analytics.refresh': '刷新统计',
-  'analytics.remoteDescription': '从远程 Backend 汇总记录、设备与配置审计数据。',
+  'analytics.remoteDescription':
+    '从远程 Backend 汇总记录、设备与配置审计数据。',
   'analytics.metric.cloudRevision': '设备 revision',
   'analytics.metric.cloudRevisionHelper': '当前选中设备 mirror 的最新版本',
   'analytics.metric.smsCode': '验证码短信',
@@ -343,15 +363,19 @@ const zhCnMessages: Messages = {
   'analytics.metric.callNotify': '来电通知',
   'analytics.metric.callNotifyHelper': '已上报的通话/来电记录数量',
   'analytics.auditTitle': '最近配置审计',
-  'analytics.auditSubtitle': '每次向当前设备提交配置命令，都会在这里留下审计记录。',
+  'analytics.auditSubtitle':
+    '每次向当前设备提交配置命令，都会在这里留下审计记录。',
   'analytics.auditEmptyTitle': '暂无配置审计日志',
-  'analytics.auditEmptyMessage': '向当前设备提交第一条配置命令后，这里就会开始显示历史记录。',
+  'analytics.auditEmptyMessage':
+    '向当前设备提交第一条配置命令后，这里就会开始显示历史记录。',
   'analytics.auditRevision': '版本 #{revision}',
   'analytics.auditActor': '操作方 #{actorId}',
   'analytics.deviceActivityTitle': '设备活跃度',
-  'analytics.deviceActivitySubtitle': '共 {total} 台设备，其中活跃设备 {active} 台。',
+  'analytics.deviceActivitySubtitle':
+    '共 {total} 台设备，其中活跃设备 {active} 台。',
   'analytics.deviceEmptyTitle': '暂无设备',
-  'analytics.deviceEmptyMessage': '先生成绑定码，再让 Android Agent 完成注册，这里就会出现设备状态。',
+  'analytics.deviceEmptyMessage':
+    '先生成绑定码，再让 Android Agent 完成注册，这里就会出现设备状态。',
   'analytics.rangeTitle': '时间窗口',
   'analytics.rangeSubtitle': '切换不同统计范围，卡片和通道表会同步更新。',
   'analytics.range.all': '全量',
@@ -376,11 +400,14 @@ const zhCnMessages: Messages = {
   'advanced.loadingTitle': '正在加载高级配置',
   'advanced.loadingMessage': '正在同步高级入口、提醒、拦截和 WebUI 配置。',
   'advanced.refresh': '刷新高级配置',
-  'advanced.remoteDescription': '管理远程 Android Agent，生成一次性绑定码并控制设备状态。',
+  'advanced.remoteDescription':
+    '管理远程 Android Agent，生成一次性绑定码并控制设备状态。',
   'advanced.bindTitle': '绑定码',
-  'advanced.bindSubtitle': '生成一次性绑定码，然后在 Android 端的 Remote Agent 页面粘贴使用。',
+  'advanced.bindSubtitle':
+    '生成一次性绑定码，然后在 Android 端的 Remote Agent 页面粘贴使用。',
   'advanced.bindGenerate': '创建绑定码',
-  'advanced.bindQrHint': '也可以直接让 Android 端扫码绑定；下方明文绑定码仍可作为兜底手段。',
+  'advanced.bindQrHint':
+    '也可以直接让 Android 端扫码绑定；下方明文绑定码仍可作为兜底手段。',
   'advanced.noAgentsTitle': '还没有 Agent',
   'advanced.noAgentsSubtitle': '先生成绑定码，再从 Android 端完成绑定。',
   'advanced.noAgentsBody': '第一条设备心跳到达后，这里就会自动出现对应设备。',
@@ -391,7 +418,8 @@ const zhCnMessages: Messages = {
   'advanced.deviceRevoke': '吊销',
   'advanced.deviceRevokeConfirm': '确认吊销这台设备？',
   'advanced.entryTitle': '高级入口',
-  'advanced.entrySubtitle': '按主应用里的入口方式组织，不再把不同能力揉成一页。',
+  'advanced.entrySubtitle':
+    '按主应用里的入口方式组织，不再把不同能力揉成一页。',
   'advanced.entry.relayTitle': '转发配置',
   'advanced.entry.relaySubtitle': '通道、应用通知转发、过滤规则与记录设置',
   'advanced.entry.alertsTitle': '特殊提醒',
@@ -401,7 +429,8 @@ const zhCnMessages: Messages = {
   'advanced.entry.webuiTitle': 'WebUI 配置',
   'advanced.entry.webuiSubtitle': '局域网访问与当前 WebUI 服务能力',
   'advanced.relayTitle': '转发配置',
-  'advanced.relaySubtitle': '对应 app 里的转发配置入口，这里直接跳到相关工作区。',
+  'advanced.relaySubtitle':
+    '对应 app 里的转发配置入口，这里直接跳到相关工作区。',
   'advanced.relay.senderTotal': '通道总数',
   'advanced.relay.senderEnabled': '启用通道',
   'advanced.relay.senderAppNotifyEnabled': '应用通知通道',
@@ -409,7 +438,8 @@ const zhCnMessages: Messages = {
   'advanced.relay.openApps': '打开应用控制',
   'advanced.relay.openRecords': '打开记录页面',
   'advanced.alertsTitle': '特殊提醒',
-  'advanced.alertsSubtitle': '把提醒相关开关收在一起，更接近 app 端的高级入口。',
+  'advanced.alertsSubtitle':
+    '把提醒相关开关收在一起，更接近 app 端的高级入口。',
   'advanced.alerts.toast': 'Toast 提示',
   'advanced.alerts.toastHint': '处理成功或异常时显示本机提示。',
   'advanced.alerts.notification': '状态栏通知',
@@ -417,7 +447,8 @@ const zhCnMessages: Messages = {
   'advanced.alerts.recovery': '保活恢复',
   'advanced.alerts.recoveryHint': '用于应用被系统终止后的恢复流程。',
   'advanced.interceptTitle': '拦截与过滤',
-  'advanced.interceptSubtitle': '和 app 一样，先控制总开关，再编辑号码、号段、正则和内容规则。',
+  'advanced.interceptSubtitle':
+    '和 app 一样，先控制总开关，再编辑号码、号段、正则和内容规则。',
   'advanced.intercept.enable': '启用短信黑名单',
   'advanced.intercept.enableHint': '支持号码、号段、正则和内容匹配。',
   'advanced.intercept.delete': '匹配后删除短信',
@@ -449,15 +480,18 @@ const zhCnMessages: Messages = {
   'scheduledTasks.capabilityUnavailable': '设备尚未声明定时任务能力',
   'scheduledTasks.heartbeatFresh': '最近心跳在 15 分钟内',
   'scheduledTasks.heartbeatStale': '最近心跳超过 15 分钟或不可用',
-  'scheduledTasks.writeUnavailable': '只有支持定时任务且最近 15 分钟内有心跳的设备可以接收修改。',
+  'scheduledTasks.writeUnavailable':
+    '只有支持定时任务且最近 15 分钟内有心跳的设备可以接收修改。',
   'scheduledTasks.commandState': '配置修订 #{revision} · {status}',
-  'scheduledTasks.listSubtitle': '任务在设备本地时区执行；已排队的修改会等待 Android Agent 确认。',
+  'scheduledTasks.listSubtitle':
+    '任务在设备本地时区执行；已排队的修改会等待 Android Agent 确认。',
   'scheduledTasks.noDevice': '暂无可用设备',
   'scheduledTasks.noDeviceHint': '请先绑定一台 Android Agent。',
   'scheduledTasks.loadingTitle': '正在加载定时任务',
   'scheduledTasks.createTitle': '新建任务',
   'scheduledTasks.editTitle': '编辑任务',
-  'scheduledTasks.formSubtitle': 'Cron 表达式使用设备时区，并发送短信到指定号码。',
+  'scheduledTasks.formSubtitle':
+    'Cron 表达式使用设备时区，并发送短信到指定号码。',
   'scheduledTasks.requiredFields': '请填写任务名称、Cron 表达式、号码和内容。',
   'scheduledTasks.field.name': '任务名称',
   'scheduledTasks.field.cron': 'Cron 表达式',
@@ -471,28 +505,34 @@ const zhCnMessages: Messages = {
   'scheduledTasks.editAction': '编辑',
   'scheduledTasks.deleteConfirm': '删除定时任务“{name}”？',
   'scheduledTasks.conflictsTitle': '任务冲突',
-  'scheduledTasks.conflictsSubtitle': '选择本机版本、远端版本，或保留两个未删除版本。',
+  'scheduledTasks.conflictsSubtitle':
+    '选择本机版本、远端版本，或保留两个未删除版本。',
   'scheduledTasks.localVersion': '本机',
   'scheduledTasks.remoteVersion': '远端',
   'scheduledTasks.deletedTask': '已删除：{name}',
   'scheduledTasks.useLocal': '使用本机版本',
   'scheduledTasks.useRemote': '使用远端版本',
   'scheduledTasks.keepBoth': '保留两者',
-  'scheduledTasks.remoteOnly': 'Local 模式下任务只读。请切换到 Remote 或 Hybrid 后再修改。',
+  'scheduledTasks.remoteOnly':
+    'Local 模式下任务只读。请切换到 Remote 或 Hybrid 后再修改。',
   'scheduledTasks.signInHint': '请登录远程控制台后修改设备任务。',
   'scheduledTasks.createSummary': '新增定时任务',
   'scheduledTasks.updateSummary': '更新定时任务',
   'scheduledTasks.deleteSummary': '删除定时任务',
   'scheduledTasks.resolveSummary': '解决定时任务冲突',
   'deviceControl.title': '设备控制',
-  'deviceControl.description': '向已绑定的设备下发一键操作指令，指令进入队列后等待设备执行。',
+  'deviceControl.description':
+    '向已绑定的设备下发一键操作指令，指令进入队列后等待设备执行。',
   'deviceControl.noDevice': '暂无可用设备',
-  'deviceControl.noDeviceHint': '请先在记录或设置页面绑定设备，绑定后即可下发操作指令。',
+  'deviceControl.noDeviceHint':
+    '请先在记录或设置页面绑定设备，绑定后即可下发操作指令。',
   'deviceControl.refresh': '刷新',
   'deviceControl.actionsTitle': '快捷操作',
-  'deviceControl.actionsSubtitle': '指令通过队列下发，设备上线后自动执行，执行结果实时刷新。',
+  'deviceControl.actionsSubtitle':
+    '指令通过队列下发，设备上线后自动执行，执行结果实时刷新。',
   'deviceControl.action.ring': '恢复响铃',
-  'deviceControl.restoreRingingHint': '恢复正常响铃模式；不会播放声音，也不是设备定位功能。',
+  'deviceControl.restoreRingingHint':
+    '恢复正常响铃模式；不会播放声音，也不是设备定位功能。',
   'deviceControl.action.silent': '静音',
   'deviceControl.action.vibrate': '振动',
   'deviceControl.action.dnd': '勿扰模式',
@@ -501,11 +541,12 @@ const zhCnMessages: Messages = {
   'deviceControl.historyTitle': '执行记录',
   'deviceControl.historySubtitle': '最近下发的操作指令及其执行状态。',
   'deviceControl.historyEmpty': '暂无操作记录',
-  'deviceControl.historyEmptyMessage': '下发快捷操作后，这里会显示指令的执行状态。',
+  'deviceControl.historyEmptyMessage':
+    '下发快捷操作后，这里会显示指令的执行状态。',
   'deviceControl.status.pending': '等待执行',
   'deviceControl.status.done': '已完成',
   'deviceControl.status.failed': '执行失败',
-  'deviceControl.failureHint': '失败原因：{reason}'
+  'deviceControl.failureHint': '失败原因：{reason}',
 }
 
 const enMessages: Messages = {
@@ -514,10 +555,13 @@ const enMessages: Messages = {
   'locale.zh-CN': 'Simplified Chinese',
   'locale.zh-TW': 'Traditional Chinese',
   'layout.workspace': 'Workspace',
-  'layout.workspaceDesc': 'Switch pages without losing visual hierarchy or working rhythm.',
+  'layout.workspaceDesc':
+    'Switch pages without losing visual hierarchy or working rhythm.',
   'layout.keepaliveTitle': 'Keep-alive tip',
-  'layout.keepaliveBody': 'If the page stops responding, first confirm the remote backend and Android Agent are still online.',
-  'layout.footerHint': 'If the page becomes unresponsive, verify backend reachability, device heartbeats, and network connectivity.',
+  'layout.keepaliveBody':
+    'If the page stops responding, first confirm the remote backend and Android Agent are still online.',
+  'layout.footerHint':
+    'If the page becomes unresponsive, verify backend reachability, device heartbeats, and network connectivity.',
   'layout.logout': 'Log out',
   'layout.language': 'Language',
   'layout.nav.group.overview': 'Overview',
@@ -584,13 +628,16 @@ const enMessages: Messages = {
   'login.submit': 'Enter WebUI',
   'login.submitting': 'Verifying connection...',
   'login.bootstrap': 'Bootstrap admin',
-  'login.bootstrapHint': 'The backend has no admin yet. Configure RELAY_ADMIN_USERNAME and RELAY_ADMIN_PASSWORD in backend/.env, then restart the service.',
+  'login.bootstrapHint':
+    'The backend has no admin yet. Configure RELAY_ADMIN_USERNAME and RELAY_ADMIN_PASSWORD in backend/.env, then restart the service.',
   'overview.title': 'Overview',
-  'overview.description': 'Inspect backend status, connected devices, and control-plane availability from the remote console.',
+  'overview.description':
+    'Inspect backend status, connected devices, and control-plane availability from the remote console.',
   'overview.loadingTitle': 'Loading overview',
   'overview.loadingMessage': 'Summarizing apps, records, and sender status.',
   'overview.refresh': 'Refresh overview',
-  'overview.remoteDescription': 'Remote backend dashboard for system health and connected Android agents.',
+  'overview.remoteDescription':
+    'Remote backend dashboard for system health and connected Android agents.',
   'overview.metric.service': 'Service',
   'overview.metric.users': 'Users',
   'overview.metric.usersHelper': 'Provisioned backend users',
@@ -598,16 +645,19 @@ const enMessages: Messages = {
   'overview.metric.devicesRemoteHelper': 'Registered Android agents',
   'overview.metric.database': 'Database',
   'overview.endpointsTitle': 'Endpoints',
-  'overview.endpointsSubtitle': 'Resolved backend URLs for local and optional public access.',
+  'overview.endpointsSubtitle':
+    'Resolved backend URLs for local and optional public access.',
   'overview.endpoint.local': 'Local',
   'overview.endpoint.public': 'Public',
   'overview.endpoint.publicEmpty': 'Not configured',
   'overview.metric.appCount': 'Apps',
   'overview.metric.appCountHelper': 'Total apps under console control',
   'overview.metric.blockedCount': 'Input blocked',
-  'overview.metric.blockedCountHelper': 'Apps with verification interception enabled',
+  'overview.metric.blockedCountHelper':
+    'Apps with verification interception enabled',
   'overview.metric.forwardingCount': 'Forwarding apps',
-  'overview.metric.forwardingCountHelper': 'Apps with notification forwarding enabled',
+  'overview.metric.forwardingCountHelper':
+    'Apps with notification forwarding enabled',
   'overview.metric.recordCount': 'Recent records',
   'overview.metric.recordCountHelper': 'Record count from the latest summary',
   'overview.metric.senderTotal': 'Senders',
@@ -615,42 +665,53 @@ const enMessages: Messages = {
   'overview.metric.senderEnabled': 'Enabled senders',
   'overview.metric.senderEnabledHelper': 'Senders currently enabled',
   'overview.metric.senderAppNotifyEnabled': 'App notify senders',
-  'overview.metric.senderAppNotifyEnabledHelper': 'Senders that can receive app notifications',
+  'overview.metric.senderAppNotifyEnabledHelper':
+    'Senders that can receive app notifications',
   'overview.metric.version': 'Current version',
   'overview.metric.versionHelper': 'Version code {code}',
   'apps.title': 'App Control',
-  'apps.description': 'Manage application-level forwarding, blocking, and templates for the selected device.',
+  'apps.description':
+    'Manage application-level forwarding, blocking, and templates for the selected device.',
   'apps.loadingTitle': 'Loading apps',
   'apps.loadingMessage': 'Merging installed apps with current config.',
   'apps.refresh': 'Refresh apps',
   'apps.searchPlaceholder': 'Search package or app name',
   'apps.listTitle': 'App list',
-  'apps.listSubtitle': 'Showing {filtered} / {total} apps. Template fields save automatically on blur.',
+  'apps.listSubtitle':
+    'Showing {filtered} / {total} apps. Template fields save automatically on blur.',
   'apps.table.app': 'App',
   'apps.table.package': 'Package',
   'apps.table.blocked': 'Block auto input',
   'apps.table.sourceMode': 'Notification source state',
   'apps.table.template': 'Template',
-  'apps.remoteDescription': 'Manage application-level forwarding, blocking, and templates for the selected device via queued device commands.',
+  'apps.remoteDescription':
+    'Manage application-level forwarding, blocking, and templates for the selected device via queued device commands.',
   'apps.metric.tracked': 'Tracked apps',
-  'apps.metric.trackedHelper': 'Application entries stored in the selected device mirror.',
+  'apps.metric.trackedHelper':
+    'Application entries stored in the selected device mirror.',
   'apps.metric.blocked': 'Blocked apps',
   'apps.metric.blockedHelper': 'Apps where auto input is blocked.',
   'apps.metric.enabledSources': 'Enabled sources',
-  'apps.metric.enabledSourcesHelper': 'Sources allowed into app notification processing.',
+  'apps.metric.enabledSourcesHelper':
+    'Sources allowed into app notification processing.',
   'apps.metric.routingAssets': 'Routing assets',
-  'apps.metric.routingAssetsHelper': 'Notify routes, SMS rules, and forward filters in the selected device mirror.',
+  'apps.metric.routingAssetsHelper':
+    'Notify routes, SMS rules, and forward filters in the selected device mirror.',
   'apps.addTitle': 'Add application',
-  'apps.addSubtitle': 'Manual app entries are useful before an Android Agent has uploaded the full local app catalog.',
+  'apps.addSubtitle':
+    'Manual app entries are useful before an Android Agent has uploaded the full local app catalog.',
   'apps.packagePlaceholder': 'For example: com.example.app',
   'apps.labelPlaceholder': 'Display label',
   'apps.addAction': 'Add app',
   'apps.packageRequired': 'Package name is required.',
-  'apps.filteredSubtitle': 'Showing {filtered} / {total} application entries from the selected device mirror.',
+  'apps.filteredSubtitle':
+    'Showing {filtered} / {total} application entries from the selected device mirror.',
   'apps.emptyFilteredTitle': 'No matching applications',
-  'apps.emptyFilteredMessage': 'Adjust the search keyword or wait for an Android Agent to sync app metadata.',
+  'apps.emptyFilteredMessage':
+    'Adjust the search keyword or wait for an Android Agent to sync app metadata.',
   'apps.emptyTitle': 'No applications yet',
-  'apps.emptyMessage': 'Create an app entry above or wait for the first Android Agent sync.',
+  'apps.emptyMessage':
+    'Create an app entry above or wait for the first Android Agent sync.',
   'apps.badge.blocked': 'Blocked',
   'apps.badge.allowed': 'Allowed',
   'apps.badge.forwardingEnabled': 'Forwarding enabled',
@@ -662,11 +723,13 @@ const enMessages: Messages = {
   'apps.sourceMode.ENABLED': 'Enabled',
   'apps.sourceMode.DISABLED': 'Disabled',
   'records.title': 'Records',
-  'records.description': 'Review recent forwarding, extracted codes, and source details for troubleshooting.',
+  'records.description':
+    'Review recent forwarding, extracted codes, and source details for troubleshooting.',
   'records.loadingTitle': 'Loading records',
   'records.loadingMessage': 'Reading the latest 80 records.',
   'records.refresh': 'Refresh records',
-  'records.remoteDescription': 'Inspect records uploaded by Android agents; switch to all devices to include history from revoked devices.',
+  'records.remoteDescription':
+    'Inspect records uploaded by Android agents; switch to all devices to include history from revoked devices.',
   'records.allDevices': 'All devices (including revoked)',
   'records.deviceBadge': 'device #{deviceId}',
   'records.revokedDeviceBadge': 'revoked device #{deviceId}',
@@ -678,9 +741,11 @@ const enMessages: Messages = {
   'records.filtersTitle': 'Active filters',
   'records.filtersClear': 'Clear filters',
   'records.empty': 'No records yet',
-  'records.emptyMessage': 'There are no forwarding or recognition records to show yet.',
+  'records.emptyMessage':
+    'There are no forwarding or recognition records to show yet.',
   'records.classificationTitle': 'Record categories',
-  'records.classificationSubtitle': 'Match the four app tabs so SMS, notifications, and calls stay separated.',
+  'records.classificationSubtitle':
+    'Match the four app tabs so SMS, notifications, and calls stay separated.',
   'records.emptyTab': 'No {label}',
   'records.emptyTabMessage': 'There are no records in this category yet.',
   'records.tab.code': 'Code',
@@ -706,24 +771,30 @@ const enMessages: Messages = {
   'records.smsCode': 'Code: {code}',
   'records.package': 'Package: {packageName}',
   'senders.title': 'Sender Management',
-  'senders.description': 'Manage sender definitions stored inside the selected device mirror.',
+  'senders.description':
+    'Manage sender definitions stored inside the selected device mirror.',
   'senders.loadingTitle': 'Loading senders',
   'senders.loadingMessage': 'Reading configured senders.',
   'senders.refresh': 'Refresh senders',
   'senders.newTitle': 'Create sender',
-  'senders.newSubtitle': 'Enter a name and sender type first, then complete the structured fields.',
+  'senders.newSubtitle':
+    'Enter a name and sender type first, then complete the structured fields.',
   'senders.namePlaceholder': 'Name',
   'senders.jsonPlaceholder': 'jsonSetting',
   'senders.create': 'Create sender',
   'senders.emptyTitle': 'No senders yet',
-  'senders.emptyMessage': 'Create your first sender to see its scope and configuration here.',
-  'senders.remoteDescription': 'Manage sender definitions for the selected device through queued config commands.',
+  'senders.emptyMessage':
+    'Create your first sender to see its scope and configuration here.',
+  'senders.remoteDescription':
+    'Manage sender definitions for the selected device through queued config commands.',
   'senders.metric.total': 'Total senders',
-  'senders.metric.totalHelper': 'All sender definitions in the selected device mirror.',
+  'senders.metric.totalHelper':
+    'All sender definitions in the selected device mirror.',
   'senders.metric.enabled': 'Enabled',
   'senders.metric.enabledHelper': 'Senders currently active for dispatch.',
   'senders.metric.appNotify': 'App notify capable',
-  'senders.metric.appNotifyHelper': 'Senders allowed to receive app notifications.',
+  'senders.metric.appNotifyHelper':
+    'Senders allowed to receive app notifications.',
   'senders.linkedRules': '{count} linked rule(s)',
   'senders.subscription.smsCode': 'Code SMS',
   'senders.subscription.smsPlain': 'Plain SMS',
@@ -759,18 +830,24 @@ const enMessages: Messages = {
   'appearance.system': 'System',
   'appearance.light': 'Light',
   'appearance.dark': 'Dark',
-  'settings.description': 'Set category handling and review source and sender summaries.',
+  'settings.description':
+    'Set category handling and review source and sender summaries.',
   'settings.loadingTitle': 'Loading settings',
   'settings.loadingMessage': 'Syncing current runtime settings.',
   'settings.refresh': 'Refresh settings',
-  'settings.remoteDescription': 'Set global and category handling for the selected device. Edit source states and sender subscriptions in Automation.',
+  'settings.remoteDescription':
+    'Set global and category handling for the selected device. Edit source states and sender subscriptions in Automation.',
   'settings.controlPlaneTitle': 'Processing switches',
-  'settings.controlPlaneSubtitle': 'Global switches affect the effective handling mode for every category.',
-  'settings.controlPlaneUnavailableMessage': 'This device config does not include control-plane v2 yet.',
-  'settings.deviceConfigUpgradeRequired': 'Update the Android app on this device before editing forwarding configuration.',
+  'settings.controlPlaneSubtitle':
+    'Global switches affect the effective handling mode for every category.',
+  'settings.controlPlaneUnavailableMessage':
+    'This device config does not include control-plane v2 yet.',
+  'settings.deviceConfigUpgradeRequired':
+    'Update the Android app on this device before editing forwarding configuration.',
   'settings.externalDeliveryEnabled': 'Allow external delivery',
   'settings.categoriesTitle': 'Category handling',
-  'settings.categoriesSubtitle': 'Turn a category off, process it locally, or forward through configured routes and senders.',
+  'settings.categoriesSubtitle':
+    'Turn a category off, process it locally, or forward through configured routes and senders.',
   'settings.effectiveMode': 'Effective',
   'settings.mode.OFF': 'Off',
   'settings.mode.LOCAL_ONLY': 'Local only',
@@ -781,7 +858,8 @@ const enMessages: Messages = {
   'settings.category.callStart': 'Call started',
   'settings.category.callFinal': 'Call ended',
   'settings.summaryTitle': 'Source and sender summary',
-  'settings.summarySubtitle': 'Counts reflect source states and enabled sender subscriptions for the selected device.',
+  'settings.summarySubtitle':
+    'Counts reflect source states and enabled sender subscriptions for the selected device.',
   'settings.sourceSummary': 'Application sources',
   'settings.senderSummary': 'Enabled sender subscriptions',
   'settings.cloudTitle': 'Device config state',
@@ -789,21 +867,27 @@ const enMessages: Messages = {
   'settings.saveCloudSnapshot': 'Queue device config command',
   'settings.resetEditor': 'Reset editor',
   'settings.accountTitle': 'Admin account',
-  'settings.accountSubtitle': 'Change the password for the currently signed-in administrator.',
+  'settings.accountSubtitle':
+    'Change the password for the currently signed-in administrator.',
   'settings.accountCurrentPassword': 'Current password',
   'settings.accountNewPassword': 'New password',
   'settings.accountSavePassword': 'Update password',
   'settings.accountPasswordUpdated': 'Password updated',
   'settings.section.module': 'Module toggles',
-  'settings.section.moduleSubtitle': 'Control whether Relay continues processing events at all.',
+  'settings.section.moduleSubtitle':
+    'Control whether Relay continues processing events at all.',
   'settings.section.verification': 'Verification features',
-  'settings.section.verificationSubtitle': 'Control code notifications, copying, and auto input.',
+  'settings.section.verificationSubtitle':
+    'Control code notifications, copying, and auto input.',
   'settings.section.relay': 'Forwarding & alerts',
-  'settings.section.relaySubtitle': 'Affects the forwarding path and local hints.',
+  'settings.section.relaySubtitle':
+    'Affects the forwarding path and local hints.',
   'settings.section.state': 'Current state',
-  'settings.section.stateSubtitle': 'Quickly verify whether the key capabilities are currently enabled.',
+  'settings.section.stateSubtitle':
+    'Quickly verify whether the key capabilities are currently enabled.',
   'settings.moduleEnabled': 'Module master switch',
-  'settings.moduleEnabledHint': 'Turning this off stops verification handling and forwarding.',
+  'settings.moduleEnabledHint':
+    'Turning this off stops verification handling and forwarding.',
   'settings.verboseLog': 'Verbose log',
   'settings.verboseLogHint': 'Record more runtime details for troubleshooting.',
   'settings.recovery': 'Keep-alive recovery',
@@ -811,7 +895,8 @@ const enMessages: Messages = {
   'settings.verificationEnabled': 'Verification features',
   'settings.copyToClipboard': 'Copy verification code',
   'settings.blockSms': 'Intercept verification SMS',
-  'settings.blockSmsHint': 'Warning: the SMS app will not receive the message after successful extraction.',
+  'settings.blockSmsHint':
+    'Warning: the SMS app will not receive the message after successful extraction.',
   'settings.autoInput': 'Auto input',
   'settings.autoEnter': 'Auto enter',
   'settings.relayEnabled': 'Forwarding',
@@ -821,33 +906,43 @@ const enMessages: Messages = {
   'settings.badge.verification': 'Verification {state}',
   'settings.badge.relay': 'Forwarding {state}',
   'analytics.title': 'Analytics',
-  'analytics.description': 'Inspect synchronized record volume, device activity, and selected-device config revision history from the remote backend.',
+  'analytics.description':
+    'Inspect synchronized record volume, device activity, and selected-device config revision history from the remote backend.',
   'analytics.loadingTitle': 'Loading analytics',
-  'analytics.loadingMessage': 'Summarizing all-time, 7-day, and 30-day windows.',
+  'analytics.loadingMessage':
+    'Summarizing all-time, 7-day, and 30-day windows.',
   'analytics.refresh': 'Refresh analytics',
-  'analytics.remoteDescription': 'Inspect synchronized record volume, device activity, and selected-device config revision history from the remote backend.',
+  'analytics.remoteDescription':
+    'Inspect synchronized record volume, device activity, and selected-device config revision history from the remote backend.',
   'analytics.metric.cloudRevision': 'Device revision',
-  'analytics.metric.cloudRevisionHelper': 'Latest mirrored revision for the selected device.',
+  'analytics.metric.cloudRevisionHelper':
+    'Latest mirrored revision for the selected device.',
   'analytics.metric.smsCode': 'SMS codes',
   'analytics.metric.smsCodeHelper': 'Uploaded verification-code messages.',
   'analytics.metric.smsPlain': 'Plain SMS',
   'analytics.metric.smsPlainHelper': 'Uploaded non-code SMS messages.',
   'analytics.metric.appNotify': 'App notify',
-  'analytics.metric.appNotifyHelper': 'Uploaded application notification records.',
+  'analytics.metric.appNotifyHelper':
+    'Uploaded application notification records.',
   'analytics.metric.callNotify': 'Call notify',
   'analytics.metric.callNotifyHelper': 'Uploaded call-state records.',
   'analytics.auditTitle': 'Recent config audit',
-  'analytics.auditSubtitle': 'Every config command queued for the selected device is recorded here with actor identity.',
+  'analytics.auditSubtitle':
+    'Every config command queued for the selected device is recorded here with actor identity.',
   'analytics.auditEmptyTitle': 'No config audit logs yet',
-  'analytics.auditEmptyMessage': 'Queue the first device config command to start building revision history.',
+  'analytics.auditEmptyMessage':
+    'Queue the first device config command to start building revision history.',
   'analytics.auditRevision': 'revision #{revision}',
   'analytics.auditActor': 'actor #{actorId}',
   'analytics.deviceActivityTitle': 'Device activity',
-  'analytics.deviceActivitySubtitle': 'Tracked devices: {total}, active devices: {active}.',
+  'analytics.deviceActivitySubtitle':
+    'Tracked devices: {total}, active devices: {active}.',
   'analytics.deviceEmptyTitle': 'No devices yet',
-  'analytics.deviceEmptyMessage': 'Generate a bind code and finish Android Agent registration to populate this view.',
+  'analytics.deviceEmptyMessage':
+    'Generate a bind code and finish Android Agent registration to populate this view.',
   'analytics.rangeTitle': 'Time window',
-  'analytics.rangeSubtitle': 'Switch the active time range. Cards and sender tables update together.',
+  'analytics.rangeSubtitle':
+    'Switch the active time range. Cards and sender tables update together.',
   'analytics.range.all': 'All time',
   'analytics.range.7d': 'Last 7 days',
   'analytics.range.30d': 'Last 30 days',
@@ -858,7 +953,8 @@ const enMessages: Messages = {
   'analytics.metric.fail': 'Auto input failed',
   'analytics.metric.total': 'Total messages',
   'analytics.tableTitle': 'Sender performance',
-  'analytics.tableSubtitle': 'Review configuration, enablement, and delivery results by sender type.',
+  'analytics.tableSubtitle':
+    'Review configuration, enablement, and delivery results by sender type.',
   'analytics.table.type': 'Sender type',
   'analytics.table.configured': 'Configured',
   'analytics.table.enabled': 'Enabled',
@@ -866,18 +962,25 @@ const enMessages: Messages = {
   'analytics.table.success': 'Success',
   'analytics.table.failed': 'Failed',
   'advanced.title': 'Devices',
-  'advanced.description': 'Generate bind codes and manage registered Android agents.',
+  'advanced.description':
+    'Generate bind codes and manage registered Android agents.',
   'advanced.loadingTitle': 'Loading advanced settings',
-  'advanced.loadingMessage': 'Syncing advanced entry points, alerts, intercept rules, and WebUI settings.',
+  'advanced.loadingMessage':
+    'Syncing advanced entry points, alerts, intercept rules, and WebUI settings.',
   'advanced.refresh': 'Refresh advanced',
-  'advanced.remoteDescription': 'Manage remote Android agents, generate one-time bind codes, and control device availability.',
+  'advanced.remoteDescription':
+    'Manage remote Android agents, generate one-time bind codes, and control device availability.',
   'advanced.bindTitle': 'Bind code',
-  'advanced.bindSubtitle': 'Generate a one-time code, then paste it into the Android Remote Agent screen.',
+  'advanced.bindSubtitle':
+    'Generate a one-time code, then paste it into the Android Remote Agent screen.',
   'advanced.bindGenerate': 'Generate bind code',
-  'advanced.bindQrHint': 'You can also scan this code from Android; the plain bind code remains available as a fallback.',
+  'advanced.bindQrHint':
+    'You can also scan this code from Android; the plain bind code remains available as a fallback.',
   'advanced.noAgentsTitle': 'No agents yet',
-  'advanced.noAgentsSubtitle': 'Generate a bind code above, then finish the bind flow from Android.',
-  'advanced.noAgentsBody': 'The first heartbeat will bring the device into this list automatically.',
+  'advanced.noAgentsSubtitle':
+    'Generate a bind code above, then finish the bind flow from Android.',
+  'advanced.noAgentsBody':
+    'The first heartbeat will bring the device into this list automatically.',
   'advanced.deviceRenamePrompt': 'Display name',
   'advanced.deviceRename': 'Rename',
   'advanced.deviceDisable': 'Disable',
@@ -885,17 +988,23 @@ const enMessages: Messages = {
   'advanced.deviceRevoke': 'Revoke',
   'advanced.deviceRevokeConfirm': 'Revoke this device?',
   'advanced.entryTitle': 'Advanced entry points',
-  'advanced.entrySubtitle': 'Group capabilities the same way as the app instead of mixing everything into one page.',
+  'advanced.entrySubtitle':
+    'Group capabilities the same way as the app instead of mixing everything into one page.',
   'advanced.entry.relayTitle': 'Forwarding',
-  'advanced.entry.relaySubtitle': 'Senders, app notification forwarding, filters, and record settings',
+  'advanced.entry.relaySubtitle':
+    'Senders, app notification forwarding, filters, and record settings',
   'advanced.entry.alertsTitle': 'Alerts',
-  'advanced.entry.alertsSubtitle': 'Toast, status-bar notifications, and recovery reminders',
+  'advanced.entry.alertsSubtitle':
+    'Toast, status-bar notifications, and recovery reminders',
   'advanced.entry.interceptTitle': 'Intercept & filters',
-  'advanced.entry.interceptSubtitle': 'SMS blacklist, deletion, and blocking rules',
+  'advanced.entry.interceptSubtitle':
+    'SMS blacklist, deletion, and blocking rules',
   'advanced.entry.webuiTitle': 'WebUI',
-  'advanced.entry.webuiSubtitle': 'LAN access and current WebUI service capability',
+  'advanced.entry.webuiSubtitle':
+    'LAN access and current WebUI service capability',
   'advanced.relayTitle': 'Forwarding',
-  'advanced.relaySubtitle': 'This corresponds to the forwarding section in the app and jumps directly to those workspaces.',
+  'advanced.relaySubtitle':
+    'This corresponds to the forwarding section in the app and jumps directly to those workspaces.',
   'advanced.relay.senderTotal': 'Total senders',
   'advanced.relay.senderEnabled': 'Enabled senders',
   'advanced.relay.senderAppNotifyEnabled': 'App notify senders',
@@ -903,17 +1012,23 @@ const enMessages: Messages = {
   'advanced.relay.openApps': 'Open app control',
   'advanced.relay.openRecords': 'Open records',
   'advanced.alertsTitle': 'Alerts',
-  'advanced.alertsSubtitle': 'Keep reminder-related toggles together, closer to the app’s advanced entry.',
+  'advanced.alertsSubtitle':
+    'Keep reminder-related toggles together, closer to the app’s advanced entry.',
   'advanced.alerts.toast': 'Toast hints',
-  'advanced.alerts.toastHint': 'Show a local hint when processing succeeds or fails.',
+  'advanced.alerts.toastHint':
+    'Show a local hint when processing succeeds or fails.',
   'advanced.alerts.notification': 'Status-bar notifications',
-  'advanced.alerts.notificationHint': 'Show a notification after a verification code is extracted.',
+  'advanced.alerts.notificationHint':
+    'Show a notification after a verification code is extracted.',
   'advanced.alerts.recovery': 'Keep-alive recovery',
-  'advanced.alerts.recoveryHint': 'Used when the app is terminated by the system.',
+  'advanced.alerts.recoveryHint':
+    'Used when the app is terminated by the system.',
   'advanced.interceptTitle': 'Intercept & filters',
-  'advanced.interceptSubtitle': 'Like the app, start with the master switch and then edit numbers, prefixes, regexes, and content rules.',
+  'advanced.interceptSubtitle':
+    'Like the app, start with the master switch and then edit numbers, prefixes, regexes, and content rules.',
   'advanced.intercept.enable': 'Enable SMS blacklist',
-  'advanced.intercept.enableHint': 'Support number, prefix, regex, and content matching.',
+  'advanced.intercept.enableHint':
+    'Support number, prefix, regex, and content matching.',
   'advanced.intercept.delete': 'Delete matching SMS',
   'advanced.intercept.block': 'Block matching processing',
   'advanced.intercept.numbers': 'Blacklisted numbers',
@@ -925,11 +1040,14 @@ const enMessages: Messages = {
   'advanced.intercept.content': 'Blacklist content',
   'advanced.intercept.contentHint': 'Example: unsubscribe T, reply TD',
   'advanced.webuiTitle': 'WebUI',
-  'advanced.webuiSubtitle': 'Keep WebUI-specific settings here instead of mixing them with intercept rules.',
+  'advanced.webuiSubtitle':
+    'Keep WebUI-specific settings here instead of mixing them with intercept rules.',
   'advanced.webui.allowLan': 'Allow LAN access',
-  'advanced.webui.allowLanHint': 'When enabled, the current LAN address can access the WebUI.',
+  'advanced.webui.allowLanHint':
+    'When enabled, the current LAN address can access the WebUI.',
   'advanced.scheduledTasksTitle': 'Scheduled tasks',
-  'advanced.scheduledTasksSubtitle': 'Send SMS on a schedule with Cron expressions.',
+  'advanced.scheduledTasksSubtitle':
+    'Send SMS on a schedule with Cron expressions.',
   'advanced.scheduledTasksOpen': 'Open scheduled tasks',
   'scheduledTasks.title': 'Scheduled tasks',
   'scheduledTasks.description': 'Send SMS on a schedule with Cron expressions.',
@@ -940,19 +1058,25 @@ const enMessages: Messages = {
   'scheduledTasks.deviceTitle': 'Target device',
   'scheduledTasks.deviceSubtitle': 'Device time zone: {timeZone}',
   'scheduledTasks.capabilityReady': 'Remote scheduled tasks supported',
-  'scheduledTasks.capabilityUnavailable': 'Device has not reported scheduled task support',
+  'scheduledTasks.capabilityUnavailable':
+    'Device has not reported scheduled task support',
   'scheduledTasks.heartbeatFresh': 'Heartbeat received within 15 minutes',
-  'scheduledTasks.heartbeatStale': 'Heartbeat is older than 15 minutes or unavailable',
-  'scheduledTasks.writeUnavailable': 'Edits require a device that supports scheduled tasks and sent a heartbeat within 15 minutes.',
+  'scheduledTasks.heartbeatStale':
+    'Heartbeat is older than 15 minutes or unavailable',
+  'scheduledTasks.writeUnavailable':
+    'Edits require a device that supports scheduled tasks and sent a heartbeat within 15 minutes.',
   'scheduledTasks.commandState': 'Config revision #{revision} · {status}',
-  'scheduledTasks.listSubtitle': 'Tasks run in the device time zone. Queued changes wait for Android Agent acknowledgement.',
+  'scheduledTasks.listSubtitle':
+    'Tasks run in the device time zone. Queued changes wait for Android Agent acknowledgement.',
   'scheduledTasks.noDevice': 'No devices available',
   'scheduledTasks.noDeviceHint': 'Bind an Android Agent first.',
   'scheduledTasks.loadingTitle': 'Loading scheduled tasks',
   'scheduledTasks.createTitle': 'New task',
   'scheduledTasks.editTitle': 'Edit task',
-  'scheduledTasks.formSubtitle': 'Cron expressions use the device time zone and send SMS to the listed numbers.',
-  'scheduledTasks.requiredFields': 'Enter a name, Cron expression, phone number, and message.',
+  'scheduledTasks.formSubtitle':
+    'Cron expressions use the device time zone and send SMS to the listed numbers.',
+  'scheduledTasks.requiredFields':
+    'Enter a name, Cron expression, phone number, and message.',
   'scheduledTasks.field.name': 'Task name',
   'scheduledTasks.field.cron': 'Cron expression',
   'scheduledTasks.field.simSlot': 'SIM slot',
@@ -965,41 +1089,50 @@ const enMessages: Messages = {
   'scheduledTasks.editAction': 'Edit',
   'scheduledTasks.deleteConfirm': 'Delete scheduled task “{name}”?',
   'scheduledTasks.conflictsTitle': 'Task conflicts',
-  'scheduledTasks.conflictsSubtitle': 'Choose the local version, remote version, or keep both non-deleted versions.',
+  'scheduledTasks.conflictsSubtitle':
+    'Choose the local version, remote version, or keep both non-deleted versions.',
   'scheduledTasks.localVersion': 'Local',
   'scheduledTasks.remoteVersion': 'Remote',
   'scheduledTasks.deletedTask': 'Deleted: {name}',
   'scheduledTasks.useLocal': 'Use local',
   'scheduledTasks.useRemote': 'Use remote',
   'scheduledTasks.keepBoth': 'Keep both',
-  'scheduledTasks.remoteOnly': 'Tasks are read-only in Local mode. Switch to Remote or Hybrid before editing.',
-  'scheduledTasks.signInHint': 'Sign in to the remote console before editing device tasks.',
+  'scheduledTasks.remoteOnly':
+    'Tasks are read-only in Local mode. Switch to Remote or Hybrid before editing.',
+  'scheduledTasks.signInHint':
+    'Sign in to the remote console before editing device tasks.',
   'scheduledTasks.createSummary': 'Create scheduled task',
   'scheduledTasks.updateSummary': 'Update scheduled task',
   'scheduledTasks.deleteSummary': 'Delete scheduled task',
   'scheduledTasks.resolveSummary': 'Resolve scheduled task conflict',
   'deviceControl.title': 'Device Control',
-  'deviceControl.description': 'Send one-shot commands to bound devices. Commands are queued and executed when the device comes online.',
+  'deviceControl.description':
+    'Send one-shot commands to bound devices. Commands are queued and executed when the device comes online.',
   'deviceControl.noDevice': 'No devices available',
-  'deviceControl.noDeviceHint': 'Bind a device first from the records or settings page, then commands can be sent here.',
+  'deviceControl.noDeviceHint':
+    'Bind a device first from the records or settings page, then commands can be sent here.',
   'deviceControl.refresh': 'Refresh',
   'deviceControl.actionsTitle': 'Quick actions',
-  'deviceControl.actionsSubtitle': 'Commands are queued and executed automatically once the device is online. Results refresh in real time.',
+  'deviceControl.actionsSubtitle':
+    'Commands are queued and executed automatically once the device is online. Results refresh in real time.',
   'deviceControl.action.ring': 'Restore ringing',
-  'deviceControl.restoreRingingHint': 'Restores normal ringing mode. It does not play a sound or locate the device.',
+  'deviceControl.restoreRingingHint':
+    'Restores normal ringing mode. It does not play a sound or locate the device.',
   'deviceControl.action.silent': 'Silent',
   'deviceControl.action.vibrate': 'Vibrate',
   'deviceControl.action.dnd': 'Do Not Disturb',
   'deviceControl.action.allowAll': 'Allow all notifications',
   'deviceControl.action.unknown': 'Unknown action',
   'deviceControl.historyTitle': 'Execution history',
-  'deviceControl.historySubtitle': 'Recently queued commands and their execution status.',
+  'deviceControl.historySubtitle':
+    'Recently queued commands and their execution status.',
   'deviceControl.historyEmpty': 'No commands yet',
-  'deviceControl.historyEmptyMessage': 'Once a quick action is sent, its execution status appears here.',
+  'deviceControl.historyEmptyMessage':
+    'Once a quick action is sent, its execution status appears here.',
   'deviceControl.status.pending': 'Pending',
   'deviceControl.status.done': 'Done',
   'deviceControl.status.failed': 'Failed',
-  'deviceControl.failureHint': 'Failure reason: {reason}'
+  'deviceControl.failureHint': 'Failure reason: {reason}',
 }
 
 const zhTwMessages: Messages = {
@@ -1022,15 +1155,18 @@ const zhTwMessages: Messages = {
   'scheduledTasks.capabilityUnavailable': '裝置尚未回報定時任務能力',
   'scheduledTasks.heartbeatFresh': '最近 15 分鐘內收到心跳',
   'scheduledTasks.heartbeatStale': '最近心跳超過 15 分鐘或無法使用',
-  'scheduledTasks.writeUnavailable': '只有支援定時任務且最近 15 分鐘內有心跳的裝置可以接收修改。',
+  'scheduledTasks.writeUnavailable':
+    '只有支援定時任務且最近 15 分鐘內有心跳的裝置可以接收修改。',
   'scheduledTasks.commandState': '設定修訂 #{revision} · {status}',
-  'scheduledTasks.listSubtitle': '任務依裝置時區執行；已排隊的修改會等待 Android Agent 確認。',
+  'scheduledTasks.listSubtitle':
+    '任務依裝置時區執行；已排隊的修改會等待 Android Agent 確認。',
   'scheduledTasks.noDevice': '暫無可用裝置',
   'scheduledTasks.noDeviceHint': '請先綁定 Android Agent。',
   'scheduledTasks.loadingTitle': '正在載入定時任務',
   'scheduledTasks.createTitle': '新增任務',
   'scheduledTasks.editTitle': '編輯任務',
-  'scheduledTasks.formSubtitle': 'Cron 表達式使用裝置時區，並傳送簡訊至指定號碼。',
+  'scheduledTasks.formSubtitle':
+    'Cron 表達式使用裝置時區，並傳送簡訊至指定號碼。',
   'scheduledTasks.requiredFields': '請填寫任務名稱、Cron 表達式、號碼和內容。',
   'scheduledTasks.field.name': '任務名稱',
   'scheduledTasks.field.cron': 'Cron 表達式',
@@ -1043,14 +1179,16 @@ const zhTwMessages: Messages = {
   'scheduledTasks.editAction': '編輯',
   'scheduledTasks.deleteConfirm': '刪除定時任務「{name}」？',
   'scheduledTasks.conflictsTitle': '任務衝突',
-  'scheduledTasks.conflictsSubtitle': '選擇本機版本、遠端版本，或保留兩個未刪除版本。',
+  'scheduledTasks.conflictsSubtitle':
+    '選擇本機版本、遠端版本，或保留兩個未刪除版本。',
   'scheduledTasks.localVersion': '本機',
   'scheduledTasks.remoteVersion': '遠端',
   'scheduledTasks.deletedTask': '已刪除：{name}',
   'scheduledTasks.useLocal': '使用本機版本',
   'scheduledTasks.useRemote': '使用遠端版本',
   'scheduledTasks.keepBoth': '保留兩者',
-  'scheduledTasks.remoteOnly': 'Local 模式下任務為唯讀。請切換至 Remote 或 Hybrid 後再修改。',
+  'scheduledTasks.remoteOnly':
+    'Local 模式下任務為唯讀。請切換至 Remote 或 Hybrid 後再修改。',
   'scheduledTasks.signInHint': '請登入遠端控制台後修改裝置任務。',
   'scheduledTasks.createSummary': '新增定時任務',
   'scheduledTasks.updateSummary': '更新定時任務',
@@ -1058,13 +1196,17 @@ const zhTwMessages: Messages = {
   'scheduledTasks.resolveSummary': '解決定時任務衝突',
   'layout.nav.deviceControl': '裝置控制',
   'deviceControl.title': '裝置控制',
-  'deviceControl.description': '向已綁定的裝置下發一鍵操作指令，指令進入佇列後等待裝置執行。',
+  'deviceControl.description':
+    '向已綁定的裝置下發一鍵操作指令，指令進入佇列後等待裝置執行。',
   'deviceControl.noDevice': '暫無可用裝置',
-  'deviceControl.noDeviceHint': '請先在記錄或設定頁面綁定裝置，綁定後即可下發操作指令。',
+  'deviceControl.noDeviceHint':
+    '請先在記錄或設定頁面綁定裝置，綁定後即可下發操作指令。',
   'deviceControl.actionsTitle': '快捷操作',
-  'deviceControl.actionsSubtitle': '指令透過佇列下發，裝置上線後自動執行，執行結果即時刷新。',
+  'deviceControl.actionsSubtitle':
+    '指令透過佇列下發，裝置上線後自動執行，執行結果即時刷新。',
   'deviceControl.action.ring': '恢復響鈴',
-  'deviceControl.restoreRingingHint': '恢復正常響鈴模式；不會播放聲音，也不是裝置定位功能。',
+  'deviceControl.restoreRingingHint':
+    '恢復正常響鈴模式；不會播放聲音，也不是裝置定位功能。',
   'deviceControl.action.silent': '靜音',
   'deviceControl.action.vibrate': '振動',
   'deviceControl.action.dnd': '勿擾模式',
@@ -1073,17 +1215,18 @@ const zhTwMessages: Messages = {
   'deviceControl.historyTitle': '執行記錄',
   'deviceControl.historySubtitle': '最近下發的操作指令及其執行狀態。',
   'deviceControl.historyEmpty': '暫無操作記錄',
-  'deviceControl.historyEmptyMessage': '下發快捷操作後，這裡會顯示指令的執行狀態。',
+  'deviceControl.historyEmptyMessage':
+    '下發快捷操作後，這裡會顯示指令的執行狀態。',
   'deviceControl.status.pending': '等待執行',
   'deviceControl.status.done': '已完成',
   'deviceControl.status.failed': '執行失敗',
-  'deviceControl.failureHint': '失敗原因：{reason}'
+  'deviceControl.failureHint': '失敗原因：{reason}',
 }
 
 const messages: Record<SupportedLocale, Messages> = {
   en: enMessages,
   'zh-CN': zhCnMessages,
-  'zh-TW': zhTwMessages
+  'zh-TW': zhTwMessages,
 }
 
 export type TranslationKey = keyof typeof enMessages
@@ -1099,14 +1242,21 @@ type I18nContextValue = {
 
 const I18nContext = createContext<I18nContextValue | null>(null)
 
-function interpolate(template: string, params?: Record<string, string | number>): string {
+function interpolate(
+  template: string,
+  params?: Record<string, string | number>,
+): string {
   if (!params) return template
   return template.replace(/\{(\w+)\}/g, (_, key) => String(params[key] ?? ''))
 }
 
 export function resolveBrowserLocale(): SupportedLocale {
   const raw = (navigator.language || 'en').toLowerCase()
-  if (raw.startsWith('zh-tw') || raw.startsWith('zh-hk') || raw.startsWith('zh-hant')) {
+  if (
+    raw.startsWith('zh-tw') ||
+    raw.startsWith('zh-hk') ||
+    raw.startsWith('zh-hant')
+  ) {
     return 'zh-TW'
   }
   if (raw.startsWith('zh')) {
@@ -1115,7 +1265,9 @@ export function resolveBrowserLocale(): SupportedLocale {
   return 'en'
 }
 
-export function resolveLanguageTagLocale(languageTag: string): SupportedLocale | null {
+export function resolveLanguageTagLocale(
+  languageTag: string,
+): SupportedLocale | null {
   const normalized = languageTag.trim()
   if (normalized === 'zh-CN') return 'zh-CN'
   if (normalized === 'zh-TW') return 'zh-TW'
@@ -1123,7 +1275,10 @@ export function resolveLanguageTagLocale(languageTag: string): SupportedLocale |
   return null
 }
 
-export function resolveLocale(setting: LocaleSetting, serverLanguageTag = ''): SupportedLocale {
+export function resolveLocale(
+  setting: LocaleSetting,
+  serverLanguageTag = '',
+): SupportedLocale {
   if (setting !== 'system') return setting
   return resolveLanguageTagLocale(serverLanguageTag) ?? resolveBrowserLocale()
 }
@@ -1140,7 +1295,7 @@ export function translateStatic(
   key: TranslationKey,
   params?: Record<string, string | number>,
   setting: LocaleSetting = getStoredLocaleSetting(),
-  serverLanguageTag = ''
+  serverLanguageTag = '',
 ): string {
   const locale = resolveLocale(setting, serverLanguageTag)
   const message = messages[locale][key] ?? enMessages[key] ?? key
@@ -1148,9 +1303,14 @@ export function translateStatic(
 }
 
 export function I18nProvider({ children }: PropsWithChildren) {
-  const [selectedLocale, setSelectedLocaleState] = useState<LocaleSetting>(() => getStoredLocaleSetting())
+  const [selectedLocale, setSelectedLocaleState] = useState<LocaleSetting>(() =>
+    getStoredLocaleSetting(),
+  )
   const [serverLanguageTag, setServerLanguageTag] = useState('')
-  const locale = useMemo(() => resolveLocale(selectedLocale, serverLanguageTag), [selectedLocale, serverLanguageTag])
+  const locale = useMemo(
+    () => resolveLocale(selectedLocale, serverLanguageTag),
+    [selectedLocale, serverLanguageTag],
+  )
 
   useEffect(() => {
     window.localStorage.setItem(STORAGE_KEY, selectedLocale)
@@ -1160,14 +1320,18 @@ export function I18nProvider({ children }: PropsWithChildren) {
     document.documentElement.lang = locale
   }, [locale])
 
-  const value = useMemo<I18nContextValue>(() => ({
-    selectedLocale,
-    locale,
-    serverLanguageTag,
-    setSelectedLocale: setSelectedLocaleState,
-    syncServerLanguageTag: setServerLanguageTag,
-    t: (key, params) => translateStatic(key, params, selectedLocale, serverLanguageTag)
-  }), [locale, selectedLocale, serverLanguageTag])
+  const value = useMemo<I18nContextValue>(
+    () => ({
+      selectedLocale,
+      locale,
+      serverLanguageTag,
+      setSelectedLocale: setSelectedLocaleState,
+      syncServerLanguageTag: setServerLanguageTag,
+      t: (key, params) =>
+        translateStatic(key, params, selectedLocale, serverLanguageTag),
+    }),
+    [locale, selectedLocale, serverLanguageTag],
+  )
 
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>
 }
@@ -1182,7 +1346,7 @@ export function useI18n(): I18nContextValue {
 
 export function translateSenderType(
   type: number,
-  t: (key: TranslationKey, params?: Record<string, string | number>) => string
+  t: (key: TranslationKey, params?: Record<string, string | number>) => string,
 ): string {
   const map: Record<number, TranslationKey> = {
     0: 'senders.type.dingtalkGroup',
@@ -1208,7 +1372,7 @@ export function translateSenderType(
     20: 'senders.type.qqBot',
     21: 'senders.type.wechatClawBot',
     22: 'senders.type.wpush',
-    23: 'senders.type.wxpusher'
+    23: 'senders.type.wxpusher',
   }
   const key = map[type]
   return key ? t(key) : `Type ${type}`

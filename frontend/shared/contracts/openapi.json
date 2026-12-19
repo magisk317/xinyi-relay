@@ -22,12 +22,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "appliedRevision",
-          "commandId",
-          "mirrorContent",
-          "status"
-        ],
+        "required": ["appliedRevision", "commandId", "mirrorContent", "status"],
         "type": "object"
       },
       "AgentConfigCommandsPullRequest": {
@@ -38,9 +33,7 @@
             "type": "integer"
           }
         },
-        "required": [
-          "localRevision"
-        ],
+        "required": ["localRevision"],
         "type": "object"
       },
       "AgentConfigCommandsPullResponse": {
@@ -80,12 +73,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "deviceId",
-          "pendingCommands",
-          "revision",
-          "updatedAt"
-        ],
+        "required": ["deviceId", "pendingCommands", "revision", "updatedAt"],
         "type": "object"
       },
       "AgentConfigMirrorRequest": {
@@ -102,10 +90,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "localRevision",
-          "mirrorContent"
-        ],
+        "required": ["localRevision", "mirrorContent"],
         "type": "object"
       },
       "AgentRegisterRequest": {
@@ -151,11 +136,7 @@
             "type": "integer"
           }
         },
-        "required": [
-          "deviceId",
-          "deviceToken",
-          "userId"
-        ],
+        "required": ["deviceId", "deviceToken", "userId"],
         "type": "object"
       },
       "BindCodeResponse": {
@@ -168,10 +149,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "code",
-          "expiresAt"
-        ],
+        "required": ["code", "expiresAt"],
         "type": "object"
       },
       "BootstrapAdminRequest": {
@@ -184,10 +162,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "password",
-          "username"
-        ],
+        "required": ["password", "username"],
         "type": "object"
       },
       "BootstrapAdminResponse": {
@@ -204,11 +179,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "ok",
-          "userId",
-          "username"
-        ],
+        "required": ["ok", "userId", "username"],
         "type": "object"
       },
       "ChangePasswordRequest": {
@@ -221,10 +192,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "currentPassword",
-          "newPassword"
-        ],
+        "required": ["currentPassword", "newPassword"],
         "type": "object"
       },
       "DesktopExchangeRequest": {
@@ -234,9 +202,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "code"
-        ],
+        "required": ["code"],
         "type": "object"
       },
       "DesktopLoginPageRequest": {
@@ -274,9 +240,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "refreshToken"
-        ],
+        "required": ["refreshToken"],
         "type": "object"
       },
       "DesktopRefreshRequest": {
@@ -286,9 +250,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "refreshToken"
-        ],
+        "required": ["refreshToken"],
         "type": "object"
       },
       "DesktopSessionResponse": {
@@ -337,10 +299,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "actionId",
-          "status"
-        ],
+        "required": ["actionId", "status"],
         "type": "object"
       },
       "DeviceActionCommandItem": {
@@ -360,10 +319,7 @@
             "type": "string"
           },
           "failureReason": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "id": {
             "format": "int64",
@@ -376,9 +332,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "params"
-        ],
+        "required": ["params"],
         "type": "object"
       },
       "DeviceActionRequest": {
@@ -391,10 +345,7 @@
             "$ref": "#/components/schemas/JsonObject"
           }
         },
-        "required": [
-          "action",
-          "params"
-        ],
+        "required": ["action", "params"],
         "type": "object"
       },
       "DeviceActionsResponse": {
@@ -415,9 +366,7 @@
             "type": "integer"
           }
         },
-        "required": [
-          "actions"
-        ],
+        "required": ["actions"],
         "type": "object"
       },
       "DeviceConfigAuditLogItem": {
@@ -432,10 +381,7 @@
           },
           "commandId": {
             "format": "int64",
-            "type": [
-              "integer",
-              "null"
-            ]
+            "type": ["integer", "null"]
           },
           "createdAt": {
             "type": "string"
@@ -489,11 +435,7 @@
             "type": "integer"
           }
         },
-        "required": [
-          "limit",
-          "logs",
-          "offset"
-        ],
+        "required": ["limit", "logs", "offset"],
         "type": "object"
       },
       "DeviceConfigCommandItem": {
@@ -507,10 +449,7 @@
             "type": "string"
           },
           "appliedAt": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "baseRevision": {
             "format": "int64",
@@ -520,10 +459,7 @@
             "type": "string"
           },
           "failureReason": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "id": {
             "format": "int64",
@@ -574,11 +510,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "baseRevision",
-          "mutation",
-          "summary"
-        ],
+        "required": ["baseRevision", "mutation", "summary"],
         "type": "object"
       },
       "DeviceConfigStateResponse": {
@@ -612,12 +544,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "deviceId",
-          "pendingCommands",
-          "revision",
-          "updatedAt"
-        ],
+        "required": ["deviceId", "pendingCommands", "revision", "updatedAt"],
         "type": "object"
       },
       "DeviceItem": {
@@ -649,10 +576,7 @@
             "type": "integer"
           },
           "lastSeenAt": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "localAddresses": {
             "$ref": "#/components/schemas/JsonObject"
@@ -661,10 +585,7 @@
             "type": "string"
           },
           "revokedAt": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "timeZone": {
             "type": "string"
@@ -703,9 +624,7 @@
             "type": "array"
           }
         },
-        "required": [
-          "devices"
-        ],
+        "required": ["devices"],
         "type": "object"
       },
       "ErrorResponse": {
@@ -715,9 +634,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "error"
-        ],
+        "required": ["error"],
         "type": "object"
       },
       "HealthResponse": {
@@ -730,10 +647,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "ok",
-          "service"
-        ],
+        "required": ["ok", "service"],
         "type": "object"
       },
       "HeartbeatRequest": {
@@ -758,11 +672,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "appVersion",
-          "capabilities",
-          "localAddresses"
-        ],
+        "required": ["appVersion", "capabilities", "localAddresses"],
         "type": "object"
       },
       "JsonObject": {
@@ -779,10 +689,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "password",
-          "username"
-        ],
+        "required": ["password", "username"],
         "type": "object"
       },
       "LoginResponse": {
@@ -795,20 +702,13 @@
             "type": "string"
           },
           "languageTag": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "username": {
             "type": "string"
           }
         },
-        "required": [
-          "authenticated",
-          "csrfToken",
-          "username"
-        ],
+        "required": ["authenticated", "csrfToken", "username"],
         "type": "object"
       },
       "MeResponse": {
@@ -818,22 +718,13 @@
             "type": "boolean"
           },
           "csrfToken": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "languageTag": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "username": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           }
         },
         "type": "object"
@@ -842,16 +733,10 @@
         "additionalProperties": false,
         "properties": {
           "displayName": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "enabled": {
-            "type": [
-              "boolean",
-              "null"
-            ]
+            "type": ["boolean", "null"]
           }
         },
         "type": "object"
@@ -885,10 +770,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "time",
-          "type"
-        ],
+        "required": ["time", "type"],
         "type": "object"
       },
       "RecordsResponse": {
@@ -909,11 +791,7 @@
             "type": "array"
           }
         },
-        "required": [
-          "limit",
-          "offset",
-          "records"
-        ],
+        "required": ["limit", "offset", "records"],
         "type": "object"
       },
       "RelayRecord": {
@@ -931,10 +809,7 @@
             "type": "integer"
           },
           "eventId": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "id": {
             "format": "int64",
@@ -1046,9 +921,7 @@
             "type": "boolean"
           }
         },
-        "required": [
-          "records"
-        ],
+        "required": ["records"],
         "type": "object"
       },
       "RelayRecordsBatchResponse": {
@@ -1067,9 +940,7 @@
             "type": "integer"
           }
         },
-        "required": [
-          "inserted"
-        ],
+        "required": ["inserted"],
         "type": "object"
       },
       "SimpleOKResponse": {
@@ -1079,9 +950,7 @@
             "type": "boolean"
           }
         },
-        "required": [
-          "ok"
-        ],
+        "required": ["ok"],
         "type": "object"
       },
       "SystemInfoResponse": {

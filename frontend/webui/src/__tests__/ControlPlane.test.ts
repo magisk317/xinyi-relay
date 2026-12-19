@@ -16,8 +16,8 @@ const snapshot = {
     smsPlain: 'LOCAL_ONLY' as const,
     appNotify: 'OFF' as const,
     callStart: 'FORWARD' as const,
-    callFinal: 'LOCAL_ONLY' as const
-  }
+    callFinal: 'LOCAL_ONLY' as const,
+  },
 }
 
 describe('effective control-plane modes', () => {
@@ -32,7 +32,9 @@ describe('effective control-plane modes', () => {
   it('turns every category off when the module is disabled', () => {
     const disabled = { ...snapshot, moduleEnabled: false }
 
-    for (const category of Object.keys(snapshot.categories) as Array<keyof typeof snapshot.categories>) {
+    for (const category of Object.keys(snapshot.categories) as Array<
+      keyof typeof snapshot.categories
+    >) {
       expect(effectiveCategoryMode(disabled, category)).toBe('OFF')
     }
   })
@@ -58,16 +60,56 @@ describe('effective control-plane modes', () => {
   })
 
   it('summarizes source states and enabled sender subscriptions', () => {
-    expect(summarizeSources([
-      { packageName: 'a', blocked: false, sourceMode: 'ENABLED', notifyTemplate: '' },
-      { packageName: 'b', blocked: false, sourceMode: 'DISABLED', notifyTemplate: '' },
-      { packageName: 'c', blocked: false, sourceMode: 'UNCONFIGURED', notifyTemplate: '' }
-    ])).toEqual({ ENABLED: 1, DISABLED: 1, UNCONFIGURED: 1 })
+    expect(
+      summarizeSources([
+        {
+          packageName: 'a',
+          blocked: false,
+          sourceMode: 'ENABLED',
+          notifyTemplate: '',
+        },
+        {
+          packageName: 'b',
+          blocked: false,
+          sourceMode: 'DISABLED',
+          notifyTemplate: '',
+        },
+        {
+          packageName: 'c',
+          blocked: false,
+          sourceMode: 'UNCONFIGURED',
+          notifyTemplate: '',
+        },
+      ]),
+    ).toEqual({ ENABLED: 1, DISABLED: 1, UNCONFIGURED: 1 })
 
-    expect(summarizeSubscriptions([
-      { id: 1, type: 4, name: 'One', jsonSetting: '{}', status: 1, subscriptions: ['sms_code', 'call_notify'] },
-      { id: 2, type: 4, name: 'Two', jsonSetting: '{}', status: 1, subscriptions: ['app_notify'] },
-      { id: 3, type: 4, name: 'Three', jsonSetting: '{}', status: 0, subscriptions: ['sms_code', 'sms_plain'] }
-    ])).toEqual({ sms_code: 1, sms_plain: 0, app_notify: 1, call_notify: 1 })
+    expect(
+      summarizeSubscriptions([
+        {
+          id: 1,
+          type: 4,
+          name: 'One',
+          jsonSetting: '{}',
+          status: 1,
+          subscriptions: ['sms_code', 'call_notify'],
+        },
+        {
+          id: 2,
+          type: 4,
+          name: 'Two',
+          jsonSetting: '{}',
+          status: 1,
+          subscriptions: ['app_notify'],
+        },
+        {
+          id: 3,
+          type: 4,
+          name: 'Three',
+          jsonSetting: '{}',
+          status: 0,
+          subscriptions: ['sms_code', 'sms_plain'],
+        },
+      ]),
+    ).toEqual({ sms_code: 1, sms_plain: 0, app_notify: 1, call_notify: 1 })
   })
 })

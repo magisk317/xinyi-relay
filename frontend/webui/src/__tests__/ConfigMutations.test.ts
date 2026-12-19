@@ -4,7 +4,7 @@ import {
   applyMutationBatchToConfigRoot,
   buildReplaceControlPlaneMutation,
   buildReplaceDeviceAppsMutation,
-  buildReplaceSendersMutation
+  buildReplaceSendersMutation,
 } from '../../../shared/configMutations'
 
 describe('shared config mutations', () => {
@@ -29,9 +29,24 @@ describe('shared config mutations', () => {
       forwardFilters: [],
       deviceAppInfos: {
         '1': [
-          { packageName: 'com.enabled', blocked: false, forwarding: true, forwardingConfigured: true },
-          { packageName: 'com.disabled', blocked: false, forwarding: false, forwardingConfigured: true },
-          { packageName: 'com.unconfigured', blocked: false, forwarding: false, forwardingConfigured: false },
+          {
+            packageName: 'com.enabled',
+            blocked: false,
+            forwarding: true,
+            forwardingConfigured: true,
+          },
+          {
+            packageName: 'com.disabled',
+            blocked: false,
+            forwarding: false,
+            forwardingConfigured: true,
+          },
+          {
+            packageName: 'com.unconfigured',
+            blocked: false,
+            forwarding: false,
+            forwardingConfigured: false,
+          },
         ],
       },
     })
@@ -51,21 +66,89 @@ describe('shared config mutations', () => {
     const next = applyMutationBatchToConfigRoot(
       {
         senders: [
-          { id: 1, type: 4, name: 'Old', jsonSetting: '{}', status: 1, subscriptions: ['sms_code'] },
-          { id: 2, type: 4, name: 'Keep', jsonSetting: '{}', status: 1, subscriptions: ['sms_plain'] }
+          {
+            id: 1,
+            type: 4,
+            name: 'Old',
+            jsonSetting: '{}',
+            status: 1,
+            subscriptions: ['sms_code'],
+          },
+          {
+            id: 2,
+            type: 4,
+            name: 'Keep',
+            jsonSetting: '{}',
+            status: 1,
+            subscriptions: ['sms_plain'],
+          },
         ],
-        rules: [{ id: 1, type: 'sms', filed: 'f', check: 'is', value: 'v', senderId: 1, title: 'r1' }, { id: 2, type: 'sms', filed: 'f', check: 'is', value: 'v', senderId: 2, title: 'r2' }],
-        notifyRoutes: [{ id: 1, scope: 1, packageName: 'a', senderId: 1, updateTime: 1 }, { id: 2, scope: 1, packageName: 'b', senderId: 2, updateTime: 1 }],
+        rules: [
+          {
+            id: 1,
+            type: 'sms',
+            filed: 'f',
+            check: 'is',
+            value: 'v',
+            senderId: 1,
+            title: 'r1',
+          },
+          {
+            id: 2,
+            type: 'sms',
+            filed: 'f',
+            check: 'is',
+            value: 'v',
+            senderId: 2,
+            title: 'r2',
+          },
+        ],
+        notifyRoutes: [
+          { id: 1, scope: 1, packageName: 'a', senderId: 1, updateTime: 1 },
+          { id: 2, scope: 1, packageName: 'b', senderId: 2, updateTime: 1 },
+        ],
         forwardFilters: [
-          { id: 1, msgType: 'sms', scopeType: 'package', scopeKey: 'a', senderId: 1, policy: 'allow', matchMode: 'contains', pattern: 'x', enabled: 1, updateTime: 1 },
-          { id: 2, msgType: 'sms', scopeType: 'package', scopeKey: 'b', senderId: 2, policy: 'allow', matchMode: 'contains', pattern: 'y', enabled: 1, updateTime: 1 }
+          {
+            id: 1,
+            msgType: 'sms',
+            scopeType: 'package',
+            scopeKey: 'a',
+            senderId: 1,
+            policy: 'allow',
+            matchMode: 'contains',
+            pattern: 'x',
+            enabled: 1,
+            updateTime: 1,
+          },
+          {
+            id: 2,
+            msgType: 'sms',
+            scopeType: 'package',
+            scopeKey: 'b',
+            senderId: 2,
+            policy: 'allow',
+            matchMode: 'contains',
+            pattern: 'y',
+            enabled: 1,
+            updateTime: 1,
+          },
         ],
         smsCodeRules: [],
-        deviceAppInfos: {}
+        deviceAppInfos: {},
       },
-      buildReplaceSendersMutation([
-        { id: 2, type: 4, name: 'Keep', jsonSetting: '{}', status: 1, subscriptions: ['sms_plain'] }
-      ], [1])
+      buildReplaceSendersMutation(
+        [
+          {
+            id: 2,
+            type: 4,
+            name: 'Keep',
+            jsonSetting: '{}',
+            status: 1,
+            subscriptions: ['sms_plain'],
+          },
+        ],
+        [1],
+      ),
     )
 
     expect(next.senders).toHaveLength(1)
@@ -89,23 +172,35 @@ describe('shared config mutations', () => {
         smsPlain: 'LOCAL_ONLY' as const,
         appNotify: 'OFF' as const,
         callStart: 'OFF' as const,
-        callFinal: 'OFF' as const
-      }
+        callFinal: 'OFF' as const,
+      },
     }
     const nextControlPlane = {
       ...previousControlPlane,
       externalDeliveryEnabled: false,
-      categories: { ...previousControlPlane.categories, smsCode: 'LOCAL_ONLY' as const }
+      categories: {
+        ...previousControlPlane.categories,
+        smsCode: 'LOCAL_ONLY' as const,
+      },
     }
     const next = applyMutationBatchToConfigRoot(
-      { controlPlane: previousControlPlane, senders: [], rules: [], notifyRoutes: [], forwardFilters: [], smsCodeRules: [] },
-      buildReplaceControlPlaneMutation(nextControlPlane)
+      {
+        controlPlane: previousControlPlane,
+        senders: [],
+        rules: [],
+        notifyRoutes: [],
+        forwardFilters: [],
+        smsCodeRules: [],
+      },
+      buildReplaceControlPlaneMutation(nextControlPlane),
     )
 
     expect(next.controlPlane).toEqual(nextControlPlane)
     expect(next.senders).toEqual([])
     expect(buildReplaceControlPlaneMutation(nextControlPlane)).toEqual({
-      operations: [{ type: 'replace_control_plane', controlPlane: nextControlPlane }]
+      operations: [
+        { type: 'replace_control_plane', controlPlane: nextControlPlane },
+      ],
     })
   })
 
@@ -118,16 +213,51 @@ describe('shared config mutations', () => {
         forwardFilters: [],
         smsCodeRules: [],
         deviceAppInfos: {
-          '1': [{ packageName: 'com.keep', blocked: false, sourceMode: 'ENABLED', notifyTemplate: '' }],
-          '2': [{ packageName: 'com.old', blocked: false, sourceMode: 'UNCONFIGURED', notifyTemplate: '' }]
-        }
+          '1': [
+            {
+              packageName: 'com.keep',
+              blocked: false,
+              sourceMode: 'ENABLED',
+              notifyTemplate: '',
+            },
+          ],
+          '2': [
+            {
+              packageName: 'com.old',
+              blocked: false,
+              sourceMode: 'UNCONFIGURED',
+              notifyTemplate: '',
+            },
+          ],
+        },
       },
-      buildReplaceDeviceAppsMutation(2, [{ packageName: 'com.new', blocked: false, sourceMode: 'DISABLED', notifyTemplate: '' }])
+      buildReplaceDeviceAppsMutation(2, [
+        {
+          packageName: 'com.new',
+          blocked: false,
+          sourceMode: 'DISABLED',
+          notifyTemplate: '',
+        },
+      ]),
     )
 
     const deviceAppInfos = next.deviceAppInfos ?? {}
-    expect(deviceAppInfos['1']).toEqual([{ packageName: 'com.keep', blocked: false, sourceMode: 'ENABLED', notifyTemplate: '' }])
-    expect(deviceAppInfos['2']).toEqual([{ packageName: 'com.new', blocked: false, sourceMode: 'DISABLED', notifyTemplate: '' }])
+    expect(deviceAppInfos['1']).toEqual([
+      {
+        packageName: 'com.keep',
+        blocked: false,
+        sourceMode: 'ENABLED',
+        notifyTemplate: '',
+      },
+    ])
+    expect(deviceAppInfos['2']).toEqual([
+      {
+        packageName: 'com.new',
+        blocked: false,
+        sourceMode: 'DISABLED',
+        notifyTemplate: '',
+      },
+    ])
   })
 
   it('rejects legacy whole-root replacement in typed mutation previews', () => {
@@ -139,17 +269,17 @@ describe('shared config mutations', () => {
           notifyRoutes: [],
           forwardFilters: [],
           smsCodeRules: [],
-          deviceAppInfos: {}
+          deviceAppInfos: {},
         },
         {
           operations: [
             {
               type: 'replace_root',
-              snapshot: { senders: [] }
-            }
-          ]
-        } as never
-      )
+              snapshot: { senders: [] },
+            },
+          ],
+        } as never,
+      ),
     ).toThrow(/Unsupported config mutation operation/)
   })
 })

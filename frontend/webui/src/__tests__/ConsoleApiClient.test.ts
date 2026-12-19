@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'bun:test'
-import { createConsoleApiClient, type ConsoleApiRequestOptions } from '../../../shared/consoleApiClient'
+import {
+  createConsoleApiClient,
+  type ConsoleApiRequestOptions,
+} from '../../../shared/consoleApiClient'
 
 type RecordedRequest = {
   path: string
@@ -9,10 +12,13 @@ type RecordedRequest = {
 function createRecordingClient() {
   const requests: RecordedRequest[] = []
   const client = createConsoleApiClient({
-    async request<T>(path: string, options?: ConsoleApiRequestOptions): Promise<T> {
+    async request<T>(
+      path: string,
+      options?: ConsoleApiRequestOptions,
+    ): Promise<T> {
       requests.push({ path, options })
       return {} as T
-    }
+    },
   })
   return { client, requests }
 }
@@ -30,16 +36,16 @@ describe('shared console API client', () => {
         options: {
           method: 'PATCH',
           body: { displayName: 'Kitchen', enabled: false },
-          requiresCsrf: true
-        }
+          requiresCsrf: true,
+        },
       },
       {
         path: '/api/v1/devices/42/revoke',
         options: {
           method: 'POST',
-          requiresCsrf: true
-        }
-      }
+          requiresCsrf: true,
+        },
+      },
     ])
   })
 
@@ -47,12 +53,17 @@ describe('shared console API client', () => {
     const { client, requests } = createRecordingClient()
 
     await client.getDeviceConfig(9)
-    await client.queueDeviceConfigCommand(9, 4, { operations: [{ type: 'replace_senders', senders: [] }] }, 'senders:update')
+    await client.queueDeviceConfigCommand(
+      9,
+      4,
+      { operations: [{ type: 'replace_senders', senders: [] }] },
+      'senders:update',
+    )
 
     expect(requests).toEqual([
       {
         path: '/api/v1/devices/9/config',
-        options: undefined
+        options: undefined,
       },
       {
         path: '/api/v1/devices/9/config/commands',
@@ -61,13 +72,13 @@ describe('shared console API client', () => {
           body: {
             baseRevision: 4,
             mutation: {
-              operations: [{ type: 'replace_senders', senders: [] }]
+              operations: [{ type: 'replace_senders', senders: [] }],
             },
-            summary: 'senders:update'
+            summary: 'senders:update',
           },
-          requiresCsrf: true
-        }
-      }
+          requiresCsrf: true,
+        },
+      },
     ])
   })
 
@@ -82,9 +93,9 @@ describe('shared console API client', () => {
         options: {
           method: 'POST',
           body: { action: 'SET_RINGER_MODE', params: { mode: 'silent' } },
-          requiresCsrf: true
-        }
-      }
+          requiresCsrf: true,
+        },
+      },
     ])
   })
 
@@ -96,7 +107,7 @@ describe('shared console API client', () => {
 
     expect(requests.map((request) => request.path)).toEqual([
       '/api/v1/devices/7/actions?limit=50&offset=0',
-      '/api/v1/devices/7/actions?limit=20&offset=5'
+      '/api/v1/devices/7/actions?limit=20&offset=5',
     ])
   })
 
@@ -108,7 +119,7 @@ describe('shared console API client', () => {
 
     expect(requests.map((request) => request.path)).toEqual([
       '/api/v1/records?limit=80',
-      '/api/v1/records?limit=20&device_id=5'
+      '/api/v1/records?limit=20&device_id=5',
     ])
   })
 
@@ -116,13 +127,13 @@ describe('shared console API client', () => {
     const client = createConsoleApiClient({
       async request<T>(): Promise<T> {
         return { records: null, limit: 80, offset: 0 } as unknown as T
-      }
+      },
     })
 
     await expect(client.getRecords()).resolves.toEqual({
       records: [],
       limit: 80,
-      offset: 0
+      offset: 0,
     })
   })
 })
