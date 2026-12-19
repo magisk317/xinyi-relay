@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from kmp_source import resolve_source
+from ts_layout import render_assignment, render_property
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -346,7 +347,11 @@ def emit_interface(kotlin_class: KotlinClass, enum_types: set[str]) -> str:
     lines = [f"export interface {output_name}{extends_clause} {{"]
     for field in kotlin_class.fields:
         optional = "" if field.name in required_fields or not field.has_default else "?"
-        lines.append(f"  {field.name}{optional}: {map_type(field.type_name, enum_types)}")
+        lines.extend(
+            render_property(
+                f"  {field.name}{optional}:", map_type(field.type_name, enum_types)
+            )
+        )
     lines.append("}")
     return "\n".join(lines)
 
@@ -397,7 +402,7 @@ def generate_contract() -> str:
     blocks = [HEADER.rstrip()]
     for enum_name in reachable_enums:
         values = " | ".join(f"'{value}'" for value in enums[enum_name].values)
-        blocks.append(f"export type {enum_name} = {values};")
+        blocks.append(render_assignment(f"export type {enum_name} =", values))
     for class_name in order:
         blocks.append(emit_interface(classes[class_name], set(enums)).rstrip())
     return "\n\n".join(blocks) + "\n"
