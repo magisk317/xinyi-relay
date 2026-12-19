@@ -11,8 +11,8 @@
     "typecheck": "bun check",
     "check": "bun check",
     "test": "bun test",
-    "fmt": "bun fmt src ../shared",
-    "fmt:check": "bun fmt --check src ../shared",
+    "fmt": "bun fmt src ../shared --ignore-pattern '../shared/contracts/*.json'",
+    "fmt:check": "bun fmt --check src ../shared --ignore-pattern '../shared/contracts/*.json'",
     "test:ci": "bun test --reporter=junit --reporter-outfile=junit.xml"
   },
   "dependencies": {
