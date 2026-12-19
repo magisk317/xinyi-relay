@@ -460,7 +460,7 @@ desktop:release:gitlab:
 
 webui:check:
   extends: .xinyi_android_rules
-  image: "registry.gitlab.com/magisk3171/shared/magisk-ci-toolkit/webui-bun:1.4.4"
+  image: "registry.gitlab.com/magisk3171/shared/magisk-ci-toolkit/webui-bun:1.5.0"
   stage: quality
   tags:
     - $XINYI_GITLAB_LINUX_ARM64_RUNNER_TAG
@@ -493,7 +493,6 @@ webui:check:
   script:
     - export MAGISK_CI_TOOLKIT_DIR="$(bash scripts/resolve_ci_toolkit.sh)"
     - export BUN_CONFIG_REGISTRY="${BUN_CONFIG_REGISTRY:-https://registry.npmmirror.com}"
-    - bash "$MAGISK_CI_TOOLKIT_DIR/ci/ensure_bun.sh" frontend/webui/package.json
     - |
       if [ -x "$MAGISK_CI_TOOLKIT_DIR/ci/frontend_build.sh" ]; then
         MAGISK_FRONTEND_DIR="$CI_PROJECT_DIR/frontend/webui" \
