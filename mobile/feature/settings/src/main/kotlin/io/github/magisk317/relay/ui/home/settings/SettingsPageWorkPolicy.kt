@@ -17,15 +17,3 @@ internal fun settingsPageWorkPolicy(isActive: Boolean): SettingsPageWorkPolicy =
         inspectBackup = isActive,
     )
 
-internal data class AdvancedPageWorkPolicy(
-    val enableScrolling: Boolean,
-    val exposeBenchmarkTags: Boolean,
-)
-
-internal fun advancedPageWorkPolicy(
-    isActive: Boolean,
-    benchmarkTagsEnabled: Boolean,
-): AdvancedPageWorkPolicy = AdvancedPageWorkPolicy(
-    enableScrolling = isActive,
-    exposeBenchmarkTags = isActive && benchmarkTagsEnabled,
-)

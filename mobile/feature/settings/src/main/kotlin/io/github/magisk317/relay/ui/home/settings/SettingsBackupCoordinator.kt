@@ -49,7 +49,7 @@ internal data class SettingsBackupDialogEventBindings(
 internal fun rememberSettingsBackupRestoreActions(
     settingsViewModel: SettingsViewModel,
     snackbarHostState: AppSnackbarHostState,
-    onNavigateToCloudBackup: (BackupSourceType, Boolean) -> Unit,
+    onRequestCloudBackupRestore: (BackupSourceType, Boolean) -> Unit,
     isActive: Boolean = true,
 ): SettingsBackupRestoreActions {
     val workPolicy = settingsPageWorkPolicy(isActive)
@@ -229,7 +229,7 @@ internal fun rememberSettingsBackupRestoreActions(
                 showBackupSourceDialog = false
                 when (source) {
                     BackupSourceType.LOCAL -> showBackupDialog = true
-                    BackupSourceType.GOOGLE_DRIVE, BackupSourceType.WEBDAV -> onNavigateToCloudBackup(source, false)
+                    BackupSourceType.GOOGLE_DRIVE, BackupSourceType.WEBDAV -> onRequestCloudBackupRestore(source, true)
                 }
             }
         )
@@ -243,7 +243,7 @@ internal fun rememberSettingsBackupRestoreActions(
                 showRestoreSourceDialog = false
                 when (source) {
                     BackupSourceType.LOCAL -> restoreDocumentLauncher.launch(RelayBackupManager.getImportRuleListSAFIntent(context))
-                    BackupSourceType.GOOGLE_DRIVE, BackupSourceType.WEBDAV -> onNavigateToCloudBackup(source, false)
+                    BackupSourceType.GOOGLE_DRIVE, BackupSourceType.WEBDAV -> onRequestCloudBackupRestore(source, false)
                 }
             }
         )

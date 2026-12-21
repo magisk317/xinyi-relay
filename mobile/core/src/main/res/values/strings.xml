@@ -23,10 +23,8 @@
     <!-- general end -->
 
     <!-- preferences general -->
-    <string name="pref_settings_display_mode_title">Collapsible groups</string>
     <string name="pref_create_shortcut_title">Create Desktop Shortcut</string>
     <string name="pref_create_shortcut_summary">Pin a shortcut to the launcher for quick access</string>
-    <string name="pref_ui_kit_style_summary">Switch between Material and Miuix styles</string>
     <string name="ui_kit_style_expressive">Expressive</string>
     <string name="ui_kit_style_miuix">Miuix</string>
     <string name="theme_follow_system">Automatic (Follow System)</string>
@@ -36,37 +34,6 @@
     <string name="pref_theme_settings_title">Theme &amp; appearance</string>
     <string name="pref_theme_settings_summary">Theme mode and UI style</string>
     <string name="pref_theme_group_appearance_title">Appearance</string>
-    <string name="pref_layout_scale_title">Page layout scale</string>
-    <string name="layout_scale_compact">Compact</string>
-    <string name="layout_scale_standard">Standard</string>
-    <string name="layout_scale_comfortable">Comfortable</string>
-    <string name="pref_theme_group_color">Color</string>
-    <string name="pref_monet_title">Monet palette</string>
-    <string name="pref_monet_summary">Generate a complete Material color palette from the selected seed and style.</string>
-    <string name="pref_palette_style_title">Palette style</string>
-    <string name="palette_style_tonal_spot">Tonal Spot</string>
-    <string name="palette_style_neutral">Neutral</string>
-    <string name="palette_style_vibrant">Vibrant</string>
-    <string name="palette_style_expressive">Expressive</string>
-    <string name="palette_style_rainbow">Rainbow</string>
-    <string name="palette_style_fruit_salad">Fruit Salad</string>
-    <string name="palette_style_monochrome">Monochrome</string>
-    <string name="palette_style_fidelity">Fidelity</string>
-    <string name="palette_style_content">Content</string>
-    <string name="pref_color_spec_title">Color specification</string>
-    <string name="color_spec_2021">Material 3 / 2021</string>
-    <string name="color_spec_2025">Material 3 / 2025</string>
-    <string name="pref_surface_blur_title">Surface blur</string>
-    <string name="pref_surface_blur_summary">Blur shared UI surfaces when the device supports RuntimeShader; otherwise use a stable translucent surface.</string>
-    <string name="pref_dynamic_color_title">Dynamic colors</string>
-    <string name="pref_dynamic_color_summary">Use the system color palette when no fixed accent is selected.</string>
-    <string name="pref_accent_color_title">Accent color</string>
-    <string name="accent_system">System dynamic</string>
-    <string name="accent_blue">Blue</string>
-    <string name="accent_purple">Purple</string>
-    <string name="accent_green">Green</string>
-    <string name="accent_orange">Orange</string>
-    <string name="accent_rose">Rose</string>
     <string name="language_follow_system">System Default/跟随系统</string>
     <string name="language_en">English</string>
     <string name="language_zh_cn">简体中文</string>
@@ -312,8 +279,6 @@
     <string name="scheduled_task_entry_title">Scheduled tasks</string>
     <string name="scheduled_task_entry_summary">Configure scheduled outgoing SMS tasks</string>
     <string name="settings_group_verification_features">Verification features</string>
-    <string name="settings_group_features">Feature settings</string>
-    <string name="settings_group_features_summary">Verification and message relay controls</string>
     <string name="pref_verification_features_title">Verification features</string>
     <string name="pref_verification_features_summary">Control code recognition, notifications, copy, and auto-fill in one place</string>
     <string name="pref_verification_settings_title">Verification settings</string>
@@ -605,7 +570,6 @@
     <string name="tab_intercept">Intercept &amp; filters</string>
     <string name="tab_faq">FAQ</string>
     <string name="tab_records">Records</string>
-    <string name="tab_advanced">Advanced</string>
     <string name="tab_forward">Forward</string>
     <string name="tab_senders">Forward Config</string>
     <string name="tab_settings">Settings</string>
@@ -831,16 +795,19 @@
     <string name="app_notify_template_summary">Empty means using the global forwarding template.</string>
     <string name="app_notify_template_placeholder">Enter per-app template...</string>
     <string name="app_config_detail_save_tip">Changes are kept in memory. Return to App Control and tap Done to save.</string>
-    <string name="settings_group_general">General</string>
-    <string name="settings_group_general_summary">App behavior, appearance, and language</string>
+    <string name="settings_group_about_updates">About &amp; updates</string>
+    <string name="settings_group_background_tasks_summary">Keep-alive, reminders and scheduled tasks</string>
+    <string name="settings_group_background_tasks">Background tasks</string>
+    <string name="settings_backup_entry_summary">Back up settings, rules and records to a local file or the cloud</string>
+    <string name="settings_restore_entry_summary">Restore from a local backup file or the cloud</string>
+    <string name="settings_backup_restore_entry_title">Backup &amp; restore</string>
+    <string name="settings_backup_restore_entry_summary">Backup, restore and cloud backup</string>
     <string name="settings_group_message_types">Message types</string>
     <string name="settings_group_relay">SMS Code</string>
     <string name="settings_group_auto_input">Auto Input</string>
     <string name="settings_group_notification">Notification</string>
     <string name="settings_group_background_keepalive">Background Keep-alive</string>
     <string name="settings_group_experimental">Experimental</string>
-    <string name="settings_group_others">Others</string>
-    <string name="settings_group_others_summary">Logs, analytics, and updates</string>
     <string name="pref_msg_type_sms_code_title">Verification code SMS</string>
     <string name="pref_msg_type_sms_code_summary">Control whether verification code SMS enters the main pipeline</string>
     <string name="pref_msg_type_sms_plain_title">Plain SMS</string>
@@ -887,6 +854,7 @@
     <string name="forward_filter_action_edit">Edit</string>
     <string name="forward_filter_empty">No rules yet</string>
     <string name="forward_filter_global_title">Global keyword filters</string>
+    <string name="forward_filter_global_summary">Keyword filter rules for forwarded messages</string>
     <string name="forward_filter_sender_title">Channel keyword filters</string>
     <string name="forward_filter_sender_title_with_name">Channel keyword filters · %1$s</string>
     <string name="forward_filter_add_rule">Add rule</string>
@@ -912,8 +880,6 @@
     <string name="forward_filter_enabled">Enable rule</string>
 
     <!-- backup and restore -->
-    <string name="pref_backup_restore_title">Backup &amp; Restore</string>
-    <string name="settings_group_backup_restore_summary">Export or restore settings, rules, and records</string>
     <string name="dialog_backup_source_title">Select Backup Source</string>
     <string name="dialog_restore_source_title">Select Restore Source</string>
     <string name="backup_source_local">Local</string>
@@ -969,10 +935,6 @@
     <string name="home_card_appinfo_title">App Info</string>
     <string name="home_card_deviceinfo_title">Device Info</string>
     <string name="home_card_links_title">Community</string>
-    <string name="home_chart_manage_title">Add/Manage</string>
-    <string name="home_add_card_title">Add cards</string>
-    <string name="home_add_card_hint">Add this card to overview</string>
-    <string name="home_add_card_empty">All available cards are already shown.</string>
     <string name="home_chart_type_forward">Forward status</string>
     <string name="home_chart_type_events">Event share</string>
     <string name="home_chart_type_sender">Sender share</string>
@@ -1490,22 +1452,22 @@
 
     <string name="sender_custom_template_render_error">Failed to render custom template: %1$s</string>
 
-    <string name="status_module_activated">Module status: Activated</string>
-    <string name="status_module_not_activated">Module status: Not Activated</string>
+    <string name="status_module_activated">Module activated</string>
+    <string name="status_module_not_activated">Module not activated</string>
+    <string name="status_service_connected">Service: Connected</string>
+    <string name="status_diag_service_title">Xposed Service</string>
+    <string name="status_diag_hook_process_title">Recent hook process</string>
+    <string name="status_diag_hook_time_title">Recent hook time</string>
+    <string name="status_diag_connected">Connected</string>
+    <string name="status_diag_disconnected">Disconnected</string>
+    <string name="status_diag_last_service_prefix">last seen</string>
+    <string name="status_diag_none">None</string>
         <string name="pref_notification_access_required">Notification access is required to clear code SMS notifications</string>
 <string name="status_framework_active">Framework: active</string>
     <string name="status_framework_inactive">Framework: inactive</string>
     <string name="overview_framework_unknown">Unknown</string>
     <string name="status_activate_hint">Please enable module and scope in LSPosed</string>
     <string name="app_config_sort_mode">Sort by</string>
-    <string name="pref_theme_group_navigation">Navigation</string>
-    <string name="pref_floating_bottom_bar_title">Floating navigation bar</string>
-    <string name="pref_floating_bottom_bar_summary">Lift the compact navigation bar above the content.</string>
-    <string name="pref_floating_bottom_bar_summary_miuix">Lift the compact navigation bar above the content. Liquid glass is exclusive to the Miuix style; the Expressive floating bar keeps a translucent surface.</string>
-    <string name="pref_bottom_bar_blur_title">Liquid glass</string>
-    <string name="pref_bottom_bar_blur_summary">Refractive blur, gravity-tracked highlights and a drag-follow indicator on the floating bar (Android 13+).</string>
-    <string name="pref_bottom_bar_backdrop_title">Navigation backdrop capture</string>
-    <string name="pref_bottom_bar_backdrop_summary">Capture the page behind the floating bar for a static liquid-glass effect when supported.</string>
     <string name="device_control_entry_title">Device control</string>
     <string name="device_control_entry_summary">Ringer and Do Not Disturb quick control</string>
     <string name="device_control_title">Device control</string>
@@ -1545,7 +1507,7 @@
     <string name="setup_special_permissions">System permissions</string>
     <string name="setup_permission_request">Grant</string>
     <string name="setup_root_hint">After granting Root, the items below can be granted in one tap; or keep granting them manually.</string>
-    <string name="diagnostics_title">Runtime diagnostics</string>
+    <string name="diagnostics_title">Diagnostics</string>
     <string name="diagnostics_summary">Hook processes, scope and call-notification sources</string>
     <string name="diagnostics_refresh">Refresh</string>
     <string name="diagnostics_section_runtime">Runtime</string>
@@ -1688,4 +1650,7 @@
     <string name="sender_form_wechat_status_already_bound">This WeChat account is already bound.</string>
     <string name="sender_form_wechat_pin_label">Phone PIN verification code</string>
     <string name="sender_form_wechat_pin_confirm">Submit verification</string>
+    <string name="overview_version_info">Version info</string>
+    <string name="overview_device_model">Device model</string>
+    <string name="overview_android_version_api">%1$s (API %2$d)</string>
 </resources>

@@ -23,10 +23,8 @@
     <!-- general end -->
 
     <!-- preferences general -->
-    <string name="pref_settings_display_mode_title">折叠分组</string>
     <string name="pref_create_shortcut_title">创建桌面快捷方式</string>
     <string name="pref_create_shortcut_summary">将图标固定到桌面上以便快速访问</string>
-    <string name="pref_ui_kit_style_summary">在 Material 与 Miuix 风格间切换</string>
     <string name="ui_kit_style_expressive">Expressive</string>
     <string name="ui_kit_style_miuix">Miuix</string>
     <string name="theme_follow_system">自动 (跟随系统)</string>
@@ -36,37 +34,6 @@
     <string name="pref_theme_settings_title">主题与外观</string>
     <string name="pref_theme_settings_summary">主题模式与界面风格</string>
     <string name="pref_theme_group_appearance_title">外观</string>
-    <string name="pref_layout_scale_title">页面布局缩放</string>
-    <string name="layout_scale_compact">紧凑</string>
-    <string name="layout_scale_standard">标准</string>
-    <string name="layout_scale_comfortable">舒适</string>
-    <string name="pref_theme_group_color">色彩</string>
-    <string name="pref_monet_title">Monet 调色板</string>
-    <string name="pref_monet_summary">根据种子颜色和样式生成完整的 Material 调色板。</string>
-    <string name="pref_palette_style_title">调色板样式</string>
-    <string name="palette_style_tonal_spot">Tonal Spot</string>
-    <string name="palette_style_neutral">Neutral</string>
-    <string name="palette_style_vibrant">Vibrant</string>
-    <string name="palette_style_expressive">Expressive</string>
-    <string name="palette_style_rainbow">Rainbow</string>
-    <string name="palette_style_fruit_salad">Fruit Salad</string>
-    <string name="palette_style_monochrome">Monochrome</string>
-    <string name="palette_style_fidelity">Fidelity</string>
-    <string name="palette_style_content">Content</string>
-    <string name="pref_color_spec_title">颜色规范</string>
-    <string name="color_spec_2021">Material 3 / 2021</string>
-    <string name="color_spec_2025">Material 3 / 2025</string>
-    <string name="pref_surface_blur_title">表面模糊</string>
-    <string name="pref_surface_blur_summary">设备支持 RuntimeShader 时模糊共享 UI 表面，否则使用稳定的半透明表面。</string>
-    <string name="pref_dynamic_color_title">动态取色</string>
-    <string name="pref_dynamic_color_summary">未选择固定强调色时，使用系统调色板。</string>
-    <string name="pref_accent_color_title">强调色</string>
-    <string name="accent_system">系统动态色</string>
-    <string name="accent_blue">蓝色</string>
-    <string name="accent_purple">紫色</string>
-    <string name="accent_green">绿色</string>
-    <string name="accent_orange">橙色</string>
-    <string name="accent_rose">玫红</string>
     <string name="language_follow_system">系统默认/跟随系统</string>
     <string name="language_en">English</string>
     <string name="language_zh_cn">简体中文</string>
@@ -314,8 +281,6 @@
     <string name="scheduled_task_entry_title">定时任务</string>
     <string name="scheduled_task_entry_summary">配置定时发送短信任务</string>
     <string name="settings_group_verification_features">验证码功能</string>
-    <string name="settings_group_features">功能设置</string>
-    <string name="settings_group_features_summary">验证码识别与消息转发</string>
     <string name="pref_verification_features_title">验证码功能</string>
     <string name="pref_verification_features_summary">统一控制验证码识别、通知、复制与自动输入能力</string>
     <string name="pref_verification_settings_title">验证码功能设置</string>
@@ -607,7 +572,6 @@
     <string name="tab_intercept">拦截与过滤</string>
     <string name="tab_faq">FAQ</string>
     <string name="tab_records">记录</string>
-    <string name="tab_advanced">高级</string>
     <string name="tab_forward">转发</string>
     <string name="tab_senders">转发配置</string>
     <string name="tab_settings">设置</string>
@@ -833,16 +797,19 @@
     <string name="app_notify_template_summary">留空表示使用全局转发模板。</string>
     <string name="app_notify_template_placeholder">请输入该应用专属模板...</string>
     <string name="app_config_detail_save_tip">详情页修改会先保存在内存中，请返回应用控制页点击完成后落库。</string>
-    <string name="settings_group_general">通用设置</string>
-    <string name="settings_group_general_summary">应用行为、外观与语言</string>
+    <string name="settings_group_about_updates">关于更新</string>
+    <string name="settings_group_background_tasks_summary">保活、提醒与定时</string>
+    <string name="settings_group_background_tasks">后台任务</string>
+    <string name="settings_backup_entry_summary">将设置、规则与记录备份到本地文件或云端</string>
+    <string name="settings_restore_entry_summary">从本地文件或云端恢复</string>
+    <string name="settings_backup_restore_entry_title">备份与恢复</string>
+    <string name="settings_backup_restore_entry_summary">本地备份、恢复与云端备份</string>
     <string name="settings_group_message_types">消息类型</string>
     <string name="settings_group_relay">验证码设置</string>
     <string name="settings_group_auto_input">自动输入</string>
     <string name="settings_group_notification">通知设置</string>
     <string name="settings_group_background_keepalive">后台保活</string>
     <string name="settings_group_experimental">实验性功能</string>
-    <string name="settings_group_others">其他</string>
-    <string name="settings_group_others_summary">日志、统计与更新</string>
     <string name="pref_msg_type_sms_code_title">验证码短信</string>
     <string name="pref_msg_type_sms_code_summary">控制验证码短信是否进入主处理管线</string>
     <string name="pref_msg_type_sms_plain_title">普通短信</string>
@@ -889,6 +856,7 @@
     <string name="forward_filter_action_edit">编辑</string>
     <string name="forward_filter_empty">暂无规则</string>
     <string name="forward_filter_global_title">关键词过滤（全局）</string>
+    <string name="forward_filter_global_summary">转发消息的关键词过滤规则</string>
     <string name="forward_filter_sender_title">通道关键词过滤</string>
     <string name="forward_filter_sender_title_with_name">通道关键词过滤 · %1$s</string>
     <string name="forward_filter_add_rule">新增规则</string>
@@ -914,8 +882,6 @@
     <string name="forward_filter_enabled">启用规则</string>
 
     <!-- backup and restore -->
-    <string name="pref_backup_restore_title">备份与恢复</string>
-    <string name="settings_group_backup_restore_summary">导出或恢复设置、规则与记录</string>
     <string name="dialog_backup_source_title">选择备份方式</string>
     <string name="dialog_restore_source_title">选择恢复方式</string>
     <string name="backup_source_local">本地</string>
@@ -971,10 +937,6 @@
     <string name="home_card_appinfo_title">应用信息</string>
     <string name="home_card_deviceinfo_title">设备信息</string>
     <string name="home_card_links_title">交流社区</string>
-    <string name="home_chart_manage_title">添加/管理</string>
-    <string name="home_add_card_title">添加卡片</string>
-    <string name="home_add_card_hint">将此卡片添加到概览</string>
-    <string name="home_add_card_empty">当前没有可添加的卡片。</string>
     <string name="home_chart_type_forward">转发状态</string>
     <string name="home_chart_type_events">事件占比</string>
     <string name="home_chart_type_sender">通道占比</string>
@@ -1480,22 +1442,22 @@
 
     <string name="sender_custom_template_render_error">通道自定义模板渲染失败: %1$s</string>
 
-    <string name="status_module_activated">模块激活：已激活</string>
-    <string name="status_module_not_activated">模块激活：未激活</string>
+    <string name="status_module_activated">模块已激活</string>
+    <string name="status_module_not_activated">模块未激活</string>
+    <string name="status_service_connected">服务：已连接</string>
+    <string name="status_diag_service_title">Xposed Service</string>
+    <string name="status_diag_hook_process_title">最近 Hook 进程</string>
+    <string name="status_diag_hook_time_title">最近 Hook 时间</string>
+    <string name="status_diag_connected">已连接</string>
+    <string name="status_diag_disconnected">未连接</string>
+    <string name="status_diag_last_service_prefix">最近连接</string>
+    <string name="status_diag_none">暂无</string>
         <string name="pref_notification_access_required">需要通知使用权才能同步消除验证码通知</string>
 <string name="status_framework_active">框架激活：已激活</string>
     <string name="status_framework_inactive">框架激活：未激活</string>
     <string name="overview_framework_unknown">未知</string>
     <string name="status_activate_hint">请尝试在 LSPosed 中激活并勾选作用域</string>
     <string name="app_config_sort_mode">排序方式</string>
-    <string name="pref_theme_group_navigation">导航</string>
-    <string name="pref_floating_bottom_bar_title">悬浮导航栏</string>
-    <string name="pref_floating_bottom_bar_summary">让紧凑导航栏悬浮在内容上方。</string>
-    <string name="pref_floating_bottom_bar_summary_miuix">让紧凑导航栏悬浮在内容上方。液态玻璃仅 Miuix 风格可用；Expressive 悬浮栏保持半透明表面。</string>
-    <string name="pref_bottom_bar_blur_title">液态玻璃</string>
-    <string name="pref_bottom_bar_blur_summary">悬浮导航栏的折射模糊、随重力高光与拖拽指示器（需 Android 13+）。</string>
-    <string name="pref_bottom_bar_backdrop_title">导航栏背景捕获</string>
-    <string name="pref_bottom_bar_backdrop_summary">在设备支持时捕获悬浮栏下方页面，呈现静态液态玻璃效果。</string>
     <string name="device_control_entry_title">设备控制</string>
     <string name="device_control_entry_summary">响铃与勿扰快捷控制</string>
     <string name="device_control_title">设备控制</string>
@@ -1535,7 +1497,7 @@
     <string name="setup_special_permissions">系统权限</string>
     <string name="setup_permission_request">申请</string>
     <string name="setup_root_hint">授予 Root 权限后，下方权限可一键获取；或继续手动逐项授予。</string>
-    <string name="diagnostics_title">运行诊断</string>
+    <string name="diagnostics_title">诊断日志</string>
     <string name="diagnostics_summary">钩子进程、作用域与来电通知来源</string>
     <string name="diagnostics_refresh">刷新</string>
     <string name="diagnostics_section_runtime">运行状态</string>
@@ -1678,4 +1640,7 @@
     <string name="sender_form_wechat_status_already_bound">此微信账号已绑定。</string>
     <string name="sender_form_wechat_pin_label">手机 PIN 验证码</string>
     <string name="sender_form_wechat_pin_confirm">提交验证</string>
+    <string name="overview_version_info">版本信息</string>
+    <string name="overview_device_model">设备型号</string>
+    <string name="overview_android_version_api">%1$s (API %2$d)</string>
 </resources>

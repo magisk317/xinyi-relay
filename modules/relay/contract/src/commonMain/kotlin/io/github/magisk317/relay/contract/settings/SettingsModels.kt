@@ -322,16 +322,12 @@ data class UserSettingsUpdate(
 
 @Serializable
 data class OverviewSettingsSnapshot(
-    val cardOrder: String,
-    val enabledCardIds: String,
     val chartType: String,
     val chartWindow: String,
 )
 
 @Serializable
 data class OverviewSettingsUpdate(
-    val cardOrder: String? = null,
-    val enabledCardIds: String? = null,
     val chartType: String? = null,
     val chartWindow: String? = null,
 )

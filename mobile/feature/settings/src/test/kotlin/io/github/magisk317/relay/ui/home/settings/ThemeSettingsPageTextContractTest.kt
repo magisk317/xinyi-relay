@@ -6,7 +6,8 @@ import org.junit.jupiter.api.Test
 
 /**
  * Fix 2/3 static contract: sort dropdown + three sheets lost their titles, and the theme
- * page exposes the three floating-bar switches. Covers 4 files + MANIFEST, mirroring
+ * page keeps wiring the three floating-bar switches into the kit's shared
+ * ThemeDetailPage composition. Covers 4 files + MANIFEST, mirroring
  * StringFormatTest in io/github/magisk317/smscode/core.
  */
 class ThemeSettingsPageTextContractTest {
@@ -54,26 +55,49 @@ class ThemeSettingsPageTextContractTest {
     private fun read(root: File, name: String): String = File(root, name).readText()
 
     @Test
-    fun themeSettingsPage_declaresFloatingBarSwitches() {
+    fun themeSettingsPage_wiresFloatingBarSwitchesThroughTheKitSpec() {
+        // The switch composition itself is pinned by the kit's ThemeDetailPageContractTest;
+        // this host guard pins that the adapter keeps feeding the kit spec with live state
+        // and the persisted setters.
         val source = read(settingsRoot(), "ThemeSettingsPage.kt")
-        assertTrue(source.contains("pref_floating_bottom_bar_title"), "floating bar switch missing")
-        assertTrue(source.contains("pref_bottom_bar_blur_title"), "blur switch missing")
-        assertTrue(source.contains("pref_bottom_bar_backdrop_title"), "backdrop switch missing")
-        assertTrue(source.contains("checked = themeState.floatingBottomBar"), "floating bar state missing")
-        assertTrue(source.contains("checked = themeState.bottomBarBlur"), "blur state missing")
-        assertTrue(source.contains("checked = themeState.bottomBarBackdrop"), "backdrop state missing")
+        assertTrue(source.contains("ThemeDetailNavigation("), "kit navigation spec missing")
+        assertTrue(source.contains("floatingBottomBar = themeState.floatingBottomBar"), "floating bar state missing")
+        assertTrue(source.contains("bottomBarBlur = themeState.bottomBarBlur"), "blur state missing")
+        assertTrue(source.contains("bottomBarBackdrop = themeState.bottomBarBackdrop"), "backdrop state missing")
         assertTrue(source.contains("setFloatingBottomBarEnabled"), "setter missing")
         assertTrue(source.contains("setBottomBarBlurEnabled"), "blur setter missing")
         assertTrue(source.contains("setBottomBarBackdropEnabled"), "backdrop setter missing")
     }
 
     @Test
-    fun appConfigScreen_usesDropdownMenuForSorting() {
+    fun appConfigScreen_sortMenuIsDualTrack() {
         val source = read(appConfigRoot(), "AppConfigScreen.kt")
-        assertTrue(source.contains("AppDropdownMenu"), "sort dropdown missing")
+        assertTrue(
+            source.contains("settingsMenu = { dismiss ->") && source.contains("GlassPopupItem("),
+            "Miuix anchored popup sort menu missing",
+        )
+        assertTrue(source.contains("AppDropdownMenu"), "Expressive sort dropdown missing")
         assertTrue(
             !source.contains("app_config_sort_label") && !source.contains("app_config_sort_usage"),
             "legacy sort radio items must be removed",
+        )
+    }
+
+    @Test
+    fun recordScreens_settingsMenuIsDualTrack() {
+        val chrome = read(recordRoot(), "CodeRecordScreenMiuix.kt")
+        val screen = read(recordRoot(), "CodeRecordScreen.kt")
+        assertTrue(
+            chrome.contains("GlassAnchorMenuButton") && chrome.contains("GlassAnchorMenuPopup"),
+            "record Miuix chrome must host the anchored settings popup",
+        )
+        assertTrue(
+            screen.contains("settingsMenu = { dismiss ->") && screen.contains("GlassPopupItem("),
+            "record anchored menu items missing",
+        )
+        assertTrue(
+            screen.contains("RecordSettingsSheet("),
+            "Expressive record settings sheet must remain",
         )
     }
 
@@ -92,13 +116,22 @@ class ThemeSettingsPageTextContractTest {
     }
 
     @Test
-    fun strings_declareAllNineNewKeys() {
-        // Core module strings live one level above the settings module source root.
+    fun strings_declareAppOwnedKeys_andKitOwnsTheThemeDetailsCopy() {
+        // App-owned strings still live in the core module. The theme-details copy moved
+        // into magisk-ui-kit (the shared page renders the kit's resources), so those keys
+        // are pinned against the kit submodule instead of the app tables.
         val valuesDir = File(moduleRoot(), "main/res/values")
         val zhDir = File(moduleRoot(), "main/res/values-zh-rCN")
         val twDir = File(moduleRoot(), "main/res/values-zh-rTW")
-        val keys = listOf(
-            "app_config_sort_mode",
+        for (key in listOf("app_config_sort_mode")) {
+            assertTrue(read(valuesDir, "strings.xml").contains("name=\"$key\""), "default missing $key")
+            assertTrue(read(zhDir, "strings.xml").contains("name=\"$key\""), "zh-rCN missing $key")
+            assertTrue(read(twDir, "strings.xml").contains("name=\"$key\""), "zh-rTW missing $key")
+        }
+
+        val kitEn = File(kitResRoot(), "values/strings.xml")
+        val kitZh = File(kitResRoot(), "values-zh/strings.xml")
+        val kitKeys = listOf(
             "pref_theme_group_navigation",
             "pref_floating_bottom_bar_title",
             "pref_floating_bottom_bar_summary",
@@ -108,10 +141,18 @@ class ThemeSettingsPageTextContractTest {
             "pref_bottom_bar_backdrop_title",
             "pref_bottom_bar_backdrop_summary",
         )
-        for (key in keys) {
-            assertTrue(read(valuesDir, "strings.xml").contains("name=\"$key\""), "default missing $key")
-            assertTrue(read(zhDir, "strings.xml").contains("name=\"$key\""), "zh-rCN missing $key")
-            assertTrue(read(twDir, "strings.xml").contains("name=\"$key\""), "zh-rTW missing $key")
+        for (key in kitKeys) {
+            assertTrue(kitEn.readText().contains("name=\"$key\""), "kit default missing $key")
+            assertTrue(kitZh.readText().contains("name=\"$key\""), "kit zh missing $key")
+        }
+    }
+
+    private fun kitResRoot(): File {
+        val override = System.getProperty("xinyi.kitResRoot") ?: System.getenv("XINYI_KIT_RES_ROOT")
+        return if (override.isNullOrBlank()) {
+            File("../../../magisk-ui-kit/src/androidMain/res").absoluteFile
+        } else {
+            File(override).absoluteFile
         }
     }
 }

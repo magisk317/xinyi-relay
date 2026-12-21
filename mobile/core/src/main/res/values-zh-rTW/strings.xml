@@ -23,10 +23,8 @@
     <!-- general end -->
 
     <!-- preferences general -->
-    <string name="pref_settings_display_mode_title">摺疊分組</string>
     <string name="pref_create_shortcut_title">建立桌面捷徑</string>
     <string name="pref_create_shortcut_summary">將捷徑固定在桌面上以便快速存取</string>
-    <string name="pref_ui_kit_style_summary">在 Material 與 Miuix 風格間切換</string>
     <string name="ui_kit_style_expressive">Expressive</string>
     <string name="ui_kit_style_miuix">Miuix</string>
     <string name="theme_follow_system">自動 (隨系統)</string>
@@ -36,37 +34,6 @@
     <string name="pref_theme_settings_title">主題與外觀</string>
     <string name="pref_theme_settings_summary">主題模式與介面風格</string>
     <string name="pref_theme_group_appearance_title">外觀</string>
-    <string name="pref_layout_scale_title">頁面佈局縮放</string>
-    <string name="layout_scale_compact">緊湊</string>
-    <string name="layout_scale_standard">標準</string>
-    <string name="layout_scale_comfortable">舒適</string>
-    <string name="pref_theme_group_color">色彩</string>
-    <string name="pref_monet_title">Monet 調色盤</string>
-    <string name="pref_monet_summary">根據種子顏色與樣式產生完整的 Material 調色盤。</string>
-    <string name="pref_palette_style_title">調色盤樣式</string>
-    <string name="palette_style_tonal_spot">Tonal Spot</string>
-    <string name="palette_style_neutral">Neutral</string>
-    <string name="palette_style_vibrant">Vibrant</string>
-    <string name="palette_style_expressive">Expressive</string>
-    <string name="palette_style_rainbow">Rainbow</string>
-    <string name="palette_style_fruit_salad">Fruit Salad</string>
-    <string name="palette_style_monochrome">Monochrome</string>
-    <string name="palette_style_fidelity">Fidelity</string>
-    <string name="palette_style_content">Content</string>
-    <string name="pref_color_spec_title">顏色規範</string>
-    <string name="color_spec_2021">Material 3 / 2021</string>
-    <string name="color_spec_2025">Material 3 / 2025</string>
-    <string name="pref_surface_blur_title">表面模糊</string>
-    <string name="pref_surface_blur_summary">裝置支援 RuntimeShader 時模糊共用 UI 表面，否則使用穩定的半透明表面。</string>
-    <string name="pref_dynamic_color_title">動態取色</string>
-    <string name="pref_dynamic_color_summary">未選擇固定強調色時，使用系統調色盤。</string>
-    <string name="pref_accent_color_title">強調色</string>
-    <string name="accent_system">系統動態色</string>
-    <string name="accent_blue">藍色</string>
-    <string name="accent_purple">紫色</string>
-    <string name="accent_green">綠色</string>
-    <string name="accent_orange">橙色</string>
-    <string name="accent_rose">玫紅</string>
     <string name="language_follow_system">系統默認/跟隨系統</string>
     <string name="language_en">English</string>
     <string name="language_zh_cn">简体中文</string>
@@ -309,8 +276,6 @@
     <string name="scheduled_task_entry_title">定時任務</string>
     <string name="scheduled_task_entry_summary">配置定時發送簡訊任務</string>
     <string name="settings_group_verification_features">驗證碼功能</string>
-    <string name="settings_group_features">功能設定</string>
-    <string name="settings_group_features_summary">驗證碼辨識與訊息轉發</string>
     <string name="pref_verification_features_title">驗證碼功能</string>
     <string name="pref_verification_features_summary">統一控制驗證碼識別、通知、複製與自動輸入能力</string>
     <string name="pref_verification_settings_title">驗證碼功能設定</string>
@@ -602,7 +567,6 @@
     <string name="tab_intercept">攔截與過濾</string>
     <string name="tab_faq">FAQ</string>
     <string name="tab_records">紀錄</string>
-    <string name="tab_advanced">進階</string>
     <string name="tab_forward">轉發</string>
     <string name="tab_senders">轉發配置</string>
     <string name="tab_settings">設定</string>
@@ -826,15 +790,18 @@
     <string name="app_notify_template_summary">留空代表使用全域轉發模板。</string>
     <string name="app_notify_template_placeholder">請輸入該應用專屬模板...</string>
     <string name="app_config_detail_save_tip">詳情頁修改會先存於記憶體，請返回應用控制頁點擊完成後再儲存。</string>
-    <string name="settings_group_general">通用設定</string>
-    <string name="settings_group_general_summary">應用行為、外觀與語言</string>
+    <string name="settings_group_about_updates">關於更新</string>
+    <string name="settings_group_background_tasks_summary">保活、提醒與定時</string>
+    <string name="settings_group_background_tasks">後台任務</string>
+    <string name="settings_backup_entry_summary">匯出設定、規則與記錄</string>
+    <string name="settings_restore_entry_summary">從備份檔案或伺服器匯入</string>
+    <string name="settings_backup_restore_entry_title">備份與恢復</string>
+    <string name="settings_backup_restore_entry_summary">本機備份、還原與雲端備份</string>
     <string name="settings_group_message_types">訊息類型</string>
     <string name="settings_group_relay">驗證碼設定</string>
     <string name="settings_group_auto_input">自動輸入</string>
     <string name="settings_group_notification">通知設定</string>
     <string name="settings_group_experimental">實驗性功能</string>
-    <string name="settings_group_others">其他</string>
-    <string name="settings_group_others_summary">日誌、統計與更新</string>
     <string name="settings_group_background_keepalive">背景保活</string>
     <string name="pref_msg_type_sms_code_title">驗證碼簡訊</string>
     <string name="pref_msg_type_sms_code_summary">控制驗證碼簡訊是否進入主處理流程</string>
@@ -882,6 +849,7 @@
     <string name="forward_filter_action_edit">編輯</string>
     <string name="forward_filter_empty">暫無規則</string>
     <string name="forward_filter_global_title">關鍵詞過濾（全域）</string>
+    <string name="forward_filter_global_summary">轉發訊息的關鍵詞過濾規則</string>
     <string name="forward_filter_sender_title">通道關鍵詞過濾</string>
     <string name="forward_filter_sender_title_with_name">通道關鍵詞過濾 · %1$s</string>
     <string name="forward_filter_add_rule">新增規則</string>
@@ -907,8 +875,6 @@
     <string name="forward_filter_enabled">啟用規則</string>
 
     <!-- backup and restore -->
-    <string name="pref_backup_restore_title">備份與還原</string>
-    <string name="settings_group_backup_restore_summary">匯出或還原設定、規則與記錄</string>
     <string name="dialog_backup_source_title">選擇備份方式</string>
     <string name="dialog_restore_source_title">選擇還原方式</string>
     <string name="backup_source_local">本機</string>
@@ -964,10 +930,6 @@
     <string name="home_card_appinfo_title">應用資訊</string>
     <string name="home_card_deviceinfo_title">裝置資訊</string>
     <string name="home_card_links_title">交流社群</string>
-    <string name="home_chart_manage_title">新增/管理</string>
-    <string name="home_add_card_title">新增卡片</string>
-    <string name="home_add_card_hint">將此卡片加入總覽</string>
-    <string name="home_add_card_empty">目前沒有可新增的卡片。</string>
     <string name="home_chart_type_forward">轉發狀態</string>
     <string name="home_chart_type_events">事件佔比</string>
     <string name="home_chart_type_sender">通道佔比</string>
@@ -1458,22 +1420,22 @@
     <string name="cloud_backup_delete_failed">刪除失敗</string>
     <string name="cloud_backup_drive_authorization_canceled">已取消 Google Drive 授權</string>
     <!-- translation audit end -->
-    <string name="status_module_activated">模組啟用：已啟用</string>
-    <string name="status_module_not_activated">模組啟用：未啟用</string>
+    <string name="status_module_activated">模組已啟用</string>
+    <string name="status_module_not_activated">模組未啟用</string>
+    <string name="status_service_connected">服務：已連線</string>
+    <string name="status_diag_service_title">Xposed Service</string>
+    <string name="status_diag_hook_process_title">最近 Hook 程序</string>
+    <string name="status_diag_hook_time_title">最近 Hook 時間</string>
+    <string name="status_diag_connected">已連線</string>
+    <string name="status_diag_disconnected">未連線</string>
+    <string name="status_diag_last_service_prefix">最近連線</string>
+    <string name="status_diag_none">暫無</string>
         <string name="pref_notification_access_required">需要通知使用權限才能同步消除驗證碼通知</string>
 <string name="status_framework_active">框架啟用：已啟用</string>
     <string name="status_framework_inactive">框架啟用：未啟用</string>
     <string name="overview_framework_unknown">未知</string>
     <string name="status_activate_hint">請嘗試在 LSPosed 中啟用並勾選作用域</string>
     <string name="app_config_sort_mode">排序方式</string>
-    <string name="pref_theme_group_navigation">導航</string>
-    <string name="pref_floating_bottom_bar_title">懸浮導航欄</string>
-    <string name="pref_floating_bottom_bar_summary">讓緊湊導航欄懸浮在內容上方。</string>
-    <string name="pref_floating_bottom_bar_summary_miuix">讓緊湊導航欄懸浮在內容上方。液態玻璃僅 Miuix 風格可用；Expressive 懸浮欄保持半透明表面。</string>
-    <string name="pref_bottom_bar_blur_title">液態玻璃</string>
-    <string name="pref_bottom_bar_blur_summary">懸浮導航欄的折射模糊、隨重力高光與拖曳指示器（需 Android 13+）。</string>
-    <string name="pref_bottom_bar_backdrop_title">導航欄背景捕獲</string>
-    <string name="pref_bottom_bar_backdrop_summary">在裝置支援時捕獲懸浮欄下方頁面，呈現靜態液態玻璃效果。</string>
     <string name="device_control_entry_title">設備控制</string>
     <string name="device_control_entry_summary">響鈴與勿擾快捷控制</string>
     <string name="device_control_title">設備控制</string>
@@ -1533,4 +1495,7 @@
     <string name="sender_form_wechat_status_already_bound">此微信帳號已綁定。</string>
     <string name="sender_form_wechat_pin_label">手機 PIN 驗證碼</string>
     <string name="sender_form_wechat_pin_confirm">提交驗證</string>
+    <string name="overview_version_info">版本資訊</string>
+    <string name="overview_device_model">裝置型號</string>
+    <string name="overview_android_version_api">%1$s (API %2$d)</string>
 </resources>

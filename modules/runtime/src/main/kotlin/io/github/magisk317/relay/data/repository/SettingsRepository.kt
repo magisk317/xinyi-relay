@@ -644,16 +644,12 @@ class SettingsRepository(
 
     override suspend fun getOverviewSettings(): OverviewSettingsSnapshot {
         return OverviewSettingsSnapshot(
-            cardOrder = preferenceDataSource.getString(PrefConst.KEY_HOME_CARD_ORDER, ""),
-            enabledCardIds = preferenceDataSource.getString(PrefConst.KEY_HOME_CARD_ENABLED, ""),
             chartType = preferenceDataSource.getString(PrefConst.KEY_HOME_CHART_TYPE, ""),
             chartWindow = preferenceDataSource.getString(PrefConst.KEY_HOME_CHART_WINDOW, ""),
         )
     }
 
     override suspend fun updateOverviewSettings(update: OverviewSettingsUpdate): OverviewSettingsSnapshot {
-        update.cardOrder?.let { preferenceDataSource.setString(PrefConst.KEY_HOME_CARD_ORDER, it) }
-        update.enabledCardIds?.let { preferenceDataSource.setString(PrefConst.KEY_HOME_CARD_ENABLED, it) }
         update.chartType?.let { preferenceDataSource.setString(PrefConst.KEY_HOME_CHART_TYPE, it) }
         update.chartWindow?.let { preferenceDataSource.setString(PrefConst.KEY_HOME_CHART_WINDOW, it) }
         publishHookPrefsAndNoteLocalMutation("settings.overview")

@@ -118,8 +118,6 @@ object RelayPrefConst {
     @Deprecated("Runtime logs now rotate by day; use RUNTIME_LOG_RETENTION_DAYS_MIN.")
     const val RUNTIME_LOG_FILE_SIZE_MB_MIN = 1
     const val KEY_ENABLE_ANALYTICS = "pref_enable_analytics"
-    const val KEY_HOME_CARD_ORDER = "pref_home_card_order"
-    const val KEY_HOME_CARD_ENABLED = "pref_home_card_enabled"
     const val KEY_HOME_CHART_TYPE = "pref_home_chart_type"
     const val KEY_HOME_CHART_WINDOW = "pref_home_chart_window"
     const val KEY_AUTO_UPDATE_ON_START = "pref_auto_update_on_start"

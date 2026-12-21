@@ -121,8 +121,6 @@ export interface SnapshotSender {
 }
 
 export interface SnapshotOverviewSettings {
-  cardOrder: string
-  enabledCardIds: string
   chartType: string
   chartWindow: string
 }

@@ -28,7 +28,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import io.github.magisk317.uikit.theme.UiKitStyle
 import io.github.magisk317.uikit.theme.currentUiKitStyle
@@ -47,13 +46,6 @@ import io.github.magisk317.relay.mobile.core.R
 import io.github.magisk317.uikit.R as UiKitR
 import io.github.magisk317.relay.contract.settings.DiagnosticsSettingsSnapshot
 import io.github.magisk317.relay.contract.settings.DiagnosticsSettingsUpdate
-import io.github.magisk317.relay.contract.settings.GeneralSettingsSnapshot
-import io.github.magisk317.relay.contract.settings.GeneralSettingsUpdate
-import io.github.magisk317.relay.contract.settings.RelaySettingsSnapshot
-import io.github.magisk317.relay.contract.settings.RelaySettingsUpdate
-import io.github.magisk317.relay.contract.repository.SettingsPreferencesRepository
-import io.github.magisk317.relay.contract.settings.VerificationSettingsSnapshot
-import io.github.magisk317.relay.contract.settings.VerificationSettingsUpdate
 import io.github.magisk317.uikit.preference.StatusSettingsSection
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
@@ -62,16 +54,15 @@ import org.koin.compose.koinInject
 fun SettingsHomeScreen(
     onOpenVerification: () -> Unit,
     onOpenThemeSettings: () -> Unit,
-    onOpenAdvancedRelay: () -> Unit,
-    onOpenCloudBackup: (io.github.magisk317.xposed.backup.BackupSource?, Boolean) -> Unit = { _, _ -> },
-    onOpenDeviceControl: () -> Unit = {},
+    onOpenRelayConfig: () -> Unit,
+    onOpenBackgroundTasks: () -> Unit = {},
+    onOpenBackupRestore: () -> Unit = {},
     onOpenDiagnostics: () -> Unit = {},
     onBack: (() -> Unit)? = null,
     isActive: Boolean = true,
     bottomContentPadding: Dp = 0.dp,
 ) {
     val workPolicy = settingsPageWorkPolicy(isActive)
-    val repository: SettingsPreferencesRepository = koinInject()
     val preferenceDataSource: PreferenceDataSource = koinInject()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -84,78 +75,25 @@ fun SettingsHomeScreen(
             snackbarHostState.showLatestSnackbar(savedSnackbarText)
         }
     }
-    val displayActions = rememberSettingsDisplayActions(
-        settingsViewModel = settingsViewModel,
-        notifySaved = notifySaved,
-    )
-    val backupRestoreActions = rememberSettingsBackupRestoreActions(
-        settingsViewModel = settingsViewModel,
-        snackbarHostState = snackbarHostState,
-        isActive = isActive,
-        onNavigateToCloudBackup = { source, backupNow ->
-            val typedSource = when (source) {
-                BackupSourceType.GOOGLE_DRIVE -> io.github.magisk317.xposed.backup.BackupSource.GOOGLE_DRIVE
-                BackupSourceType.WEBDAV -> io.github.magisk317.xposed.backup.BackupSource.WEBDAV
-                else -> null
-            }
-            onOpenCloudBackup(typedSource, backupNow)
-        },
-    )
-    var general by remember { mutableStateOf<GeneralSettingsSnapshot?>(null) }
-    var verification by remember { mutableStateOf<VerificationSettingsSnapshot?>(null) }
-    var relay by remember { mutableStateOf<RelaySettingsSnapshot?>(null) }
-    var diagnostics by remember { mutableStateOf<DiagnosticsSettingsSnapshot?>(null) }
     var launcherIconVisible by remember { mutableStateOf(true) }
-    val runtimeLogActions = rememberSettingsRuntimeLogActions(
-        diagnostics = diagnostics,
-        repository = repository,
-        snackbarHostState = snackbarHostState,
-        onDiagnosticsChanged = { diagnostics = it },
-        notifySaved = notifySaved,
-    )
-    var expandGeneral by rememberSaveable { mutableStateOf(false) }
-    var expandFeatures by rememberSaveable { mutableStateOf(false) }
-    var expandBackupRestore by rememberSaveable { mutableStateOf(false) }
-    var expandOthers by rememberSaveable { mutableStateOf(false) }
     val navigationBarPadding = WindowInsets.navigationBars
         .asPaddingValues()
         .calculateBottomPadding()
     val effectiveBottomPadding = maxOf(bottomContentPadding, navigationBarPadding)
 
     LaunchedEffect(context, workPolicy) {
-        if (!workPolicy.loadSnapshots) return@LaunchedEffect
-        general = repository.getGeneralSettings()
-        verification = repository.getVerificationSettings()
-        relay = repository.getRelaySettings()
-        diagnostics = repository.getDiagnosticsSettings()
-        if (workPolicy.inspectLauncherIcon) {
-            val visible = settingsViewModel.isLauncherIconVisible()
-            launcherIconVisible = visible
-            if (preferenceDataSource.getBoolean(PrefConst.KEY_SHOW_LAUNCHER_ICON, true) != visible) {
-                preferenceDataSource.setBoolean(PrefConst.KEY_SHOW_LAUNCHER_ICON, visible)
-                if (workPolicy.publishLauncherMirror) {
-                    HookPreferenceMirror.publish(context)
-                }
+        if (!workPolicy.inspectLauncherIcon) return@LaunchedEffect
+        val visible = settingsViewModel.isLauncherIconVisible()
+        launcherIconVisible = visible
+        if (preferenceDataSource.getBoolean(PrefConst.KEY_SHOW_LAUNCHER_ICON, true) != visible) {
+            preferenceDataSource.setBoolean(PrefConst.KEY_SHOW_LAUNCHER_ICON, visible)
+            if (workPolicy.publishLauncherMirror) {
+                HookPreferenceMirror.publish(context)
             }
         }
     }
 
-    LaunchedEffect(isActive, general?.accordionMode) {
-        if (!isActive) return@LaunchedEffect
-        val accordionEnabled = general?.accordionMode ?: return@LaunchedEffect
-        val expanded = !accordionEnabled
-        expandGeneral = expanded
-        expandFeatures = expanded
-        expandBackupRestore = expanded
-        expandOthers = expanded
-    }
-
     val settingsHomeBody: @Composable (PaddingValues) -> Unit = { listPadding ->
-    val generalSnapshot = general
-    val verificationSnapshot = verification
-    val relaySnapshot = relay
-    val diagnosticsSnapshot = diagnostics
-    if (generalSnapshot != null && verificationSnapshot != null && relaySnapshot != null && diagnosticsSnapshot != null) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -166,21 +104,6 @@ fun SettingsHomeScreen(
             Spacer(modifier = Modifier.height(Const.SPACING_SMALL.dp))
 
             SettingsGeneralSection(
-                general = generalSnapshot,
-                expanded = expandGeneral,
-                onExpandedChange = { expandGeneral = !expandGeneral },
-                onModuleEnabledChange = { enabled ->
-                    scope.launch {
-                        general = repository.updateGeneralSettings(GeneralSettingsUpdate(moduleEnabled = enabled))
-                        notifySaved()
-                    }
-                },
-                onAccordionModeChange = { enabled ->
-                    scope.launch {
-                        general = repository.updateGeneralSettings(GeneralSettingsUpdate(accordionMode = enabled))
-                        notifySaved()
-                    }
-                },
                 launcherIconVisible = launcherIconVisible,
                 onLauncherIconVisibleChange = { visible ->
                     launcherIconVisible = visible
@@ -197,59 +120,19 @@ fun SettingsHomeScreen(
                         }
                     }
                 },
-                onLanguageSelected = displayActions.onLanguageSelected,
                 onOpenThemeSettings = onOpenThemeSettings,
             )
-            SettingsFeaturesSection(
-                verification = verificationSnapshot,
-                relay = relaySnapshot,
-                expanded = expandFeatures,
-                onExpandedChange = { expandFeatures = !expandFeatures },
+            SettingsFeatureSection(
                 onOpenVerification = onOpenVerification,
-                onVerificationEnabledChange = { enabled ->
-                    scope.launch {
-                        verification = repository.updateVerificationSettings(
-                            VerificationSettingsUpdate(verificationFeaturesEnabled = enabled),
-                        )
-                        notifySaved()
-                    }
-                },
-                onOpenAdvancedRelay = onOpenAdvancedRelay,
-                onRelayEnabledChange = { enabled ->
-                    scope.launch {
-                        relay = repository.updateRelaySettings(RelaySettingsUpdate(relayFeaturesEnabled = enabled))
-                        notifySaved()
-                    }
-                },
-                onOpenDeviceControl = onOpenDeviceControl,
+                onOpenRelayConfig = onOpenRelayConfig,
+                onOpenBackgroundTasks = onOpenBackgroundTasks,
             )
-            SettingsBackupRestoreSection(
-                expanded = expandBackupRestore,
-                onExpandedChange = { expandBackupRestore = !expandBackupRestore },
-                onBackupClick = backupRestoreActions.onBackupClick,
-                onRestoreClick = backupRestoreActions.onRestoreClick,
-            )
-            SettingsDiagnosticsSection(
-                diagnostics = diagnosticsSnapshot,
-                expanded = expandOthers,
-                onExpandedChange = { expandOthers = !expandOthers },
-                onRuntimeLogTitleClick = runtimeLogActions.onRuntimeLogTitleClick,
-                onRuntimeLogRetentionClick = runtimeLogActions.onRuntimeLogRetentionClick,
-                onClearLog = runtimeLogActions.onClearLog,
+            SettingsAboutUpdatesSection(
+                onOpenBackupRestore = onOpenBackupRestore,
                 onOpenDiagnostics = onOpenDiagnostics,
-                onAnalyticsEnabledChange = { enabled ->
-                    scope.launch {
-                        diagnostics = repository.updateDiagnosticsSettings(
-                            DiagnosticsSettingsUpdate(analyticsEnabled = enabled),
-                        )
-                        notifySaved()
-                    }
-                },
             )
             Spacer(modifier = Modifier.height(Const.PADDING_SMALL.dp + effectiveBottomPadding))
         }
-
-    }
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
