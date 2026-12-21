@@ -72,6 +72,7 @@ import io.github.magisk317.uikit.theme.appColor
 import androidx.compose.material.icons.filled.Settings
 import io.github.magisk317.uikit.surface.AppConfigScreenMaterial
 import io.github.magisk317.uikit.surface.AppConfigScreenMiuix
+import top.yukonga.miuix.kmp.glass.GlassPopupItem
 
 private const val APP_LIST_PREFETCH_DISTANCE = 12
 private const val BENCHMARK_APPS_LIST = "xinyi_benchmark_apps_list"
@@ -127,8 +128,9 @@ fun AppConfigScreen(
         onSearchChange = { viewModel.doFilter(it) },
     )
     var showSettingsMenu by remember { mutableStateOf(false) }
-    // Sort options offered in the settings sheet. The dropdown keeps the same three choices the
-    // radio row used to expose (PACKAGE stays internal), in the same order.
+    // Sort options offered in the settings surfaces: the Miuix anchored popup lists them as
+    // selectable items (reference XSC/MiPush), the Expressive sheet keeps the dropdown. The same
+    // three choices the radio row used to expose (PACKAGE stays internal), in the same order.
     val sortOptions = listOf(
         AppConfigViewModel.SortOption.LABEL,
         AppConfigViewModel.SortOption.SELECTION,
@@ -323,6 +325,26 @@ fun AppConfigScreen(
                 backContentDescription = stringResource(R.string.action_back),
                 onBack = onBack,
                 onOpenSettings = { showSettingsMenu = true },
+                settingsMenu = { dismiss ->
+                    sortOptions.forEachIndexed { index, option ->
+                        GlassPopupItem(
+                            text = sortOptionLabels[index],
+                            selected = currentSortOption == option,
+                            onClick = {
+                                viewModel.setSortOption(option)
+                                dismiss()
+                            },
+                        )
+                    }
+                    GlassPopupItem(
+                        text = stringResource(R.string.action_hide_system_apps),
+                        selected = hideSystemApps,
+                        onClick = {
+                            viewModel.setHideSystemApps(!hideSystemApps)
+                            dismiss()
+                        },
+                    )
+                },
                 actionIcon = Icons.Default.Settings,
                 scrollChromeState = scrollChromeState,
                 searchState = searchState,

@@ -37,6 +37,9 @@ import io.github.magisk317.relay.contract.settings.RelaySettingsUpdate
 import io.github.magisk317.relay.contract.settings.ControlPlaneConfigSnapshot
 import io.github.magisk317.relay.contract.settings.HandlingMode
 import io.github.magisk317.relay.mobile.core.R
+import io.github.magisk317.relay.contract.settings.GeneralSettingsSnapshot
+import io.github.magisk317.relay.contract.settings.GeneralSettingsUpdate
+import io.github.magisk317.uikit.R as UiKitR
 import io.github.magisk317.uikit.theme.UiKitStyle
 import io.github.magisk317.uikit.theme.currentUiKitStyle
 import io.github.magisk317.relay.ui.common.filterNonNegativeIntegerInput
@@ -56,6 +59,8 @@ fun RelayConfigScreen(
     onOpenAppRouting: () -> Unit,
     onOpenFilters: () -> Unit,
     onOpenRecords: () -> Unit,
+    onOpenIntercept: () -> Unit,
+    onOpenRemoteAgent: () -> Unit,
 ) {
     val repository: SettingsPreferencesRepository = koinInject()
     val scope = rememberCoroutineScope()
@@ -71,17 +76,20 @@ fun RelayConfigScreen(
     }
     var relay by remember { mutableStateOf<RelaySettingsSnapshot?>(null) }
     var controlPlane by remember { mutableStateOf<ControlPlaneConfigSnapshot?>(null) }
+    var general by remember { mutableStateOf<GeneralSettingsSnapshot?>(null) }
     var showDedupWindowDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         relay = repository.getRelaySettings()
         controlPlane = repository.getControlPlaneConfig()
+        general = repository.getGeneralSettings()
     }
 
     val relayConfigBody: @Composable (PaddingValues) -> Unit = { padding ->
     val current = relay
     val currentControlPlane = controlPlane
-    if (current != null && currentControlPlane != null) {
+    val currentGeneral = general
+    if (current != null && currentControlPlane != null && currentGeneral != null) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -90,6 +98,32 @@ fun RelayConfigScreen(
             verticalArrangement = Arrangement.spacedBy(Const.SPACING_SMALL.dp),
         ) {
             Spacer(modifier = Modifier.height(Const.PADDING_SMALL.dp))
+            // The hook-wide module switch lives here now: the settings home is entries only,
+            // and this is the page whose behaviour the switch actually gates.
+            StateSwitchItem(
+                title = stringResource(id = UiKitR.string.pref_enable_title),
+                summary = stringResource(id = UiKitR.string.pref_enable_summary),
+                checked = currentGeneral.moduleEnabled,
+                modifier = Modifier.padding(horizontal = Const.PADDING_SMALL.dp),
+            ) { enabled ->
+                scope.launch {
+                    general = repository.updateGeneralSettings(GeneralSettingsUpdate(moduleEnabled = enabled))
+                    notifySaved()
+                }
+            }
+            StateSwitchItem(
+                title = stringResource(id = R.string.pref_relay_features_title),
+                summary = stringResource(id = R.string.pref_relay_features_summary),
+                checked = current.relayFeaturesEnabled,
+                modifier = Modifier.padding(horizontal = Const.PADDING_SMALL.dp),
+            ) { enabled ->
+                scope.launch {
+                    relay = repository.updateRelaySettings(
+                        RelaySettingsUpdate(relayFeaturesEnabled = enabled),
+                    )
+                    notifySaved()
+                }
+            }
             SectionCard(
                 title = stringResource(R.string.control_plane_handling_title),
                 summary = stringResource(R.string.control_plane_handling_summary),
@@ -139,13 +173,21 @@ fun RelayConfigScreen(
                     summary = stringResource(id = R.string.subtitle_notification_rules),
                 ) { onOpenAppRouting() }
                 AppArrowItem(
-                    title = stringResource(id = R.string.advanced_filter_title),
-                    summary = stringResource(id = R.string.advanced_filter_summary),
+                    title = stringResource(id = R.string.forward_filter_global_title),
+                    summary = stringResource(id = R.string.forward_filter_global_summary),
                 ) { onOpenFilters() }
                 AppArrowItem(
                     title = stringResource(id = R.string.pref_relay_records_title),
                     summary = stringResource(id = R.string.pref_relay_records_summary),
                 ) { onOpenRecords() }
+                AppArrowItem(
+                    title = stringResource(id = R.string.advanced_filter_title),
+                    summary = stringResource(id = R.string.advanced_filter_summary),
+                ) { onOpenIntercept() }
+                AppArrowItem(
+                    title = stringResource(id = R.string.pref_remote_agent_title),
+                    summary = stringResource(id = R.string.pref_remote_agent_summary),
+                ) { onOpenRemoteAgent() }
                 AppArrowItem(
                     title = stringResource(id = R.string.pref_sms_forward_dedup_window_title),
                     summary = stringResource(
