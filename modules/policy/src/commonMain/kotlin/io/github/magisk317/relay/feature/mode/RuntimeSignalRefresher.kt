@@ -9,6 +9,21 @@ package io.github.magisk317.relay.feature.mode
 data class FrameworkIdentity(val name: String?, val version: String?)
 
 /**
+ * Plain runtime facts used by the overview status card's 5-tap diagnostics.
+ * Defaults keep test fakes and non-Xposed builds quiet.
+ */
+data class RuntimeDiagnosticsRead(
+    val serviceConnected: Boolean = false,
+    val lastServiceBindAtMs: Long = 0L,
+    val lastHookPackage: String = "",
+    val lastHookProcess: String = "",
+    val lastHookAtMs: Long = 0L,
+    val lastHookSource: String = "",
+    val frameworkName: String = "",
+    val frameworkVersion: String = "",
+)
+
+/**
  * Re-reads the runtime signals behind the overview page and the feature gates.
  *
  * The implementation lives in the app module, the only module that depends on
@@ -26,4 +41,7 @@ interface RuntimeSignalRefresher {
      * connected, otherwise the values recorded at the last bind.
      */
     fun frameworkIdentity(): FrameworkIdentity
+
+    /** Facts behind the XSC-style three diagnostics rows; empty by default. */
+    fun diagnosticsRead(): RuntimeDiagnosticsRead = RuntimeDiagnosticsRead()
 }

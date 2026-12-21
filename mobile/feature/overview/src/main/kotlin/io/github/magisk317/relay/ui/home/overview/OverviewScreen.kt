@@ -10,31 +10,10 @@ import io.github.magisk317.uikit.R as UiKitR
 
 import io.github.magisk317.uikit.common.showLatestSnackbar
 
-import android.content.Context
 import androidx.activity.compose.LocalActivity
-import io.github.magisk317.relay.feature.mode.StatusCardState
 import io.github.magisk317.uikit.foundation.LocalSnackbarHostState
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Build
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Done
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.Phone
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -42,38 +21,44 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import io.github.magisk317.relay.contract.constant.RelayAppConst as Const
 import io.github.magisk317.smscode.runtime.common.utils.BrowserUtils
 import io.github.magisk317.relay.mobile.core.R
 import io.github.magisk317.relay.billing.BillingProvider
-import io.github.magisk317.uikit.surface.AppIcon
-import io.github.magisk317.uikit.surface.AppIconButton
 import io.github.magisk317.uikit.theme.UiKitStyle
 import io.github.magisk317.uikit.theme.currentUiKitStyle
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
-internal data class HomeCardSpec(
-    val id: String,
-    val titleRes: Int,
-    val icon: ImageVector,
-    val enabledByDefault: Boolean = true,
-    val available: Boolean = true,
+/**
+ * Handlers for the fixed overview composition, mirroring the XSC/MiPush
+ * `OverviewActions`: diagnostics navigation, link rows and the donate flow.
+ * The per-track pages inject the kit `AppUpdateController` themselves for the
+ * version-check row.
+ */
+internal class OverviewActions(
+    val onOpenDiagnostics: (() -> Unit)?,
+    val onRootHintClick: () -> Unit,
+    val onJoinTelegram: () -> Unit,
+    val onJoinQqChannel: () -> Unit,
+    val onSourceCode: () -> Unit,
+    val onDonate: () -> Unit,
 )
 
+/**
+ * Overview page: the fixed fleet-parity composition shared with XposedSmsCode
+ * and MiPush — status card, single info card and links card, identical on both
+ * chrome tracks. Like the reference projects the page owns no card editor: the
+ * card set and order are not user-configurable. Quick return-to-top (FAB and
+ * double-tap) lives inside each track's page.
+ */
 @Composable
 fun OverviewScreen(
     isActive: Boolean = true,
@@ -100,41 +85,6 @@ fun OverviewScreen(
     }
 
     val lifecycleOwner = LocalLifecycleOwner.current
-
-    val listState = rememberLazyListState()
-    val density = LocalDensity.current
-    val dragThresholdPx = remember(density) { with(density) { 72.dp.toPx() } }
-    val overviewUiState by viewModel.uiState.collectAsStateWithLifecycle()
-
-    val allCardSpecs = listOf(
-        HomeCardSpec(
-            id = CARD_STATUS,
-            titleRes = R.string.home_card_status_title,
-            icon = Icons.Default.CheckCircle,
-        ),
-        HomeCardSpec(
-            id = CARD_APP_INFO,
-            titleRes = R.string.home_card_appinfo_title,
-            icon = Icons.Default.Build,
-        ),
-        HomeCardSpec(
-            id = CARD_DEVICE_INFO,
-            titleRes = R.string.home_card_deviceinfo_title,
-            icon = Icons.Default.Phone,
-        ),
-        HomeCardSpec(
-            id = CARD_LINKS,
-            titleRes = R.string.home_card_links_title,
-            icon = Icons.Default.Favorite,
-        ),
-    )
-    val cardSpecById = remember(allCardSpecs) { allCardSpecs.associateBy(HomeCardSpec::id) }
-
-    LaunchedEffect(isActive) {
-        if (isActive) {
-            viewModel.loadSettings()
-        }
-    }
     LaunchedEffect(
         lifecycleOwner,
         isActive,
@@ -147,394 +97,76 @@ fun OverviewScreen(
             viewModel.observeRuntimeSnapshot(context)
         }
     }
-    val cardOrder = overviewUiState.cardOrder
-    val enabledCardIds = overviewUiState.enabledCardIds
-    val runtimeUiState = overviewUiState.runtimeSnapshot
-    val frameworkInfo = frameworkInfoRows(runtimeUiState.statusCard)
-    val editMode = overviewUiState.editMode
 
-    val visibleCardIds = remember(cardOrder, enabledCardIds) {
-        cardOrder.filter { id ->
-            enabledCardIds.contains(id) && (cardSpecById[id]?.available == true)
+    val overviewUiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    fun openLink(url: String) {
+        BrowserUtils.openWebPage(
+            context,
+            url,
+            R.string.browser_install_or_enable_prompt,
+        )?.let { message ->
+            coroutineScope.launch { snackbarHostState.showLatestSnackbar(message) }
         }
     }
-    val visibleCardSpecs = remember(visibleCardIds, cardSpecById) {
-        visibleCardIds.mapNotNull { cardSpecById[it] }
-    }
-    val addableCardSpecs = remember(allCardSpecs, enabledCardIds) {
-        allCardSpecs.filter { spec ->
-            spec.available && !enabledCardIds.contains(spec.id)
-        }
-    }
-    val navigationBarPadding = WindowInsets.navigationBars
-        .asPaddingValues()
-        .calculateBottomPadding()
-    val effectiveBottomPadding = maxOf(bottomContentPadding, navigationBarPadding)
 
-    val showAddAction = editMode && addableCardSpecs.isNotEmpty()
-    val topBarActions: @Composable RowScope.() -> Unit = {
-        if (showAddAction) {
-            AppIconButton(onClick = { viewModel.setAddCardSheetVisible(true) }) {
-                AppIcon(
-                    imageVector = Icons.Default.Add,
-                    contentDescription = stringResource(id = R.string.forward_filter_action_add),
-                )
+    val actions = OverviewActions(
+        onOpenDiagnostics = onOpenDiagnostics,
+        onRootHintClick = {
+            coroutineScope.launch {
+                snackbarHostState.showLatestSnackbar(context.getString(R.string.root_permission_hint))
             }
-        }
-        AppIconButton(onClick = viewModel::toggleEditMode) {
-            AppIcon(
-                imageVector = if (editMode) Icons.Default.Done else Icons.Default.Edit,
-                contentDescription = if (editMode) {
-                    stringResource(id = R.string.action_rule_edit_done)
-                } else {
-                    stringResource(id = R.string.edit)
-                },
-            )
-        }
-    }
-    val overviewBody: @Composable (Dp, NestedScrollConnection) -> Unit =
-        { topContentPadding, nestedScrollConnection ->
-            OverviewContent(
-                listState = listState,
-                nestedScrollConnection = nestedScrollConnection,
-                topContentPadding = topContentPadding,
-                visibleCardSpecs = visibleCardSpecs,
-                cardOrder = cardOrder,
-                enabledCardIds = enabledCardIds,
-                editMode = editMode,
-                statusCard = runtimeUiState.statusCard,
-                appVersionName = runtimeUiState.appVersionName,
-                commitInfo = runtimeUiState.commitInfo,
-                frameworkType = frameworkInfo.first,
-                frameworkVersion = frameworkInfo.second,
-                hasRootAccess = runtimeUiState.hasRootAccess,
-                draggingCardId = overviewUiState.draggingCardId,
-                dragOffsetY = overviewUiState.dragOffsetY,
-                dragThresholdPx = dragThresholdPx,
-                showAddAction = showAddAction,
-                onToggleEditMode = viewModel::toggleEditMode,
-                onShowAddSheet = { viewModel.setAddCardSheetVisible(true) },
-                onRequestEnableEditMode = {},
-                onCardOrderChange = viewModel::updateCardOrderLocally,
-                onPersistCardOrder = viewModel::persistCardOrder,
-                onEnabledCardIdsChange = viewModel::updateEnabledCardIdsLocally,
-                onPersistEnabledCardIds = viewModel::persistEnabledCardIds,
-                onDragStateChange = viewModel::updateDragState,
-                onShowDonate = { showDonateDialog = true },
-                onOpenDiagnostics = onOpenDiagnostics,
-                bottomContentPadding = effectiveBottomPadding,
-            )
-        }
+        },
+        onJoinTelegram = { openLink(Const.TELEGRAM_GROUP_URL) },
+        onJoinQqChannel = { openLink(Const.QQ_CHANNEL_URL) },
+        onSourceCode = { openLink(Const.PROJECT_SOURCE_CODE_URL) },
+        onDonate = { showDonateDialog = true },
+    )
 
+    val scrollState = rememberScrollState()
     when (currentUiKitStyle()) {
         UiKitStyle.Miuix -> OverviewScreenMiuix(
-            title = stringResource(id = R.string.app_name),
-            actions = topBarActions,
-            body = overviewBody,
+            runtime = overviewUiState.runtimeSnapshot,
+            actions = actions,
+            scrollState = scrollState,
+            bottomContentPadding = bottomContentPadding,
         )
 
         UiKitStyle.Expressive -> OverviewScreenMaterial(
-            title = stringResource(id = R.string.app_name),
-            actions = topBarActions,
-            body = overviewBody,
-        )
-    }
-
-    OverviewDialogs(
-        context = context,
-        showAddCardSheet = overviewUiState.showAddCardSheet,
-        addableCardSpecs = addableCardSpecs,
-        showDonateDialog = showDonateDialog,
-        showQRCodeDialog = showQRCodeDialog,
-        onDismissAddSheet = { viewModel.setAddCardSheetVisible(false) },
-        onAddCard = viewModel::addCard,
-        onToggleDonateDialog = { showDonateDialog = it },
-        onShowQrCodeDialog = { showQRCodeDialog = it },
-        onPlayDonation = { productId ->
-            activity?.let { hostActivity ->
-                billingProvider.launchDonation(hostActivity, productId)
-            }
-        },
-        onShowMessage = ::showMessage,
-    )
-}
-
-@Composable
-private fun OverviewContent(
-    listState: androidx.compose.foundation.lazy.LazyListState,
-    nestedScrollConnection: NestedScrollConnection,
-    topContentPadding: Dp,
-    visibleCardSpecs: List<HomeCardSpec>,
-    cardOrder: List<String>,
-    enabledCardIds: Set<String>,
-    editMode: Boolean,
-    statusCard: StatusCardState,
-    appVersionName: String,
-    commitInfo: String,
-    frameworkType: String,
-    frameworkVersion: String,
-    hasRootAccess: Boolean,
-    draggingCardId: String?,
-    dragOffsetY: Float,
-    dragThresholdPx: Float,
-    showAddAction: Boolean,
-    onToggleEditMode: () -> Unit,
-    onShowAddSheet: () -> Unit,
-    onRequestEnableEditMode: () -> Unit,
-    onCardOrderChange: (List<String>) -> Unit,
-    onPersistCardOrder: (List<String>) -> Unit,
-    onEnabledCardIdsChange: (Set<String>) -> Unit,
-    onPersistEnabledCardIds: (Set<String>) -> Unit,
-    onDragStateChange: (String?, Float) -> Unit,
-    onShowDonate: () -> Unit,
-    onOpenDiagnostics: (() -> Unit)?,
-    bottomContentPadding: androidx.compose.ui.unit.Dp,
-) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val snackbarHostState = LocalSnackbarHostState.current
-    val showMessage: (String) -> Unit = { message ->
-        scope.launch { snackbarHostState.showLatestSnackbar(message) }
-    }
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 16.dp),
-        state = listState,
-        userScrollEnabled = draggingCardId == null,
-        contentPadding = PaddingValues(
-            top = topContentPadding,
-            bottom = bottomContentPadding + 16.dp,
-        ),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        items(visibleCardSpecs, key = { it.id }) { spec ->
-            OverviewCardItem(
-                context = context,
-                spec = spec,
-                visibleCardIds = visibleCardSpecs.map { it.id },
-                cardOrder = cardOrder,
-                enabledCardIds = enabledCardIds,
-                editMode = editMode,
-                statusCard = statusCard,
-                appVersionName = appVersionName,
-                commitInfo = commitInfo,
-                frameworkType = frameworkType,
-                frameworkVersion = frameworkVersion,
-                hasRootAccess = hasRootAccess,
-                draggingCardId = draggingCardId,
-                dragOffsetY = dragOffsetY,
-                dragThresholdPx = dragThresholdPx,
-                onRequestEnableEditMode = onRequestEnableEditMode,
-                onCardOrderChange = onCardOrderChange,
-                onPersistCardOrder = onPersistCardOrder,
-                onEnabledCardIdsChange = onEnabledCardIdsChange,
-                onPersistEnabledCardIds = onPersistEnabledCardIds,
-                onDragStateChange = onDragStateChange,
-                onShowDonate = onShowDonate,
-                onOpenDiagnostics = onOpenDiagnostics,
-            )
-        }
-    }
-}
-
-@Composable
-private fun OverviewCardItem(
-    context: android.content.Context,
-    spec: HomeCardSpec,
-    visibleCardIds: List<String>,
-    cardOrder: List<String>,
-    enabledCardIds: Set<String>,
-    editMode: Boolean,
-    statusCard: StatusCardState,
-    appVersionName: String,
-    commitInfo: String,
-    frameworkType: String,
-    frameworkVersion: String,
-    hasRootAccess: Boolean,
-    draggingCardId: String?,
-    dragOffsetY: Float,
-    dragThresholdPx: Float,
-    onRequestEnableEditMode: () -> Unit,
-    onCardOrderChange: (List<String>) -> Unit,
-    onPersistCardOrder: (List<String>) -> Unit,
-    onEnabledCardIdsChange: (Set<String>) -> Unit,
-    onPersistEnabledCardIds: (Set<String>) -> Unit,
-    onDragStateChange: (String?, Float) -> Unit,
-    onShowDonate: () -> Unit,
-    onOpenDiagnostics: (() -> Unit)?,
-) {
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
-    val snackbarHostState = io.github.magisk317.uikit.foundation.LocalSnackbarHostState.current
-    val dragEnabled = editMode
-    val updateController = koinInject<io.github.magisk317.uikit.update.AppUpdateController>()
-    // The badge the silent background finding lands on.
-    val hasUpdate by updateController.hasUpdate.collectAsState()
-    HomeCardContainer(
-        editMode = editMode,
-        wiggleKey = spec.id,
-        isDragging = draggingCardId == spec.id,
-        dragOffsetY = if (draggingCardId == spec.id) dragOffsetY else 0f,
-        onLongPress = {},
-        onRemove = {
-            val newEnabled = enabledCardIds - spec.id
-            onEnabledCardIdsChange(newEnabled)
-            onPersistEnabledCardIds(newEnabled)
-        },
-        onDragStart = if (dragEnabled) { { onDragStateChange(spec.id, 0f) } } else null,
-        onDragEnd = if (dragEnabled) { { onDragStateChange(null, 0f) } } else null,
-        onDrag = if (dragEnabled) {
-            { deltaY: Float ->
-                if (draggingCardId != spec.id) return@HomeCardContainer
-                val nextOffset = dragOffsetY + deltaY
-                val canMoveUp = visibleCardIds.indexOf(spec.id) > 0
-                val canMoveDown = visibleCardIds.indexOf(spec.id) < visibleCardIds.lastIndex
-                when {
-                    nextOffset <= -dragThresholdPx && canMoveUp -> {
-                        val newOrder = moveCardByVisible(cardOrder, visibleCardIds, spec.id, -1)
-                        onCardOrderChange(newOrder)
-                        onPersistCardOrder(newOrder)
-                        onDragStateChange(spec.id, nextOffset + dragThresholdPx)
-                    }
-                    nextOffset >= dragThresholdPx && canMoveDown -> {
-                        val newOrder = moveCardByVisible(cardOrder, visibleCardIds, spec.id, 1)
-                        onCardOrderChange(newOrder)
-                        onPersistCardOrder(newOrder)
-                        onDragStateChange(spec.id, nextOffset - dragThresholdPx)
-                    }
-                    else -> onDragStateChange(spec.id, nextOffset)
-                }
-            }
-        } else {
-            null
-        },
-    ) {
-        when (spec.id) {
-            CARD_STATUS -> {
-                StatusCard(
-                    statusCard = statusCard,                    onOpenDiagnostics = if (editMode) {
-                        null
-                    } else {
-                        onOpenDiagnostics
-                    },
-                )
-            }
-            CARD_APP_INFO -> {
-                io.github.magisk317.uikit.surface.OverviewAppInfoCard(
-                    appVersionName = appVersionName,
-                    commitInfo = commitInfo,
-                    frameworkType = frameworkType,
-                    frameworkVersion = frameworkVersion,
-                    hasUpdateBadge = hasUpdate,
-                    interactive = !editMode,
-                    onVersionClick = if (editMode) {
-                        null
-                    } else {
-                        { updateController.check(userInitiated = true) }
-                    },
-                    onRootHint = if (hasRootAccess) {
-                        null
-                    } else {
-                        {
-                            scope.launch {
-                                snackbarHostState.showLatestSnackbar(context.getString(R.string.root_permission_hint))
-                            }
-                        }
-                    },
-                )
-            }
-            CARD_DEVICE_INFO -> io.github.magisk317.uikit.surface.OverviewDeviceInfoCard()
-            CARD_LINKS -> {
-                io.github.magisk317.uikit.surface.OverviewLinksCard(
-                    onDonate = if (editMode) {
-                        {}
-                    } else {
-                        onShowDonate
-                    },
-                    interactive = !editMode,
-                    onJoinTelegram = {
-                        BrowserUtils.openWebPage(
-                            context,
-                            Const.TELEGRAM_GROUP_URL,
-                            R.string.browser_install_or_enable_prompt,
-                        )?.let {
-                            scope.launch { snackbarHostState.showLatestSnackbar(it) }
-                        }
-                    },
-                    onJoinQqChannel = {
-                        BrowserUtils.openWebPage(
-                            context,
-                            Const.QQ_CHANNEL_URL,
-                            R.string.browser_install_or_enable_prompt,
-                        )?.let {
-                            scope.launch { snackbarHostState.showLatestSnackbar(it) }
-                        }
-                    },
-                    onSourceCode = {
-                        BrowserUtils.openWebPage(
-                            context,
-                            Const.PROJECT_SOURCE_CODE_URL,
-                            R.string.browser_install_or_enable_prompt,
-                        )?.let {
-                            scope.launch { snackbarHostState.showLatestSnackbar(it) }
-                        }
-                    },
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun OverviewDialogs(
-    context: android.content.Context,
-    showAddCardSheet: Boolean,
-    addableCardSpecs: List<HomeCardSpec>,
-    showDonateDialog: Boolean,
-    showQRCodeDialog: Pair<Int, String>?,
-    onDismissAddSheet: () -> Unit,
-    onAddCard: (String) -> Unit,
-    onToggleDonateDialog: (Boolean) -> Unit,
-    onShowQrCodeDialog: (Pair<Int, String>?) -> Unit,
-    onPlayDonation: (String) -> Unit,
-    onShowMessage: (String) -> Unit,
-) {
-    val scope = rememberCoroutineScope()
-    if (showAddCardSheet) {
-        AddOverviewCardSheet(
-            specs = addableCardSpecs,
-            onDismiss = onDismissAddSheet,
-            onAdd = onAddCard,
+            runtime = overviewUiState.runtimeSnapshot,
+            actions = actions,
+            scrollState = scrollState,
+            bottomContentPadding = bottomContentPadding,
         )
     }
 
     if (showDonateDialog) {
         DonateDialog(
-            onDismiss = { onToggleDonateDialog(false) },
+            onDismiss = { showDonateDialog = false },
             onAlipay = {
-                onToggleDonateDialog(false)
+                showDonateDialog = false
                 Toast.makeText(
                     context,
                     UiKitR.string.alipay_platform_opening,
                     Toast.LENGTH_SHORT,
                 ).show()
-                scope.launch {
+                coroutineScope.launch {
                     val error = startAlipayPlatformDonate(context)
                     if (error != null) {
                         Toast.makeText(context, error, Toast.LENGTH_SHORT).show()
-                        onShowQrCodeDialog(Pair(UiKitR.drawable.alipay, "alipay"))
+                        showQRCodeDialog = Pair(UiKitR.drawable.alipay, "alipay")
                     }
                 }
             },
             onWechat = {
-                onToggleDonateDialog(false)
-                onShowQrCodeDialog(Pair(UiKitR.drawable.wx, "wechat"))
+                showDonateDialog = false
+                showQRCodeDialog = Pair(UiKitR.drawable.wx, "wechat")
             },
             showPlayDonations = BuildConfig.HAS_BILLING,
-            onDonate099 = { onPlayDonation("donate_099") },
-            onDonate200 = { onPlayDonation("donate_200") },
-            onDonate999 = { onPlayDonation("donate_999") },
-            onDonate1999 = { onPlayDonation("donate_1999") },
+            onDonate099 = { activity?.let { billingProvider.launchDonation(it, "donate_099") } },
+            onDonate200 = { activity?.let { billingProvider.launchDonation(it, "donate_200") } },
+            onDonate999 = { activity?.let { billingProvider.launchDonation(it, "donate_999") } },
+            onDonate1999 = { activity?.let { billingProvider.launchDonation(it, "donate_1999") } },
         )
     }
 
@@ -542,11 +174,11 @@ private fun OverviewDialogs(
         QRCodeDialog(
             resId = pair.first,
             type = pair.second,
-            onDismiss = { onShowQrCodeDialog(null) },
+            onDismiss = { showQRCodeDialog = null },
             onSave = {
-                scope.launch {
+                coroutineScope.launch {
                     saveImageToGalleryAsync(context, pair.first, "${pair.second}_qrcode")
-                        .forEach(onShowMessage)
+                        .forEach(::showMessage)
                 }
             },
         )

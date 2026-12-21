@@ -2,15 +2,12 @@ package io.github.magisk317.relay.ui.home.overview
 
 import android.content.Context
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
 import io.github.magisk317.smscode.runtime.common.utils.ConfiguredPackageActions
 import io.github.magisk317.relay.feature.mode.NonRootRuntimeState
 import io.github.magisk317.relay.feature.mode.StatusCardState
 import io.github.magisk317.relay.feature.mode.RuntimeSignalRefresher
 import io.github.magisk317.relay.feature.mode.XposedRuntimeState
 import io.github.magisk317.relay.feature.mode.overviewStatusCard
-import io.github.magisk317.relay.contract.repository.SettingsPreferencesRepository
-import io.github.magisk317.relay.contract.settings.OverviewSettingsUpdate
 import io.github.magisk317.relay.mobilefeature.overview.BuildConfig
 import io.github.magisk317.relay.nonroot.ShizukuGrantBridge
 import kotlinx.coroutines.Dispatchers
@@ -20,11 +17,8 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -66,8 +60,13 @@ object DefaultOverviewShizukuRuntimeProbe : OverviewShizukuRuntimeProbe {
     override fun version(context: Context): String? = ShizukuGrantBridge.shizukuVersion(context)
 }
 
+/**
+ * Backs the fixed fleet-parity overview page: only the runtime snapshot needs
+ * a ViewModel now. The card set and order are no longer user-configurable (the
+ * reference projects never had a card editor), so there is no overview
+ * settings persistence left to own.
+ */
 class OverviewViewModel(
-    private val settingsRepository: SettingsPreferencesRepository,
     private val runtimeSignals: RuntimeSignalRefresher,
     private val shizukuProbe: OverviewShizukuRuntimeProbe,
     private val packageProbe: OverviewPackageProbe,
@@ -77,7 +76,6 @@ class OverviewViewModel(
     private val _uiState = MutableStateFlow(OverviewUiState())
     internal val uiState: StateFlow<OverviewUiState> = _uiState.asStateFlow()
     private var pageActive = true
-    private var settingsGeneration = 0L
     private var runtimeRefreshGeneration = 0L
     private val runtimeRefreshMutex = Mutex()
 
@@ -85,49 +83,12 @@ class OverviewViewModel(
         if (pageActive == active) return
         pageActive = active
         if (!active) {
-            settingsGeneration++
             runtimeRefreshGeneration++
         }
     }
 
     internal fun invalidateRuntimeRefresh() {
         runtimeRefreshGeneration++
-    }
-
-    internal suspend fun loadSettings() {
-        if (!pageActive) return
-        val generation = ++settingsGeneration
-        val overviewSettings = settingsRepository.getOverviewSettings()
-        val storedOrder = overviewSettings.cardOrder
-        val parsedOrder = if (storedOrder.isBlank()) DEFAULT_OVERVIEW_CARD_ORDER else parseCardList(storedOrder)
-        val normalizedOrder = normalizeCardOrder(parsedOrder, DEFAULT_OVERVIEW_CARD_ORDER)
-
-        val storedEnabled = overviewSettings.enabledCardIds
-        val parsedEnabled = if (storedEnabled.isBlank()) {
-            DEFAULT_OVERVIEW_ENABLED_CARD_IDS
-        } else {
-            parseCardList(storedEnabled).toSet()
-        }
-        val normalizedEnabled = normalizeCardEnabled(parsedEnabled, DEFAULT_OVERVIEW_ENABLED_CARD_IDS)
-
-        if (!pageActive || generation != settingsGeneration) return
-        _uiState.update { current ->
-            current.copy(
-                cardOrder = normalizedOrder,
-                enabledCardIds = normalizedEnabled,
-            )
-        }
-
-        if (normalizedOrder != parsedOrder || storedOrder.isBlank()) {
-            settingsRepository.updateOverviewSettings(
-                OverviewSettingsUpdate(cardOrder = encodeCardList(normalizedOrder)),
-            )
-        }
-        if (normalizedEnabled != parsedEnabled || storedEnabled.isBlank()) {
-            settingsRepository.updateOverviewSettings(
-                OverviewSettingsUpdate(enabledCardIds = encodeCardList(normalizedEnabled.toList())),
-            )
-        }
     }
 
     /** Called only while the page is RESUMED; cancellation stops observing the runtime flows. */
@@ -154,7 +115,12 @@ class OverviewViewModel(
                     shizukuVersion = shizukuVersion,
                 )
                 _uiState.update { state ->
-                    state.copy(runtimeSnapshot = state.runtimeSnapshot.copy(statusCard = statusCard))
+                    state.copy(
+                        runtimeSnapshot = state.runtimeSnapshot.copy(
+                            statusCard = statusCard,
+                            statusDiagnostics = runtimeSignals.diagnosticsRead(),
+                        ),
+                    )
                 }
             }
         }
@@ -176,76 +142,6 @@ class OverviewViewModel(
             if (!pageActive || generation != runtimeRefreshGeneration) return@withLock
             _uiState.update { it.copy(runtimeSnapshot = runtimeSnapshot) }
         }
-    }
-
-    internal fun updateCardOrderLocally(newOrder: List<String>) {
-        _uiState.update { it.copy(cardOrder = newOrder) }
-    }
-
-    internal fun persistCardOrder(newOrder: List<String>) {
-        viewModelScope.launch {
-            settingsRepository.updateOverviewSettings(
-                OverviewSettingsUpdate(cardOrder = encodeCardList(newOrder)),
-            )
-        }
-    }
-
-    internal fun updateEnabledCardIdsLocally(newEnabled: Set<String>) {
-        _uiState.update { it.copy(enabledCardIds = newEnabled) }
-    }
-
-    internal fun persistEnabledCardIds(newEnabled: Set<String>) {
-        viewModelScope.launch {
-            settingsRepository.updateOverviewSettings(
-                OverviewSettingsUpdate(enabledCardIds = encodeCardList(newEnabled.toList())),
-            )
-        }
-    }
-
-    internal fun addCard(cardId: String) {
-        val current = _uiState.value
-        val newEnabled = current.enabledCardIds + cardId
-        val nextOrder = if (current.cardOrder.contains(cardId)) {
-            current.cardOrder
-        } else {
-            normalizeCardOrder(current.cardOrder + cardId, DEFAULT_OVERVIEW_CARD_ORDER)
-        }
-        _uiState.value = current.copy(
-            enabledCardIds = newEnabled,
-            cardOrder = nextOrder,
-            showAddCardSheet = false,
-        )
-        viewModelScope.launch {
-            settingsRepository.updateOverviewSettings(
-                OverviewSettingsUpdate(
-                    enabledCardIds = encodeCardList(newEnabled.toList()),
-                    cardOrder = encodeCardList(nextOrder),
-                ),
-            )
-        }
-    }
-
-    internal fun toggleEditMode() {
-        _uiState.update { current ->
-            if (current.editMode) {
-                current.copy(
-                    editMode = false,
-                    showAddCardSheet = false,
-                    draggingCardId = null,
-                    dragOffsetY = 0f,
-                )
-            } else {
-                current.copy(editMode = true)
-            }
-        }
-    }
-
-    internal fun setAddCardSheetVisible(visible: Boolean) {
-        _uiState.update { it.copy(showAddCardSheet = visible) }
-    }
-
-    internal fun updateDragState(cardId: String?, offsetY: Float) {
-        _uiState.update { it.copy(draggingCardId = cardId, dragOffsetY = offsetY) }
     }
 }
 
@@ -274,6 +170,7 @@ private suspend fun loadOverviewRuntimeUiState(
                 shizukuAuthorized = shizukuAuthorized,
                 shizukuVersion = if (shizukuAuthorized) shizukuProbe.version(context) else null,
             ),
+            statusDiagnostics = runtimeSignals.diagnosticsRead(),
             hasRootAccess = hasRootAccessDeferred.await(),
             appVersionName = appVersionNameDeferred.await()?.takeIf { it.isNotBlank() }
                 ?: context.getString(io.github.magisk317.relay.mobile.core.R.string.unknown),

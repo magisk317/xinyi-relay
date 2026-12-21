@@ -1,7 +1,6 @@
 package io.github.magisk317.relay.ui.home.overview
 
 import android.content.Context
-import io.github.magisk317.relay.contract.repository.SettingsPreferencesRepository
 import io.github.magisk317.relay.feature.mode.FrameworkIdentity
 import io.github.magisk317.relay.feature.mode.NonRootRuntimeState
 import io.github.magisk317.relay.feature.mode.RuntimeSignalRefresher
@@ -54,7 +53,7 @@ class OverviewResumePropertyTest {
             override suspend fun refresh() { probes++ }
             override fun frameworkIdentity() = FrameworkIdentity("LSPosed", "1.0")
         }
-        val viewModel = OverviewViewModel(mockk<SettingsPreferencesRepository>(), signals, shizukuProbe, packageProbe, runtimeState)
+        val viewModel = OverviewViewModel(signals, shizukuProbe, packageProbe, runtimeState)
         val observation = launch { viewModel.observeRuntimeSnapshot(context) }
         try {
             val inactiveCard = if (BuildConfig.ENABLE_NONROOT_MODE) {
@@ -128,7 +127,7 @@ class OverviewResumePropertyTest {
             }
             override fun frameworkIdentity() = FrameworkIdentity("LSPosed", "1.0")
         }
-        val viewModel = OverviewViewModel(mockk<SettingsPreferencesRepository>(), signals, shizukuProbe, packageProbe, runtimeState)
+        val viewModel = OverviewViewModel(signals, shizukuProbe, packageProbe, runtimeState)
         repeat(129) { index ->
             viewModel.setPageActive(true)
             viewModel.refreshRuntimeSnapshot(context)

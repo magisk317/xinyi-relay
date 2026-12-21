@@ -3,6 +3,7 @@ package io.github.magisk317.relay.ui.app
 import android.app.Application
 import io.github.magisk317.relay.feature.mode.FrameworkIdentity
 import io.github.magisk317.relay.feature.mode.NonRootRuntimeState
+import io.github.magisk317.relay.feature.mode.RuntimeDiagnosticsRead
 import io.github.magisk317.relay.feature.mode.RuntimeSignalRefresher
 import io.github.magisk317.relay.feature.mode.XposedRuntimeState
 import io.github.magisk317.xposed.logging.XLog
@@ -49,6 +50,23 @@ internal class XposedRuntimeSignals(private val application: Application) : Runt
             lastVersion = snapshot.lastServiceFrameworkVersion,
         )
         return FrameworkIdentity(resolved.name, resolved.version)
+    }
+
+    override fun diagnosticsRead(): RuntimeDiagnosticsRead {
+        val snapshot = RuntimeStateStore.snapshot(application)
+        val service = KitServiceBridge.currentService
+        return RuntimeDiagnosticsRead(
+            serviceConnected = XposedRuntimeState.xposedActive.value,
+            lastServiceBindAtMs = snapshot.lastServiceBindAtMs,
+            lastHookPackage = snapshot.lastHookPackage,
+            lastHookProcess = snapshot.lastHookProcess,
+            lastHookAtMs = snapshot.lastHookAtMs,
+            lastHookSource = snapshot.lastHookSource,
+            frameworkName = runCatching { service?.frameworkName }.getOrNull()
+                ?: snapshot.lastServiceFrameworkName,
+            frameworkVersion = runCatching { service?.frameworkVersion }.getOrNull()
+                ?: snapshot.lastServiceFrameworkVersion,
+        )
     }
 
     override suspend fun refresh() = withContext(Dispatchers.IO) {
