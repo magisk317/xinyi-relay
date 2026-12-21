@@ -17,7 +17,7 @@ import io.github.magisk317.uikit.surface.PageTitleMode
  * uses `PageScaffoldMiuix`, the Expressive shell `PageScaffoldExpressive`.
  */
 @Composable
-internal fun SettingsSubpageMiuix(
+fun SettingsSubpageMiuix(
     title: String,
     onBack: () -> Unit,
     snackbarHostState: AppSnackbarHostState,
@@ -38,7 +38,7 @@ internal fun SettingsSubpageMiuix(
 }
 
 @Composable
-internal fun SettingsSubpageMaterial(
+fun SettingsSubpageMaterial(
     title: String,
     onBack: () -> Unit,
     snackbarHostState: AppSnackbarHostState,

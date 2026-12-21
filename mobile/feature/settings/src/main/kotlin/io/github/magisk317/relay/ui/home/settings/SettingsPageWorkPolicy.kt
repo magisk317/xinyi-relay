@@ -1,6 +1,6 @@
 package io.github.magisk317.relay.ui.home.settings
 
-internal data class SettingsPageWorkPolicy(
+data class SettingsPageWorkPolicy(
     val loadSnapshots: Boolean,
     val inspectLauncherIcon: Boolean,
     val publishLauncherMirror: Boolean,
@@ -8,7 +8,7 @@ internal data class SettingsPageWorkPolicy(
     val inspectBackup: Boolean,
 )
 
-internal fun settingsPageWorkPolicy(isActive: Boolean): SettingsPageWorkPolicy =
+fun settingsPageWorkPolicy(isActive: Boolean): SettingsPageWorkPolicy =
     SettingsPageWorkPolicy(
         loadSnapshots = isActive,
         inspectLauncherIcon = isActive,

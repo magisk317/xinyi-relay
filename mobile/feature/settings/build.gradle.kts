@@ -43,7 +43,6 @@ dependencies {
     implementation(project(":magisk-xposed-kit:diagnostics"))
     implementation(project(":magisk-xposed-kit:permission"))
     implementation(project(":mobile:feature:common"))
-    implementation(project(":mobile:feature:backup"))
     implementation(project(":smscode-core:runtime"))
     implementation(project(":smscode-core:db"))
     implementation(project(":runtime"))

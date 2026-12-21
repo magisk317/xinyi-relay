@@ -59,7 +59,7 @@ sealed class SettingsEvent {
     data class ShowSnackbar(val message: String) : SettingsEvent()
 }
 
-internal sealed class SettingsBackupEvent {
+sealed class SettingsBackupEvent {
     data class BackupResult(
         val success: Boolean,
         val inspection: RelayBackupManager.BackupInspection? = null,
@@ -69,7 +69,7 @@ internal sealed class SettingsBackupEvent {
     data class ImportDialogConfirm(val uri: String) : SettingsBackupEvent()
 }
 
-internal data class PendingSettingsBackupEvent(
+data class PendingSettingsBackupEvent(
     val id: Long,
     val event: SettingsBackupEvent,
 )
@@ -146,9 +146,9 @@ class SettingsViewModel(
     )
     val eventsFlow = _eventsFlow.asSharedFlow()
     private val backupEventQueue = SettingsBackupEventQueue()
-    internal val backupEventsFlow = backupEventQueue.events
+    val backupEventsFlow = backupEventQueue.events
 
-    internal fun acknowledgeBackupEvent(id: Long) {
+    fun acknowledgeBackupEvent(id: Long) {
         backupEventQueue.acknowledge(id)
     }
 
