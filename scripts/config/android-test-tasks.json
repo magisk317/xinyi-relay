@@ -18,7 +18,7 @@
     ":smscode-core:verification:detekt",
     ":smscode-core:verification:test",
     ":smscode-core:verification-runtime:testDebugUnitTest",
-    ":smscode-core:rule:test",
+    ":smscode-core:rule:jvmTest",
     ":magisk-ui-kit:testAndroidHostTest",
     ":magisk-ui-kit:jvmTest",
     ":magisk-ui-kit:billing:testDebugUnitTest",
@@ -101,7 +101,7 @@
         ":smscode-core:verification:detekt",
         ":smscode-core:verification:test",
         ":smscode-core:verification-runtime:testDebugUnitTest",
-        ":smscode-core:rule:test",
+        ":smscode-core:rule:jvmTest",
         ":smscode-core:hook:testDebugUnitTest",
         ":smscode-core:runtime:testDebugUnitTest"
       ]
