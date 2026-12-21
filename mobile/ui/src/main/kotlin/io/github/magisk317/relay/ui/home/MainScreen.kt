@@ -14,12 +14,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.Build
-import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.automirrored.rounded.Article
 import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Widgets
+import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.Build
+import androidx.compose.material.icons.rounded.Cottage
+import androidx.compose.material.icons.rounded.Settings
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.Composable
@@ -62,27 +66,23 @@ import io.github.magisk317.relay.ui.home.relayconfig.InterceptScreen
 import io.github.magisk317.relay.ui.home.relayconfig.RelayConfigScreen
 import io.github.magisk317.relay.ui.home.relayconfig.RemoteAgentScreen
 import io.github.magisk317.relay.ui.home.scheduled.ScheduledReminderScreen
-import io.github.magisk317.relay.ui.home.settings.AdvancedScreen
 import io.github.magisk317.relay.ui.home.settings.DeviceControlScreen
 import io.github.magisk317.relay.ui.home.settings.DiagnosticsScreen
 import io.github.magisk317.relay.ui.home.settings.SettingsHomeScreen
 import io.github.magisk317.relay.ui.home.verification.VerificationSettingsScreen
-import io.github.magisk317.relay.ui.nav.AdvancedRoute
 import io.github.magisk317.relay.ui.nav.AppConfigDetailRoute
+import io.github.magisk317.relay.ui.nav.BackgroundTasksRoute
+import io.github.magisk317.relay.ui.nav.BackupRestoreRoute
 import io.github.magisk317.relay.ui.nav.AppForwardFilterRoute
 import io.github.magisk317.relay.ui.nav.AppNotifySenderBindingRoute
 import io.github.magisk317.relay.ui.nav.AppRoutingRoute
 import io.github.magisk317.relay.ui.nav.AppsManageRoute
 import io.github.magisk317.relay.ui.nav.AppsRoute
 import io.github.magisk317.relay.ui.nav.BlacklistHitsRoute
-import io.github.magisk317.relay.ui.nav.CloudBackupRoute
-import io.github.magisk317.relay.ui.nav.DeviceControlRoute
 import io.github.magisk317.relay.ui.nav.DiagnosticsRoute
-import io.github.magisk317.relay.ui.nav.ForwardKeepAliveRoute
 import io.github.magisk317.relay.ui.nav.GlobalForwardFilterRoute
 import io.github.magisk317.relay.ui.nav.InterceptRoute
 import io.github.magisk317.relay.ui.nav.OverviewRoute
-import io.github.magisk317.relay.ui.nav.ROUTE_ORIGIN_ADVANCED
 import io.github.magisk317.relay.ui.nav.ROUTE_ORIGIN_APPS
 import io.github.magisk317.relay.ui.nav.ROUTE_ORIGIN_SETTINGS
 import io.github.magisk317.relay.ui.nav.RecordsRoute
@@ -91,9 +91,7 @@ import io.github.magisk317.relay.ui.nav.RemoteAgentRoute
 import io.github.magisk317.relay.common.utils.RelayBindPayload
 import io.github.magisk317.relay.ui.nav.RuleConfigRoute
 import io.github.magisk317.relay.ui.nav.RulesRoute
-import io.github.magisk317.relay.ui.nav.ScheduledReminderRoute
 import io.github.magisk317.relay.ui.nav.ScheduledTaskConfigRoute
-import io.github.magisk317.relay.ui.nav.ScheduledTasksRoute
 import io.github.magisk317.relay.ui.nav.ScopedRecordsRoute
 import io.github.magisk317.relay.ui.nav.SenderConfigRoute
 import io.github.magisk317.relay.ui.nav.SenderForwardFilterRoute
@@ -121,6 +119,8 @@ import io.github.magisk317.uikit.surface.MainTabSpec
 import io.github.magisk317.uikit.surface.rememberIsCompactWidth
 import io.github.magisk317.uikit.surface.rememberMainChromeController
 import io.github.magisk317.uikit.surface.AppIcon
+import io.github.magisk317.uikit.theme.UiKitStyle
+import io.github.magisk317.uikit.theme.currentUiKitStyle
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.collect
 import org.koin.compose.viewmodel.koinViewModel
@@ -140,30 +140,26 @@ fun MainScreen(
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
 
+    val miuix = currentUiKitStyle() == UiKitStyle.Miuix
     val tabs = listOf(
         MainTabSpec(
             label = stringResource(R.string.tab_overview),
-            icon = Icons.Default.Home,
+            icon = if (miuix) Icons.Rounded.Cottage else Icons.Default.Home,
             testTag = BENCHMARK_NAV_OVERVIEW,
         ),
         MainTabSpec(
             label = stringResource(R.string.tab_blacklist),
-            icon = Icons.AutoMirrored.Filled.List,
+            icon = if (miuix) Icons.Rounded.Apps else Icons.Default.Widgets,
             testTag = BENCHMARK_NAV_APPS,
         ),
         MainTabSpec(
             label = stringResource(R.string.tab_records),
-            icon = Icons.Default.DateRange,
+            icon = if (miuix) Icons.AutoMirrored.Rounded.Article else Icons.Default.History,
             testTag = BENCHMARK_NAV_RECORDS,
         ),
         MainTabSpec(
-            label = stringResource(R.string.tab_advanced),
-            icon = Icons.Default.Build,
-            testTag = BENCHMARK_NAV_ADVANCED,
-        ),
-        MainTabSpec(
             label = stringResource(R.string.tab_settings),
-            icon = Icons.Default.Settings,
+            icon = if (miuix) Icons.Rounded.Settings else Icons.Default.Settings,
             testTag = BENCHMARK_NAV_SETTINGS,
         ),
     )
@@ -171,7 +167,6 @@ fun MainScreen(
         OverviewRoute,
         AppsRoute,
         RecordsRoute,
-        AdvancedRoute,
         SettingsRoute,
     )
 
@@ -279,7 +274,6 @@ fun MainScreen(
             is AppsManageRoute -> navController.navigate(AppsManageRoute)
             is InterceptRoute -> navController.navigate(InterceptRoute)
             is RecordsRoute -> navController.navigate(RecordsRoute)
-            is AdvancedRoute -> navController.navigate(AdvancedRoute)
             is SettingsRoute -> navController.navigate(SettingsRoute)
             is RemoteAgentRoute -> navController.navigate(initialTab)
             is SmsCodeRulesRoute -> navController.navigate(initialTab)
@@ -401,33 +395,6 @@ fun MainScreen(
                 3 -> Box(
                     Modifier
                         .fillMaxSize()
-                        .then(benchmarkModifier(pageActive, BENCHMARK_TAB_ADVANCED)),
-                ) {
-                    AdvancedScreen(
-                        bottomContentPadding = contentBottomPadding,
-                        isActive = pageActive,
-                        benchmarkTagsEnabled = pageActive,
-                        onInterceptClick = { navController.navigate(InterceptRoute) },
-                        onVerificationConfigClick = {
-                            navController.navigate(VerificationSettingsRoute)
-                        },
-                        onRelayConfigClick = {
-                            navController.navigate(RelayConfigRoute(origin = ROUTE_ORIGIN_ADVANCED))
-                        },
-                        onForwardKeepAliveClick = { navController.navigate(ForwardKeepAliveRoute) },
-                        onScheduledReminderClick = { navController.navigate(ScheduledReminderRoute) },
-                        onRemoteAgentClick = { navController.navigate(RemoteAgentRoute()) },
-                        onNavigateToScheduledTasks = if (BuildConfig.ENABLE_SMS_CHANNEL) {
-                            { navController.navigate(ScheduledTasksRoute) }
-                        } else {
-                            null
-                        },
-                    )
-                }
-
-                4 -> Box(
-                    Modifier
-                        .fillMaxSize()
                         .then(benchmarkModifier(pageActive, BENCHMARK_TAB_SETTINGS)),
                 ) {
                     SettingsHomeScreen(
@@ -435,18 +402,11 @@ fun MainScreen(
                         bottomContentPadding = contentBottomPadding,
                         onOpenVerification = { navController.navigate(VerificationSettingsRoute) },
                         onOpenThemeSettings = { navController.navigate(ThemeSettingsRoute) },
-                        onOpenAdvancedRelay = {
+                        onOpenRelayConfig = {
                             navController.navigate(RelayConfigRoute(origin = ROUTE_ORIGIN_SETTINGS))
                         },
-                        onOpenCloudBackup = { source, backupNow ->
-                            navController.navigate(
-                                CloudBackupRoute(
-                                    initialSource = source?.name,
-                                    backupNow = backupNow,
-                                ),
-                            )
-                        },
-                        onOpenDeviceControl = { navController.navigate(DeviceControlRoute) },
+                        onOpenBackgroundTasks = { navController.navigate(BackgroundTasksRoute) },
+                        onOpenBackupRestore = { navController.navigate(BackupRestoreRoute) },
                         onOpenDiagnostics = { navController.navigate(DiagnosticsRoute) },
                     )
                 }

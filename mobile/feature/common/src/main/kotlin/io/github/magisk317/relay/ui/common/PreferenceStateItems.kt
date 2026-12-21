@@ -10,8 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
@@ -37,6 +35,7 @@ import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import androidx.compose.ui.window.DialogProperties
 import io.github.magisk317.uikit.text.AppText
+import top.yukonga.miuix.kmp.symbol.VariableSymbol
 
 private val booleanPreferenceStateCache =
     io.github.magisk317.uikit.state.RetainedValueCache<String, Boolean>()
@@ -68,6 +67,7 @@ fun StateSwitchItem(
     enabled: Boolean = true,
     modifier: Modifier = Modifier,
     onTitleClick: (() -> Unit)? = null,
+    miuixIcon: VariableSymbol? = null,
     onCheckedChange: (Boolean) -> Unit,
 ) {
     io.github.magisk317.uikit.preference.StateSwitchItem(
@@ -77,6 +77,7 @@ fun StateSwitchItem(
         enabled = enabled,
         modifier = modifier,
         onTitleClick = onTitleClick,
+        miuixIcon = miuixIcon,
         onCheckedChange = onCheckedChange,
     )
 }
@@ -108,6 +109,7 @@ fun SwitchItem(
     summary: String,
     key: String,
     defaultValue: Boolean,
+    miuixIcon: VariableSymbol? = null,
     stateOverride: MutableState<Boolean>? = null,
     onSaved: (() -> Unit)? = null,
 ) {
@@ -121,6 +123,7 @@ fun SwitchItem(
         title = title,
         summary = summary,
         checked = state.value,
+        miuixIcon = miuixIcon,
     ) { enabled ->
         state.value = enabled
         scope.launch {

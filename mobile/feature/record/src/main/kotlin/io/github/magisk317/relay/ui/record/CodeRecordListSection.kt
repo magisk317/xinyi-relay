@@ -19,10 +19,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Email
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.SwipeToDismissBox
-import androidx.compose.material3.SwipeToDismissBoxValue
-import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -45,8 +41,11 @@ import io.github.magisk317.uikit.preference.AppCheckbox
 import io.github.magisk317.uikit.surface.AppSurface
 import io.github.magisk317.uikit.surface.WorkspaceListDivider
 import io.github.magisk317.uikit.surface.WorkspaceListItem
+import io.github.magisk317.uikit.surface.AppSwipeToDismissBox
+import io.github.magisk317.uikit.surface.AppSwipeToDismissValue
 import io.github.magisk317.uikit.surface.WorkspaceListItemDefaults
 import io.github.magisk317.uikit.surface.pageSurfaceColor
+import io.github.magisk317.uikit.surface.rememberAppSwipeToDismissState
 import io.github.magisk317.uikit.surface.swipeRevealSurface
 import io.github.magisk317.uikit.theme.AppColorRole
 import io.github.magisk317.uikit.theme.AppShapeRole
@@ -70,7 +69,7 @@ private fun compactSenderTitle(sender: String?, fallback: String): String {
     return raw.trim().take(8)
 }
 
-@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun RecordSplitColumn(
     title: String,
@@ -184,17 +183,17 @@ internal fun RecordSplitColumn(
                                 )
                             }
                         } else {
-                            val dismissState = rememberSwipeToDismissBoxState()
+                            val dismissState = rememberAppSwipeToDismissState()
                             LaunchedEffect(isActive, dismissState.currentValue) {
-                                if (isActive && dismissState.currentValue != SwipeToDismissBoxValue.Settled) {
+                                if (isActive && dismissState.currentValue != AppSwipeToDismissValue.Settled) {
                                     onDelete(smsMsg)
                                 }
                             }
-                            SwipeToDismissBox(
+                            AppSwipeToDismissBox(
                                 state = dismissState,
                                 enableDismissFromStartToEnd = recordRowDismissEnabled(isActive, isSelectionMode),
                                 enableDismissFromEndToStart = recordRowDismissEnabled(isActive, isSelectionMode),
-                                backgroundContent = {
+                                backgroundContent = { dismissDirection ->
                                     Box(
                                         modifier = Modifier
                                             .then(
@@ -203,8 +202,8 @@ internal fun RecordSplitColumn(
                                                 ),
                                             )
                                             .padding(horizontal = 24.dp),
-                                        contentAlignment = if (dismissState.dismissDirection ==
-                                            SwipeToDismissBoxValue.StartToEnd
+                                        contentAlignment = if (dismissDirection ==
+                                            AppSwipeToDismissValue.StartToEnd
                                         ) {
                                             Alignment.CenterStart
                                         } else {

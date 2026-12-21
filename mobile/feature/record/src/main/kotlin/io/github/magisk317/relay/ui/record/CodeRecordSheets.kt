@@ -2,8 +2,6 @@
 
 package io.github.magisk317.relay.ui.record
 
-import io.github.magisk317.uikit.common.AppSnackbarHostState
-import io.github.magisk317.uikit.common.showLatestSnackbar
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -30,7 +28,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.magisk317.relay.contract.settings.RecordSettingsUpdate
-import io.github.magisk317.relay.contract.repository.SettingsPreferencesRepository
 import io.github.magisk317.relay.mobile.core.R
 import io.github.magisk317.relay.ui.analytics.AnalyticsChartPanel
 import io.github.magisk317.relay.ui.analytics.AnalyticsChartType
@@ -53,8 +50,6 @@ import io.github.magisk317.uikit.theme.appColor
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
 
 /** Persist-target for a history-limit change on the given tab. */
 internal fun recordLimitUpdate(tab: Int, value: String): RecordSettingsUpdate = when (tab) {
@@ -81,73 +76,59 @@ internal fun RecordSettingsSheet(
     currentTabName: String,
     currentHistoryLimit: String,
     hasRecordsForTab: Boolean,
-    savedSnackbarText: String,
-    settingsRepository: SettingsPreferencesRepository,
-    scope: CoroutineScope,
-    snackbarHostState: AppSnackbarHostState,
     onRecordEnabledChange: (Boolean) -> Unit,
     onShowHistoryLimitDialog: () -> Unit,
     onShowClearDialog: () -> Unit,
     onShowExportDialog: () -> Unit,
     onShowChart: () -> Unit,
 ) {
+    // AppBottomSheet already composes its content in a padded ColumnScope, so the
+    // rows go in directly (an extra local Column used to double the insets).
     AppBottomSheet(
         show = show,
         onDismissRequest = onDismiss,
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            StateSwitchItem(
-                title = stringResource(id = recordEnableTitleRes(selectedRecordTab)),
-                summary = "",
-                checked = currentRecordEnabled,
-            ) { enabled ->
-                onRecordEnabledChange(enabled)
-                scope.launch {
-                    settingsRepository.updateRecordSettings(recordEnabledUpdate(selectedRecordTab, enabled))
-                    snackbarHostState.showLatestSnackbar(savedSnackbarText)
+        StateSwitchItem(
+            title = stringResource(id = recordEnableTitleRes(selectedRecordTab)),
+            summary = "",
+            checked = currentRecordEnabled,
+            onCheckedChange = onRecordEnabledChange,
+        )
+
+        AppArrowItem(
+            title = stringResource(
+                id = UiKitR.string.pref_history_limit_title_with_target,
+                currentTabName,
+            ),
+            summary = run {
+                val entries = stringArrayResource(id = R.array.history_limit_entry_list)
+                val values = stringArrayResource(id = R.array.history_limit_value_list)
+                val index = values.indexOf(currentHistoryLimit)
+                if (index >= 0) {
+                    entries[index]
+                } else {
+                    "$currentHistoryLimit ${stringResource(recordTabNameRes(selectedRecordTab))}"
                 }
-            }
+            },
+        ) { onShowHistoryLimitDialog() }
 
-            AppArrowItem(
-                title = stringResource(
-                    id = UiKitR.string.pref_history_limit_title_with_target,
-                    currentTabName,
-                ),
-                summary = run {
-                    val entries = stringArrayResource(id = R.array.history_limit_entry_list)
-                    val values = stringArrayResource(id = R.array.history_limit_value_list)
-                    val index = values.indexOf(currentHistoryLimit)
-                    if (index >= 0) {
-                        entries[index]
-                    } else {
-                        "$currentHistoryLimit ${stringResource(recordTabNameRes(selectedRecordTab))}"
-                    }
-                },
-            ) { onShowHistoryLimitDialog() }
+        AppArrowItem(
+            title = stringResource(id = R.string.record_settings_clear_current_tab),
+            summary = currentTabName,
+            enabled = hasRecordsForTab,
+        ) { onShowClearDialog() }
 
-            AppArrowItem(
-                title = stringResource(id = R.string.record_settings_clear_current_tab),
-                summary = currentTabName,
-                enabled = hasRecordsForTab,
-            ) { onShowClearDialog() }
+        AppArrowItem(
+            title = stringResource(id = R.string.record_export_dialog_title),
+            summary = "",
+        ) { onShowExportDialog() }
 
-            AppArrowItem(
-                title = stringResource(id = R.string.record_export_dialog_title),
-                summary = "",
-            ) { onShowExportDialog() }
+        AppArrowItem(
+            title = stringResource(id = R.string.record_chart_entry_title),
+            summary = "",
+        ) { onShowChart() }
 
-            AppArrowItem(
-                title = stringResource(id = R.string.record_chart_entry_title),
-                summary = "",
-            ) { onShowChart() }
-
-            Spacer(modifier = Modifier.height(12.dp))
-        }
+        Spacer(modifier = Modifier.height(12.dp))
     }
 }
 
@@ -164,25 +145,19 @@ internal fun RecordChartSheet(
         show = show,
         onDismissRequest = onDismiss,
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            AppText(
-                text = stringResource(id = R.string.record_chart_entry_title),
-                role = AppTextRole.Subtitle,
-            )
-            AnalyticsChartPanel(
-                chartType = chartState.chartType,
-                chartWindow = chartState.chartWindow,
-                data = chartState.snapshot,
-                onChartTypeChange = onChartTypeChange,
-                onChartWindowChange = onChartWindowChange,
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-        }
+        AppText(
+            text = stringResource(id = R.string.record_chart_entry_title),
+            role = AppTextRole.Subtitle,
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        AnalyticsChartPanel(
+            chartType = chartState.chartType,
+            chartWindow = chartState.chartWindow,
+            data = chartState.snapshot,
+            onChartTypeChange = onChartTypeChange,
+            onChartWindowChange = onChartWindowChange,
+        )
+        Spacer(modifier = Modifier.height(12.dp))
     }
 }
 

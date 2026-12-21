@@ -49,7 +49,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
-import io.github.magisk317.xposed.backup.BackupSource
+
 import io.github.magisk317.relay.mobile.core.R
 import io.github.magisk317.relay.mobileui.BuildConfig
 import io.github.magisk317.relay.ui.home.appconfig.AppConfigDetailScreen
@@ -62,27 +62,27 @@ import io.github.magisk317.relay.ui.home.relayconfig.InterceptScreen
 import io.github.magisk317.relay.ui.home.relayconfig.RelayConfigScreen
 import io.github.magisk317.relay.ui.home.relayconfig.RemoteAgentScreen
 import io.github.magisk317.relay.ui.home.scheduled.ScheduledReminderScreen
-import io.github.magisk317.relay.ui.home.settings.AdvancedScreen
+import io.github.magisk317.relay.ui.home.settings.BackgroundTasksScreen
+import io.github.magisk317.relay.ui.home.settings.BackupRestoreScreen
 import io.github.magisk317.relay.ui.home.settings.DeviceControlScreen
 import io.github.magisk317.relay.ui.home.settings.DiagnosticsScreen
 import io.github.magisk317.relay.ui.home.settings.SettingsHomeScreen
 import io.github.magisk317.relay.ui.home.verification.VerificationSettingsScreen
-import io.github.magisk317.relay.ui.nav.AdvancedRoute
 import io.github.magisk317.relay.ui.nav.AppConfigDetailRoute
+import io.github.magisk317.relay.ui.nav.BackgroundTasksRoute
+import io.github.magisk317.relay.ui.nav.BackupRestoreRoute
 import io.github.magisk317.relay.ui.nav.AppForwardFilterRoute
 import io.github.magisk317.relay.ui.nav.AppNotifySenderBindingRoute
 import io.github.magisk317.relay.ui.nav.AppRoutingRoute
 import io.github.magisk317.relay.ui.nav.AppsManageRoute
 import io.github.magisk317.relay.ui.nav.AppsRoute
 import io.github.magisk317.relay.ui.nav.BlacklistHitsRoute
-import io.github.magisk317.relay.ui.nav.CloudBackupRoute
 import io.github.magisk317.relay.ui.nav.DeviceControlRoute
 import io.github.magisk317.relay.ui.nav.DiagnosticsRoute
 import io.github.magisk317.relay.ui.nav.ForwardKeepAliveRoute
 import io.github.magisk317.relay.ui.nav.GlobalForwardFilterRoute
 import io.github.magisk317.relay.ui.nav.InterceptRoute
 import io.github.magisk317.relay.ui.nav.OverviewRoute
-import io.github.magisk317.relay.ui.nav.ROUTE_ORIGIN_ADVANCED
 import io.github.magisk317.relay.ui.nav.ROUTE_ORIGIN_APPS
 import io.github.magisk317.relay.ui.nav.ROUTE_ORIGIN_SETTINGS
 import io.github.magisk317.relay.ui.nav.RecordsRoute
@@ -127,10 +127,6 @@ import org.koin.compose.viewmodel.koinViewModel
 import androidx.navigation.NavHostController
 import io.github.magisk317.uikit.scroll.ScrollChromeState
 
-
-internal fun parseBackupSource(rawSource: String): BackupSource? {
-    return BackupSource.entries.firstOrNull { it.name == rawSource }
-}
 
 @Composable
 internal fun MainScreenSecondaryNavHost(
@@ -193,7 +189,6 @@ internal fun MainScreenSecondaryNavHost(
         composable<OverviewRoute> { Box(Modifier.fillMaxSize()) }
         composable<AppsRoute> { Box(Modifier.fillMaxSize()) }
         composable<RecordsRoute> { Box(Modifier.fillMaxSize()) }
-        composable<AdvancedRoute> { Box(Modifier.fillMaxSize()) }
         composable<SettingsRoute> { Box(Modifier.fillMaxSize()) }
         composable<AppsManageRoute> {
             AppConfigScreen(
@@ -299,6 +294,8 @@ internal fun MainScreenSecondaryNavHost(
                 onOpenRecords = {
                     navController.navigate(ScopedRecordsRoute(origin = route.origin))
                 },
+                onOpenIntercept = { navController.navigate(InterceptRoute) },
+                onOpenRemoteAgent = { navController.navigate(RemoteAgentRoute()) },
             )
         }
         composable<ScheduledReminderRoute> {
@@ -470,21 +467,30 @@ internal fun MainScreenSecondaryNavHost(
         composable<DeviceControlRoute> {
             DeviceControlScreen(onBack = { navController.popBackStack() })
         }
+        composable<BackgroundTasksRoute> {
+            BackgroundTasksScreen(
+                onBack = { navController.popBackStack() },
+                onOpenDeviceControl = { navController.navigate(DeviceControlRoute) },
+                onOpenForwardKeepAlive = { navController.navigate(ForwardKeepAliveRoute) },
+                onOpenScheduledReminder = { navController.navigate(ScheduledReminderRoute) },
+                onOpenScheduledTasks = if (BuildConfig.ENABLE_SMS_CHANNEL) {
+                    { navController.navigate(ScheduledTasksRoute) }
+                } else {
+                    null
+                },
+            )
+        }
         composable<DiagnosticsRoute> {
             DiagnosticsScreen(onBack = { navController.popBackStack() })
+        }
+        composable<BackupRestoreRoute> {
+            BackupRestoreScreen(
+                onBack = { navController.popBackStack() },
+            )
         }
         composable<ThemeSettingsRoute> {
             io.github.magisk317.relay.ui.home.settings.ThemeSettingsPage(
                 onBack = { navController.popBackStack() },
-            )
-        }
-        composable<CloudBackupRoute> { backStackEntry ->
-            val route = backStackEntry.toRoute<CloudBackupRoute>()
-            val initialSource = route.initialSource?.let(::parseBackupSource)
-            io.github.magisk317.relay.ui.backup.CloudBackupScreen(
-                onBack = { navController.popBackStack() },
-                initialSource = initialSource,
-                backupNow = route.backupNow,
             )
         }
 

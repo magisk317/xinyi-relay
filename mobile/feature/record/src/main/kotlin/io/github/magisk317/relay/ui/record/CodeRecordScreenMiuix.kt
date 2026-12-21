@@ -41,9 +41,12 @@ import io.github.magisk317.uikit.surface.AppIcon
 import io.github.magisk317.uikit.surface.AppIconButton
 import io.github.magisk317.uikit.surface.AppTopBar
 import io.github.magisk317.uikit.surface.DoubleTapToTopOverlay
+import io.github.magisk317.uikit.surface.GlassAnchorMenuButton
+import io.github.magisk317.uikit.surface.GlassAnchorMenuPopup
 import io.github.magisk317.uikit.surface.ScrollToTopFAB
 import io.github.magisk317.uikit.surface.chromeSurfaceColor
 import io.github.magisk317.uikit.surface.pageSurfaceColor
+import io.github.magisk317.uikit.surface.rememberGlassAnchorMenuState
 import io.github.magisk317.uikit.surface.rememberUiKitGlassTopBar
 import io.github.magisk317.uikit.surface.uiKitSurfaceGlassSample
 import io.github.magisk317.uikit.theme.LocalUiKitSurfaceBlur
@@ -61,7 +64,9 @@ import io.github.magisk317.uikit.preview.MagiskMultiPreview
  * active the bar frosts over the recorded list (same glass model as
  * OverviewScreenMiuix / XSC CodeRecordScreenMiuix).
  * Quick return-to-top: double-tap the bar title strip or use the FAB that
- * appears once the bar has collapsed.
+ * appears once the bar has collapsed. The settings trigger becomes an
+ * anchored glass popup when [settingsMenu] is provided (reference XSC
+ * contract), otherwise it stays a plain icon opening the host sheet.
  */
 @Composable
 internal fun CodeRecordScreenMiuix(
@@ -72,6 +77,7 @@ internal fun CodeRecordScreenMiuix(
     onSelectAllVisible: () -> Unit,
     onDeleteSelected: () -> Unit,
     onOpenSettings: () -> Unit,
+    settingsMenu: (@Composable (dismiss: () -> Unit) -> Unit)? = null,
     tabRow: @Composable () -> Unit,
     scrollChromeState: ScrollChromeState?,
     listState: LazyListState,
@@ -99,6 +105,13 @@ internal fun CodeRecordScreenMiuix(
         .asPaddingValues()
         .calculateBottomPadding()
     val bottomPadding = maxOf(bottomContentPadding, navigationBarPadding)
+    val menuState = rememberGlassAnchorMenuState()
+    val menuIcon: @Composable () -> Unit = {
+        AppIcon(
+            imageVector = Icons.Default.Settings,
+            contentDescription = stringResource(UiKitR.string.pref_code_records_title),
+        )
+    }
 
     // Paint the page with the same surface as the chrome. Without it the window backdrop
     // (#242424 in dark) shows through: it appears as a seam between the title bar and the tab
@@ -109,7 +122,11 @@ internal fun CodeRecordScreenMiuix(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .then(if (glassOn) topGlass.contentRecorder() else Modifier),
+                .then(if (glassOn) topGlass.contentRecorder() else Modifier)
+                // The layer records only this subtree; the page fill has to sit
+                // inside the recording or the anchored popup frosts an empty
+                // sample (the MiuixListScaffold rule, same as XSC's record chrome).
+                .then(if (glassOn) Modifier.background(pageSurfaceColor()) else Modifier),
         ) {
             body(
                 PaddingValues(top = topPadding, bottom = bottomPadding),
@@ -161,6 +178,15 @@ internal fun CodeRecordScreenMiuix(
                                     contentDescription = stringResource(R.string.action_delete),
                                 )
                             }
+                        } else if (settingsMenu != null) {
+                            GlassAnchorMenuButton(state = menuState) {
+                                AppIcon(
+                                    imageVector = Icons.Default.Settings,
+                                    contentDescription = stringResource(
+                                        UiKitR.string.pref_code_records_title,
+                                    ),
+                                )
+                            }
                         } else {
                             AppIconButton(onClick = onOpenSettings) {
                                 AppIcon(
@@ -201,6 +227,16 @@ internal fun CodeRecordScreenMiuix(
             visible = scrollChromeState?.isChromeVisible != true,
             extraBottomPadding = bottomPadding,
         )
+        // miuix contract: the anchored panel composes in the page's root Box,
+        // the same BoxScope that hosts the top-bar trigger button.
+        if (settingsMenu != null) {
+            GlassAnchorMenuPopup(
+                state = menuState,
+                icon = menuIcon,
+                menu = settingsMenu,
+                backdrop = topGlass.backdrop.takeIf { glassOn },
+            )
+        }
     }
 }
 

@@ -9,7 +9,6 @@ import androidx.navigation.compose.composable
 import io.github.magisk317.relay.ui.home.MainScreen
 import kotlinx.serialization.Serializable
 
-const val ROUTE_ORIGIN_ADVANCED = "advanced"
 const val ROUTE_ORIGIN_SETTINGS = "settings"
 const val ROUTE_ORIGIN_APPS = "apps"
 
@@ -36,19 +35,16 @@ object BlacklistHitsRoute
 object RecordsRoute
 
 @Serializable
-data class ScopedRecordsRoute(val origin: String = ROUTE_ORIGIN_ADVANCED)
+data class ScopedRecordsRoute(val origin: String = ROUTE_ORIGIN_SETTINGS)
 
 @Serializable
 object AppsRoute
 
 @Serializable
-data class SendersRoute(val origin: String = ROUTE_ORIGIN_ADVANCED)
+data class SendersRoute(val origin: String = ROUTE_ORIGIN_SETTINGS)
 
 @Serializable
-data class SenderTypeRoute(val origin: String = ROUTE_ORIGIN_ADVANCED)
-
-@Serializable
-object AdvancedRoute
+data class SenderTypeRoute(val origin: String = ROUTE_ORIGIN_SETTINGS)
 
 @Serializable
 object ScheduledTasksRoute
@@ -72,19 +68,25 @@ data class RemoteAgentRoute(val bindCode: String = "", val baseUrl: String = "")
 object DeviceControlRoute
 
 @Serializable
+object BackgroundTasksRoute
+
+@Serializable
 object DiagnosticsRoute
 
 @Serializable
-data class RelayConfigRoute(val origin: String = ROUTE_ORIGIN_ADVANCED)
+object BackupRestoreRoute
 
 @Serializable
-data class GlobalForwardFilterRoute(val origin: String = ROUTE_ORIGIN_ADVANCED)
+data class RelayConfigRoute(val origin: String = ROUTE_ORIGIN_SETTINGS)
+
+@Serializable
+data class GlobalForwardFilterRoute(val origin: String = ROUTE_ORIGIN_SETTINGS)
 
 @Serializable
 data class SenderConfigRoute(
     val id: Long,
     val type: Int,
-    val origin: String = ROUTE_ORIGIN_ADVANCED,
+    val origin: String = ROUTE_ORIGIN_SETTINGS,
 )
 
 @Serializable
@@ -116,7 +118,7 @@ data class SmsCodeRuleSourceRoute(
 )
 
 @Serializable
-data class AppRoutingRoute(val origin: String = ROUTE_ORIGIN_ADVANCED)
+data class AppRoutingRoute(val origin: String = ROUTE_ORIGIN_SETTINGS)
 
 @Serializable
 object AppsManageRoute
@@ -142,13 +144,7 @@ data class AppForwardFilterRoute(
 @Serializable
 data class SenderForwardFilterRoute(
     val senderId: Long,
-    val origin: String = ROUTE_ORIGIN_ADVANCED,
-)
-
-@Serializable
-data class CloudBackupRoute(
-    val initialSource: String? = null,
-    val backupNow: Boolean = false,
+    val origin: String = ROUTE_ORIGIN_SETTINGS,
 )
 
 @Composable

@@ -21,11 +21,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.toClipEntry
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.magisk317.relay.mobile.core.R
+import io.github.magisk317.uikit.R as UiKitR
 import io.github.magisk317.relay.contract.constant.RelayPrefConst as PrefConst
 import io.github.magisk317.relay.contract.repository.SettingsPreferencesRepository
 import io.github.magisk317.forward.engine.model.ReadRecordData
@@ -41,6 +43,7 @@ import io.github.magisk317.uikit.surface.AppPullToRefresh
 import io.github.magisk317.uikit.surface.WorkspaceEmptyState
 import io.github.magisk317.uikit.theme.AppColorRole
 import io.github.magisk317.uikit.theme.appColor
+import top.yukonga.miuix.kmp.glass.GlassPopupItem
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
@@ -258,6 +261,21 @@ fun CodeRecordScreen(
         }
     }
 
+    // The record-enable row lives in the Expressive sheet and in the Miuix anchored menu;
+    // assigning the tab state and persisting it stay here so both surfaces share one path.
+    fun setRecordEnabledForTab(enabled: Boolean) {
+        when (selectedRecordTab) {
+            0 -> codeRecordEnabled = enabled
+            1 -> plainRecordEnabled = enabled
+            2 -> appNotifyRecordEnabled = enabled
+            else -> callNotifyRecordEnabled = enabled
+        }
+        scope.launch {
+            settingsRepository.updateRecordSettings(recordEnabledUpdate(selectedRecordTab, enabled))
+            snackbarHostState.showLatestSnackbar(savedSnackbarText)
+        }
+    }
+
     RecordSettingsSheet(
         show = showSettingsSheet,
         onDismiss = { showSettingsSheet = false },
@@ -266,18 +284,7 @@ fun CodeRecordScreen(
         currentTabName = currentTabName,
         currentHistoryLimit = currentHistoryLimit,
         hasRecordsForTab = queryState.recordsForTab(selectedRecordTab).isNotEmpty(),
-        savedSnackbarText = savedSnackbarText,
-        settingsRepository = settingsRepository,
-        scope = scope,
-        snackbarHostState = snackbarHostState,
-        onRecordEnabledChange = { enabled ->
-            when (selectedRecordTab) {
-                0 -> codeRecordEnabled = enabled
-                1 -> plainRecordEnabled = enabled
-                2 -> appNotifyRecordEnabled = enabled
-                else -> callNotifyRecordEnabled = enabled
-            }
-        },
+        onRecordEnabledChange = ::setRecordEnabledForTab,
         onShowHistoryLimitDialog = { showHistoryLimitDialog = true },
         onShowClearDialog = { showClearDialog = true },
         onShowExportDialog = {
@@ -533,6 +540,60 @@ fun CodeRecordScreen(
             },
             onDeleteSelected = { deleteSelected() },
             onOpenSettings = { showSettingsSheet = true },
+            settingsMenu = { dismiss ->
+                // The Miuix counterpart of RecordSettingsSheet (reference anchored-menu form).
+                GlassPopupItem(
+                    text = stringResource(recordEnableTitleRes(selectedRecordTab)),
+                    selected = currentRecordEnabled,
+                    onClick = {
+                        setRecordEnabledForTab(!currentRecordEnabled)
+                        dismiss()
+                    },
+                )
+                GlassPopupItem(
+                    text = stringResource(
+                        id = UiKitR.string.pref_history_limit_title_with_target,
+                        currentTabName,
+                    ),
+                    summary = run {
+                        val entries = stringArrayResource(id = R.array.history_limit_entry_list)
+                        val values = stringArrayResource(id = R.array.history_limit_value_list)
+                        val index = values.indexOf(currentHistoryLimit)
+                        if (index >= 0) {
+                            entries[index]
+                        } else {
+                            "$currentHistoryLimit $currentTabName"
+                        }
+                    },
+                    onClick = {
+                        showHistoryLimitDialog = true
+                        dismiss()
+                    },
+                )
+                GlassPopupItem(
+                    text = stringResource(id = R.string.record_settings_clear_current_tab),
+                    summary = currentTabName,
+                    onClick = {
+                        showClearDialog = true
+                        dismiss()
+                    },
+                )
+                GlassPopupItem(
+                    text = stringResource(id = R.string.record_export_dialog_title),
+                    onClick = {
+                        exportScope = RecordExportScope.CURRENT_TAB
+                        showExportDialog = true
+                        dismiss()
+                    },
+                )
+                GlassPopupItem(
+                    text = stringResource(id = R.string.record_chart_entry_title),
+                    onClick = {
+                        showChartSheet = true
+                        dismiss()
+                    },
+                )
+            },
             tabRow = recordTabRow,
             scrollChromeState = scrollChromeState,
             listState = recordListState,
