@@ -1,0 +1,16 @@
+#!/bin/sh
+# Bring the route B daemon up right away instead of waiting for a reboot
+# (iDroid guests only cold-restart on request). Guarded line by line: a
+# missing/blocked launchctl here must not fail the package install.
+set -u
+LABEL=io.github.magisk317.xinyiosnotifyd
+PLIST=/var/jb/Library/LaunchDaemons/$LABEL.plist
+LCT=/var/jb/bin/launchctl
+[ -x "$LCT" ] || LCT=/bin/launchctl
+if [ -f "$PLIST" ] && [ -x "$LCT" ]; then
+	"$LCT" bootout system/"$LABEL" 2>/dev/null || true
+	"$LCT" bootstrap system "$PLIST" 2>/dev/null \
+		|| "$LCT" load -w "$PLIST" 2>/dev/null || true
+	"$LCT" kickstart -k system/"$LABEL" 2>/dev/null || true
+fi
+exit 0

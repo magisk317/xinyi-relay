@@ -1,0 +1,11 @@
+#!/bin/sh
+# Take the daemon out of launchd before the binary disappears.
+set -u
+LABEL=io.github.magisk317.xinyiosnotifyd
+LCT=/var/jb/bin/launchctl
+[ -x "$LCT" ] || LCT=/bin/launchctl
+if [ -x "$LCT" ]; then
+	"$LCT" bootout system/"$LABEL" 2>/dev/null || true
+	"$LCT" remove system/"$LABEL" 2>/dev/null || true
+fi
+exit 0

@@ -1,0 +1,8 @@
+Package: io.github.magisk317.xinyiosnotify
+Name: Xinyi iOS Notify
+Version: 0.5.1
+Architecture: ${ARCHS}
+Depends: mobilesubstrate
+Description: Capture notifications for the Xinyi Relay iOS companion: spool + suspended wake (route A), plus a root daemon that uploads the spool directly when the app cannot be reached (route B)
+Maintainer: magisk317
+Section: Tweaks

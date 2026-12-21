@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>zh_CN</string>
+	<key>CFBundleDisplayName</key>
+	<string>信驿</string>
+	<key>CFBundleExecutable</key>
+	<string>XinyiCompanion</string>
+	<key>CFBundleIdentifier</key>
+	<string>io.github.magisk317.xinyi.relay.ios</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>XinyiCompanion</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>0.4.6</string>
+	<key>CFBundleVersion</key>
+	<string>202612202045</string>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<!-- The backend is served over plain HTTP on LAN by default
+		     (backend/README.md); tighten this when HTTPS becomes the norm. -->
+		<key>NSAllowsArbitraryLoads</key>
+		<true/>
+	</dict>
+	<key>LSMinimumSystemVersion</key>
+	<string>27.0</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>CFBundleURLName</key>
+			<string>io.github.magisk317.xinyi.relay.ios</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>xinyi-relay</string>
+			</array>
+		</dict>
+	</array>
+	<key>UIDeviceFamily</key>
+	<array>
+		<integer>1</integer>
+	</array>
+	<key>UILaunchScreen</key>
+	<dict/>
+	<key>UISupportedInterfaceOrientations</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+	</array>
+</dict>
+</plist>
