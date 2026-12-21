@@ -204,6 +204,11 @@ dependencies {
 
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.platform.launcher)
+
+    // R8-only classpath shim: kotlinx-datetime 0.9.x calls
+    // java.time.zone.ZoneRulesProvider.getVersions(), a JDK-internal class that
+    // android.jar does not expose. compileOnly keeps it out of the APK.
+    compileOnly(files(rootProject.file("gradle/r8-shim/java-time-zone-shim.jar")))
 }
 
 val verifyNoRuntimePipelineLeak = tasks.register("verifyNoRuntimePipelineLeak") {
