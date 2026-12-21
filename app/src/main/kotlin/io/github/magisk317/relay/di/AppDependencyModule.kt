@@ -20,4 +20,5 @@ val appDependencyModule = module {
     single { ServiceMonitorInitializer() } bind AppInitializer::class
     single { LifecycleMonitorInitializer() } bind AppInitializer::class
     single { RemoteAgentInitializer() } bind AppInitializer::class
+    single { StaleUpdateApkCleanupInitializer() } bind AppInitializer::class
 }
