@@ -102,4 +102,31 @@ object SmsHookDispatchCoordinator {
             dispatchBlock = dispatchBlock,
         )
     }
+
+    /**
+     * Builds the MMS notification payload and dispatches it over the forward
+     * broadcast channel. A notification filtered out by the payload factory
+     * (non-notification PDU type) returns not-dispatched without touching
+     * the IPC token.
+     */
+    fun dispatchMmsNotification(
+        context: Context,
+        intent: Intent,
+        sentFromUid: Int?,
+        payloadFactory: (Intent) -> ForwardBroadcastPayload? = ForwardPayloadFactory::mmsPayload,
+        tokenResolver: (Context) -> String = io.github.magisk317.relay.android.prefs.PrefsReader::getIpcToken,
+    ): SmsHookDispatchResult {
+        val payload = payloadFactory(intent)
+            ?: return SmsHookDispatchResult(
+                dispatched = false,
+                tokenPresent = false,
+                bypassUsed = false,
+            )
+        return ForwardBroadcastDispatcher.dispatchFromSmsHook(
+            context = context,
+            payload = payload,
+            sentFromUid = sentFromUid,
+            tokenResolver = tokenResolver,
+        )
+    }
 }

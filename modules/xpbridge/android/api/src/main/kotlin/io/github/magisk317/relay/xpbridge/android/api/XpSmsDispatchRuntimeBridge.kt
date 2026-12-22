@@ -42,6 +42,19 @@ interface XpSmsDispatchRuntimeBridge {
         prepared: XpPreparedSmsHookDispatch,
         sentFromUid: Int?,
     ): XpSmsHookDispatchResult
+
+    /**
+     * Builds the notification-metadata payload for a `WAP_PUSH_RECEIVED`
+     * intent (sender/subject/content-location from the M-Notification.ind
+     * PDU; the referenced MMS content is never downloaded) and dispatches it
+     * over the forward broadcast channel. Returns not-dispatched when the
+     * notification is filtered out or the IPC token is missing.
+     */
+    fun dispatchMmsNotification(
+        context: Context,
+        intent: Intent,
+        sentFromUid: Int?,
+    ): XpSmsHookDispatchResult
 }
 
 object NoopXpSmsDispatchRuntimeBridge : XpSmsDispatchRuntimeBridge {
@@ -127,6 +140,18 @@ object NoopXpSmsDispatchRuntimeBridge : XpSmsDispatchRuntimeBridge {
     override fun dispatchPreparedSms(
         context: Context,
         prepared: XpPreparedSmsHookDispatch,
+        sentFromUid: Int?,
+    ): XpSmsHookDispatchResult {
+        return XpSmsHookDispatchResult(
+            dispatched = false,
+            bypassUsed = false,
+            tokenPresent = false,
+        )
+    }
+
+    override fun dispatchMmsNotification(
+        context: Context,
+        intent: Intent,
         sentFromUid: Int?,
     ): XpSmsHookDispatchResult {
         return XpSmsHookDispatchResult(

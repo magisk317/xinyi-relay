@@ -19,8 +19,9 @@ import io.github.magisk317.smscode.xposed.hook.telephony.MmsEntryPointHookHost
  * relay wiring for the shared MMS entry-point hook.
  *
  * relay owns an outbound forward pipeline, so unlike XSC it persists a blacklist-hit
- * row per blocked SMS and force-deletes blacklisted SMS from the inbox. Prefs,
- * escaping, parsing and heartbeat all come from the unified
+ * row per blocked SMS, force-deletes blacklisted SMS from the inbox and forwards
+ * `WAP_PUSH_RECEIVED` MMS notification metadata via [MmsNotificationForwarder].
+ * Prefs, escaping, parsing and heartbeat all come from the unified
  * [HookHostCapabilities] adapter instead of per-file xpbridge calls.
  */
 private object XinyiMmsEntryPointHost : MmsEntryPointHookHost {
@@ -110,6 +111,20 @@ private object XinyiMmsEntryPointHost : MmsEntryPointHookHost {
         eventId: String,
     ) {
         CodeWorker(pluginContext, phoneContext, intent, eventId).parse()
+    }
+
+    override fun onMmsNotification(
+        pluginContext: Context,
+        phoneContext: Context,
+        intent: Intent,
+        eventId: String,
+        source: String,
+    ) {
+        MmsNotificationForwarder.forward(
+            pluginContext = pluginContext,
+            intent = intent,
+            eventId = eventId,
+        )
     }
 }
 

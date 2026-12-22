@@ -199,6 +199,10 @@ Xposed 运行时状态与 feature gating 策略层：`XposedRuntimeState`、`Fea
   电话进程重启只允许在成功 bind 后触发。
 - MMS 的 Notification.ind metadata parser 随 APK 交付，禁止反射未打包的
   `com.google.android.mms` 隐藏实现。解析异常需记录结构化原因并安全降级。
+- 彩信接线走 Xposed 通道：`com.android.mms` 入口 hook 与短信同点位观察
+  `WAP_PUSH_RECEIVED`，只转发通知 metadata（发件人/主题/位置/事务号，主题按
+  charset 声明解码），PDU 类型非 notification 时直接跳过，绝不下载正文与附件；
+  事件按内容哈希出稳定 eventId，随普通短信消息类型开关，msgType 保持 sms。
 - 通话结束的 CallLog 补全是有上限、可取消的延迟解析；已有直接/recent ingress 号码或无
   `READ_CALL_LOG` 时不得查询，模式切换/新通话需取消旧等待，最终事件只派发一次。
 

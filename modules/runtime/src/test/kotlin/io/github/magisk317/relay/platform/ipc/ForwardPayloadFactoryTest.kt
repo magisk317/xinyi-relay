@@ -125,7 +125,7 @@ class ForwardPayloadFactoryTest {
             subId = 8,
         )
 
-        val payload = ForwardPayloadFactory.mmsPayload(sourceIntent, receivedAt = 123L)
+        val payload = checkNotNull(ForwardPayloadFactory.mmsPayload(sourceIntent, receivedAt = 123L))
 
         assertEquals("10086", payload.sender)
         assertEquals("Picture\nhttp://mms.example/message\ntx-1", payload.body)
@@ -142,7 +142,7 @@ class ForwardPayloadFactoryTest {
         val sourceIntent = relaxedIntent()
         sourceIntent.stubByteArrayExtra("data", byteArrayOf(0x8c.toByte(), 0x82.toByte(), 0x98.toByte()))
 
-        val payload = ForwardPayloadFactory.mmsPayload(sourceIntent, receivedAt = 456L)
+        val payload = checkNotNull(ForwardPayloadFactory.mmsPayload(sourceIntent, receivedAt = 456L))
 
         assertEquals("MMS", payload.sender)
         assertEquals("MMS received (PDU metadata unavailable)", payload.body)
@@ -155,7 +155,7 @@ class ForwardPayloadFactoryTest {
         val sourceIntent = relaxedIntent()
         sourceIntent.stubByteArrayExtra("data", mmsNotificationPduFixture())
 
-        val payload = ForwardPayloadFactory.mmsPayload(sourceIntent, receivedAt = 789L)
+        val payload = checkNotNull(ForwardPayloadFactory.mmsPayload(sourceIntent, receivedAt = 789L))
 
         assertEquals("15551234", payload.sender)
         assertEquals("你好\nhttp://mmsc.test/m/42\ntx-123", payload.body)
@@ -171,10 +171,25 @@ class ForwardPayloadFactoryTest {
         firstIntent.stubByteArrayExtra("data", rawPdu)
         secondIntent.stubByteArrayExtra("data", rawPdu)
 
-        val firstPayload = ForwardPayloadFactory.mmsPayload(firstIntent, receivedAt = 100L)
-        val secondPayload = ForwardPayloadFactory.mmsPayload(secondIntent, receivedAt = 200L)
+        val firstPayload = checkNotNull(ForwardPayloadFactory.mmsPayload(firstIntent, receivedAt = 100L))
+        val secondPayload = checkNotNull(ForwardPayloadFactory.mmsPayload(secondIntent, receivedAt = 200L))
 
         assertEquals(firstPayload.eventId, secondPayload.eventId)
+    }
+
+    @Test
+    fun mmsPayload_skipsNonNotificationPduTypesEvenWithExtras() {
+        val sourceIntent = relaxedIntent()
+        // X-Mms-Message-Type 0x80 = m-send-report.ind (not a notification).
+        sourceIntent.stubByteArrayExtra(
+            "data",
+            byteArrayOf(0x8c.toByte(), 0x80.toByte(), 0x8d.toByte(), 0x90.toByte()),
+        )
+        sourceIntent.stubStringExtra("subject", "Picture")
+
+        val payload = ForwardPayloadFactory.mmsPayload(sourceIntent, receivedAt = 123L)
+
+        assertTrue(payload == null)
     }
 
     @Test
