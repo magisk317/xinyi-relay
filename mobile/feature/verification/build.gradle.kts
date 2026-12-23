@@ -19,7 +19,7 @@ dependencies {
     implementation(project(":relay:android"))
     implementation(project(":relay:contract"))
     implementation(project(":policy"))
-    implementation(project(":magisk-ui-kit"))
+    implementation(libs.ui.kit)
     implementation(project(":mobile:feature:common"))
     implementation(project(":mobile:core"))
     implementation(project(":smscode-core:domain"))

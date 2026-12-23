@@ -596,18 +596,6 @@ android:check:
       :app:compileGithubDebugKotlin
       -PskipGoogleServices=true
 
-uikit:duplicates:
-  extends:
-    - .magisk_utility_base
-    - .xinyi_android_rules
-  stage: quality
-  tags:
-    - $XINYI_ANDROID_TEST_RUNNER_TAG
-  before_script:
-    - apk add --no-cache bash ca-certificates curl git python3
-  script:
-    - python3 magisk-ui-kit/tools/uikit_governance.py check-app "$CI_PROJECT_DIR" --name xinyi-relay --kit "$CI_PROJECT_DIR/magisk-ui-kit"
-
 cancel:older:mr:pipelines:
   extends: .magisk_cancel_older_mr_pipelines
 

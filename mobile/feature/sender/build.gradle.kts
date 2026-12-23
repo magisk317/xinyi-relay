@@ -29,7 +29,7 @@ dependencies {
     implementation(project(":mobile:core"))
     implementation(project(":magisk-forward-core:sender:api"))
     implementation(project(":mobile:feature:common"))
-    implementation(project(":magisk-ui-kit"))
+    implementation(libs.ui.kit)
     implementation(project(":smscode-core:runtime"))
     implementation(project(":smscode-core:db"))
     implementation(libs.androidx.material.icons.core)

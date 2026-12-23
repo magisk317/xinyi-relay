@@ -29,7 +29,7 @@ dependencies {
     implementation(project(":runtime"))
     implementation(project(":magisk-forward-core:runtime"))
     implementation(project(":mobile:feature:common"))
-    implementation(project(":magisk-ui-kit"))
+    implementation(libs.ui.kit)
     implementation(project(":smscode-core:runtime"))
     implementation(project(":smscode-core:db"))
     implementation(project(":smscode-core:rule"))

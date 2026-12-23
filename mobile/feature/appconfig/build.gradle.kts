@@ -18,7 +18,7 @@ dependencies {
     implementation(libs.xposed.logging)
     implementation(project(":relay:android"))
     implementation(project(":magisk-forward-core:engine:api"))
-    implementation(project(":magisk-ui-kit"))
+    implementation(libs.ui.kit)
     implementation(project(":mobile:feature:common"))
     implementation(project(":mobile:core"))
     implementation(project(":runtime"))

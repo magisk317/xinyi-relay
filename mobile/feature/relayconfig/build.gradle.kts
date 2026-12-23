@@ -30,7 +30,7 @@ dependencies {
     implementation(project(":magisk-forward-core:engine:api"))
     implementation(project(":policy"))
     implementation(project(":mobile:core"))
-    implementation(project(":magisk-ui-kit"))
+    implementation(libs.ui.kit)
     implementation(project(":mobile:feature:common"))
     implementation(libs.androidx.material.icons.core)
     implementation(libs.androidx.material.icons.extended)

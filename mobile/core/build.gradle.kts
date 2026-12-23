@@ -59,7 +59,7 @@ androidComponents {
 
 dependencies {
     api(libs.xposed.backup.webdav)
-    api(project(":magisk-ui-kit:backup"))
+    api(libs.uikit.backup)
     implementation(libs.xposed.logging)
     implementation(libs.xposed.capability)
     implementation(libs.xposed.permission)
@@ -71,7 +71,7 @@ dependencies {
     implementation(project(":relay:android"))
     implementation(project(":relay:contract"))
     implementation(project(":magisk-forward-core:security"))
-    api(project(":magisk-ui-kit"))
+    api(libs.ui.kit)
     implementation(project(":smscode-core:domain"))
     implementation(project(":smscode-core:rule"))
     implementation(project(":smscode-core:db"))
@@ -100,7 +100,7 @@ dependencies {
     add("playImplementation", libs.androidx.credential.play.services.auth)
     add("playImplementation", libs.google.id)
     add("playImplementation", libs.kotlinx.coroutines.play.services)
-    add("playImplementation", project(":magisk-ui-kit:billing"))
+    add("playImplementation", libs.uikit.billing)
 
     listOf("play", "github").forEach { flavor ->
         add("${flavor}Implementation", project(":smscode-core:hook"))

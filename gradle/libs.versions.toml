@@ -83,7 +83,12 @@ matrix-sdk-android = "26.12.17"
 material-kolor = "5.0.1"
 miuix = "0.9.5-rc06"
 miuix-blur = "0.9.5-rc06"
+uikit = "1.0.0"
 [libraries]
+ui-kit = { module = "io.github.magisk317.kit:uikit", version.ref = "uikit" }
+uikit-backup = { module = "io.github.magisk317.kit:uikit-backup", version.ref = "uikit" }
+uikit-billing = { module = "io.github.magisk317.kit:uikit-billing", version.ref = "uikit" }
+uikit-governance-github = { module = "io.github.magisk317.kit:uikit-governance-github", version.ref = "uikit" }
 xposed-kit = { module = "io.github.magisk317.kit:xposed-kit", version.ref = "xposed-kit" }
 xposed-contract = { module = "io.github.magisk317.kit:xposed-contract", version.ref = "xposed-kit" }
 xposed-logging = { module = "io.github.magisk317.kit:xposed-logging", version.ref = "xposed-kit" }

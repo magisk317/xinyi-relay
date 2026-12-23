@@ -21,7 +21,7 @@ dependencies {
     implementation(project(":mobile:core"))
     implementation(project(":runtime"))
     implementation(project(":policy"))
-    implementation(project(":magisk-ui-kit"))
+    implementation(libs.ui.kit)
     implementation(project(":mobile:feature:common"))
     implementation(libs.androidx.material.icons.core)
     implementation(libs.androidx.material.icons.extended)

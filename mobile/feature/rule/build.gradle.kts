@@ -26,7 +26,7 @@ dependencies {
     implementation(project(":magisk-forward-core:engine:api"))
     implementation(project(":mobile:core"))
     implementation(project(":mobile:feature:common"))
-    implementation(project(":magisk-ui-kit"))
+    implementation(libs.ui.kit)
     implementation(project(":smscode-core:domain"))
     implementation(project(":smscode-core:db"))
     implementation(project(":smscode-core:rule"))

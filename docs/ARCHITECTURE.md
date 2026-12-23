@@ -43,7 +43,7 @@
 | `:desktop` / `desktop` | `desktop/` |
 | `:desktop:core` / `desktop/core` | `modules/desktop/core/` |
 | `:desktop:data` / `desktop/data` | `modules/desktop/data/` |
-| `:magisk-ui-kit` / `magisk-ui-kit` | `magisk-ui-kit/` |
+| `io.github.magisk317.kit:uikit*`（制品） | shared/magisk-ui-kit Maven registry（Wave 2 制品化） |
 | `:mobile:ui` / `mobile/ui` | `mobile/ui/` |
 | `:mobile:feature:*` / `mobile/feature/*` | `mobile/feature/*/` |
 | `:features:matrix_e2ee` | `features/matrix-e2ee/` |

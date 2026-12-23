@@ -160,7 +160,7 @@ dependencies {
     implementation(project(":mobile:feature:settings"))
     implementation(libs.koin.androidx.compose)
     implementation(libs.koin.compose.viewmodel)
-    implementation(project(":magisk-ui-kit"))
+    implementation(libs.ui.kit)
     implementation(project(":relay:android"))
     implementation(libs.xposed.logging)
     implementation(libs.xposed.capability)

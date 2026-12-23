@@ -31,7 +31,7 @@ dependencies {
     implementation(project(":relay:android"))
     implementation(project(":magisk-forward-core:engine:api"))
     implementation(project(":relay:contract"))
-    implementation(project(":magisk-ui-kit"))
+    implementation(libs.ui.kit)
     implementation(libs.androidx.material.icons.core)
     implementation(libs.androidx.material.icons.extended)
     implementation(libs.androidx.annotation)

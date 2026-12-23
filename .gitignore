@@ -100,3 +100,4 @@ __pycache__/
 /.wip/
 /build-logic/
 /magisk-xposed-kit/
+/magisk-ui-kit/

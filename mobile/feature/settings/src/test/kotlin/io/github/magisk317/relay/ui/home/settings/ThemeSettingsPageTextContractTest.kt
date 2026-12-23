@@ -118,8 +118,8 @@ class ThemeSettingsPageTextContractTest {
     @Test
     fun strings_declareAppOwnedKeys_andKitOwnsTheThemeDetailsCopy() {
         // App-owned strings still live in the core module. The theme-details copy moved
-        // into magisk-ui-kit (the shared page renders the kit's resources), so those keys
-        // are pinned against the kit submodule instead of the app tables.
+        // into magisk-ui-kit (the shared page renders the kit's resources); since Wave 2
+        // that copy ships in the uikit artifact.
         val valuesDir = File(moduleRoot(), "main/res/values")
         val zhDir = File(moduleRoot(), "main/res/values-zh-rCN")
         val twDir = File(moduleRoot(), "main/res/values-zh-rTW")
@@ -129,8 +129,6 @@ class ThemeSettingsPageTextContractTest {
             assertTrue(read(twDir, "strings.xml").contains("name=\"$key\""), "zh-rTW missing $key")
         }
 
-        val kitEn = File(kitResRoot(), "values/strings.xml")
-        val kitZh = File(kitResRoot(), "values-zh/strings.xml")
         val kitKeys = listOf(
             "pref_theme_group_navigation",
             "pref_floating_bottom_bar_title",
@@ -141,9 +139,27 @@ class ThemeSettingsPageTextContractTest {
             "pref_bottom_bar_backdrop_title",
             "pref_bottom_bar_backdrop_summary",
         )
+        // Wave 2 turned the kit into a Maven artifact, so the positive ownership
+        // half (the tables really carry these keys) is pinned by the kit's own
+        // contract tests in shared/magisk-ui-kit. Against a -PuiKitSource clone
+        // (or an explicit root override) it is re-checked here; the host-side
+        // regression this test still owns is the shadow-string direction: the
+        // app tables must never redeclare kit-owned keys.
         for (key in kitKeys) {
-            assertTrue(kitEn.readText().contains("name=\"$key\""), "kit default missing $key")
-            assertTrue(kitZh.readText().contains("name=\"$key\""), "kit zh missing $key")
+            for ((dir, label) in listOf(valuesDir to "default", zhDir to "zh-rCN", twDir to "zh-rTW")) {
+                assertTrue(
+                    !read(dir, "strings.xml").contains("name=\"$key\""),
+                    "$label must not shadow kit-owned key $key",
+                )
+            }
+        }
+        val kitEn = File(kitResRoot(), "values/strings.xml")
+        val kitZh = File(kitResRoot(), "values-zh/strings.xml")
+        if (kitEn.exists() && kitZh.exists()) {
+            for (key in kitKeys) {
+                assertTrue(kitEn.readText().contains("name=\"$key\""), "kit default missing $key")
+                assertTrue(kitZh.readText().contains("name=\"$key\""), "kit zh missing $key")
+            }
         }
     }
 

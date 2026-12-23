@@ -129,18 +129,7 @@ runtime_selection="$(
 )"
 assert_tasks_selected "runtime change" "$runtime_selection" "${parent_runtime_tasks[@]}"
 
-ui_update_variant_tasks=(
-  :magisk-ui-kit:governance:testGithubDebugUnitTest
-  :magisk-ui-kit:governance:testPlayDebugUnitTest
-)
-assert_tasks_selected "beta update channel coverage" "$beta_selection" "${ui_update_variant_tasks[@]}"
-for changed_path in magisk-ui-kit magisk-ui-kit/governance/src/main/kotlin/UpdateSource.kt; do
-  ui_selection="$(
-    env -u CI_COMMIT_TAG -u CI_COMMIT_BRANCH -u GITHUB_REF_TYPE -u GITHUB_REF_NAME \
-      python3 "$selector" --root "$root_dir" --toolkit "$toolkit_dir" --config "$config" \
-        --paths-file <(printf 'impact\n%s\n' "$changed_path")
-  )"
-  assert_tasks_selected "$changed_path" "$ui_selection" "${ui_update_variant_tasks[@]}"
-done
+# The ui-kit update-channel coverage moved to shared/magisk-ui-kit's own CI with
+# Wave 2; the host no longer runs kit governance tasks in its selections.
 
 echo "all Android test-task selector checks passed"
