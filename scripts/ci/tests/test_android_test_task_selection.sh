@@ -85,36 +85,9 @@ assert_tasks_selected() {
   printf 'ok   - %s selects its regression tests\n' "$scenario"
 }
 
-smscode_regression_tasks=(
-  :smscode-core:hook:testDebugUnitTest
-  :smscode-core:runtime:testDebugUnitTest
-  :smscode-core:verification-runtime:testDebugUnitTest
-)
-assert_tasks_selected "beta shared SMS coverage" "$beta_selection" "${smscode_regression_tasks[@]}"
-
-for changed_path in smscode/core smscode/core/hook/src/main/kotlin/ProviderHook.kt; do
-  selected="$(
-    env -u CI_COMMIT_TAG -u CI_COMMIT_BRANCH -u GITHUB_REF_TYPE -u GITHUB_REF_NAME \
-      python3 "$selector" --root "$root_dir" --toolkit "$toolkit_dir" --config "$config" \
-        --paths-file <(printf 'impact\n%s\n' "$changed_path")
-  )"
-  assert_tasks_selected "$changed_path" "$selected" "${smscode_regression_tasks[@]}"
-done
-
-forward_regression_tasks=(
-  :magisk-forward-core:sender:api:jvmTest
-  :magisk-forward-core:sender:testGithubDebugUnitTest
-  :magisk-forward-core:sender:testPlayDebugUnitTest
-  :magisk-forward-core:security:testGithubDebugUnitTest
-  :magisk-forward-core:security:testPlayDebugUnitTest
-)
-assert_tasks_selected "beta sender coverage" "$beta_selection" "${forward_regression_tasks[@]}"
-forward_selection="$(
-  env -u CI_COMMIT_TAG -u CI_COMMIT_BRANCH -u GITHUB_REF_TYPE -u GITHUB_REF_NAME \
-    python3 "$selector" --root "$root_dir" --toolkit "$toolkit_dir" --config "$config" \
-      --paths-file <(printf 'impact\nforward/core\n')
-)"
-assert_tasks_selected "shared forward gitlink" "$forward_selection" "${forward_regression_tasks[@]}"
+# The smscode/core and forward/core gitlink regression scenarios retired with
+# Wave 3: those kits' Gradle tasks no longer exist in this build (the kits are
+# regression-tested in their own repositories' pipelines now).
 
 parent_runtime_tasks=(
   :runtime:testGithubDebugUnitTest

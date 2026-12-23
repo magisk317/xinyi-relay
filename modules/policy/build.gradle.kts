@@ -20,7 +20,7 @@ kotlin {
         androidMain.dependencies {
             // api, deliberately: the policy API surface exposes smscode runtime
             // contract types (PrefRead et al) to its consumers by design.
-            api(project(":smscode-core:runtime"))
+            api(libs.smscode.runtime)
             api(libs.xposed.runtime)
             implementation(libs.androidx.core.ktx)
         }

@@ -84,6 +84,8 @@ material-kolor = "5.0.1"
 miuix = "0.9.5-rc06"
 miuix-blur = "0.9.5-rc06"
 uikit = "1.0.0"
+smscode = "1.0.0"
+forward = "1.0.0"
 [libraries]
 ui-kit = { module = "io.github.magisk317.kit:uikit", version.ref = "uikit" }
 uikit-backup = { module = "io.github.magisk317.kit:uikit-backup", version.ref = "uikit" }
@@ -101,6 +103,25 @@ xposed-backup = { module = "io.github.magisk317.kit:xposed-backup", version.ref 
 xposed-backup-webdav = { module = "io.github.magisk317.kit:xposed-backup-webdav", version.ref = "xposed-kit" }
 xposed-service = { module = "io.github.magisk317.kit:xposed-service", version.ref = "xposed-kit" }
 xposed-capture = { module = "io.github.magisk317.kit:xposed-capture", version.ref = "xposed-kit" }
+smscode-contract = { module = "io.github.magisk317.kit:smscode-contract", version.ref = "smscode" }
+smscode-db = { module = "io.github.magisk317.kit:smscode-db", version.ref = "smscode" }
+smscode-domain = { module = "io.github.magisk317.kit:smscode-domain", version.ref = "smscode" }
+smscode-hook = { module = "io.github.magisk317.kit:smscode-hook", version.ref = "smscode" }
+smscode-rule = { module = "io.github.magisk317.kit:smscode-rule", version.ref = "smscode" }
+smscode-runtime = { module = "io.github.magisk317.kit:smscode-runtime", version.ref = "smscode" }
+smscode-verification = { module = "io.github.magisk317.kit:smscode-verification", version.ref = "smscode" }
+smscode-verification-runtime = { module = "io.github.magisk317.kit:smscode-verification-runtime", version.ref = "smscode" }
+forward-contract = { module = "io.github.magisk317.kit:forward-contract", version.ref = "forward" }
+forward-capture = { module = "io.github.magisk317.kit:forward-capture", version.ref = "forward" }
+forward-db = { module = "io.github.magisk317.kit:forward-db", version.ref = "forward" }
+forward-engine = { module = "io.github.magisk317.kit:forward-engine", version.ref = "forward" }
+forward-engine-api = { module = "io.github.magisk317.kit:forward-engine-api", version.ref = "forward" }
+forward-net = { module = "io.github.magisk317.kit:forward-net", version.ref = "forward" }
+forward-runtime = { module = "io.github.magisk317.kit:forward-runtime", version.ref = "forward" }
+forward-security = { module = "io.github.magisk317.kit:forward-security", version.ref = "forward" }
+forward-sender-api = { module = "io.github.magisk317.kit:forward-sender-api", version.ref = "forward" }
+forward-sender-github = { module = "io.github.magisk317.kit:forward-sender-github", version.ref = "forward" }
+forward-sender-play = { module = "io.github.magisk317.kit:forward-sender-play", version.ref = "forward" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity-compose" }
 androidx-annotation = { module = "androidx.annotation:annotation", version.ref = "androidx-annotation" }
 androidx-appcompat = { module = "androidx.appcompat:appcompat", version.ref = "androidx-appcompat" }

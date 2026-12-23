@@ -20,9 +20,9 @@ dependencies {
     implementation(libs.xposed.capability)
     api(project(":xpbridge:android:api"))
     api(project(":relay:contract"))
-    implementation(project(":smscode-core:runtime"))
-    implementation(project(":smscode-core:verification"))
-    implementation(project(":smscode-core:hook"))
+    implementation(libs.smscode.runtime)
+    implementation(libs.smscode.verification.asProvider())
+    implementation(libs.smscode.hook)
 
     implementation(libs.androidx.core.ktx)
 }

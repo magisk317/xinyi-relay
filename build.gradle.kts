@@ -130,7 +130,8 @@ tasks.register<Delete>("clean") {
 // Maintenance task now automatically hooked via magisk.maintenance plugin
 
 tasks.register<Exec>("verifyModuleBoundaries") {
-    dependsOn(":smscode-core:verifyModuleBoundaries")
+    // Wave 3: the smscode-core gitlink retired with the artifact switch; that
+    // kit's own repository runs its verifyModuleBoundaries in its CI now.
     group = "verification"
     description = "Ensure app/mobile:core/runtime follow the intended direct project dependency graph."
     workingDir = rootProject.projectDir

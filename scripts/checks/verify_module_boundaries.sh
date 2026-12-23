@@ -15,10 +15,7 @@ RUNTIME_SRC="$ROOT_DIR/modules/runtime/src"
 RELAY_ANDROID_BUILD="$ROOT_DIR/modules/relay/android/build.gradle.kts"
 RELAY_CONTRACT_SRC="$ROOT_DIR/modules/relay/contract/src"
 RELAY_CONTRACT_BUILD="$ROOT_DIR/modules/relay/contract/build.gradle.kts"
-FORWARD_ENGINE_API_BUILD="$ROOT_DIR/forward/core/engine/api/build.gradle.kts"
 RELAY_MATRIX_E2EE_BUILD="$ROOT_DIR/modules/relay/matrix-e2ee/build.gradle.kts"
-FORWARD_SENDER_BUILD="$ROOT_DIR/forward/core/sender/build.gradle.kts"
-FORWARD_SENDER_SRC="$ROOT_DIR/forward/core/sender/src"
 MATRIX_FEATURE_BUILD="$ROOT_DIR/features/matrix-e2ee/build.gradle.kts"
 MATRIX_FEATURE_SRC="$ROOT_DIR/features/matrix-e2ee/src"
 MATRIX_PLUGIN_BUILD="$ROOT_DIR/features/matrix-e2ee-plugin/build.gradle.kts"
@@ -67,8 +64,8 @@ check_mobile_feature_dependencies() {
       violations+=("$feature_path must not depend on :mobile:ui; navigation contracts stay in the shell module")
     fi
 
-    if regex_quiet 'project\(":magisk-forward-core:sender"\)' "$feature_build"; then
-      violations+=("$feature_path must depend on :magisk-forward-core:sender:api instead of the :magisk-forward-core:sender implementation module")
+    if regex_quiet 'libs\.forward\.sender\.(github|play)' "$feature_build"; then
+      violations+=("$feature_path must depend on the forward-sender-api artifact instead of the flavor-specific forward-sender implementation artifacts")
     fi
 
     local feature_deps
@@ -84,10 +81,10 @@ check_mobile_feature_dependencies() {
   done < <(find "$MOBILE_FEATURE_DIR" -mindepth 2 -maxdepth 2 -name build.gradle.kts -print0)
 }
 
-forbid_pattern "$RELAY_CONTRACT_BUILD" 'api\(project\(":smscode-core:' \
+forbid_pattern "$RELAY_CONTRACT_BUILD" 'api\(libs\.smscode\.' \
   ":relay:contract must not expose smscode domain modules through api; the cross-platform contract API stays domain-pure and consumers declare their own deps"
-forbid_pattern "$FORWARD_ENGINE_API_BUILD" 'api\(project\(":smscode-core:' \
-  ":magisk-forward-core:engine:api must not expose smscode domain modules through api; consumers declare their own deps"
+# The forward-core engine:api api-leak guard retired with Wave 3: that check
+# lives in the kit's own repository now (its verifyModuleBoundaries gate).
 require_pattern "$APP_BUILD" 'implementation\(project\(":mobile:core"\)\)' \
   "app must depend directly on :mobile:core"
 require_pattern "$APP_BUILD" 'implementation\(project\(":relay:android"\)\)' \
@@ -98,18 +95,14 @@ forbid_pattern "$APP_BUILD" 'api\(project\(":runtime"\)\)' \
   "app must not expose :runtime directly"
 forbid_pattern "$APP_BUILD" 'compileOnly\(project\(":runtime"\)\)' \
   "app must not compile against :runtime directly"
-forbid_pattern "$APP_BUILD" 'implementation\(project\(":smscode-core:core"\)\)' \
-  "app must not runtime-package :smscode-core:core directly"
-forbid_pattern "$APP_BUILD" 'api\(project\(":smscode-core:core"\)\)' \
-  "app must not expose :smscode-core:core directly"
 forbid_pattern "$APP_BUILD" 'implementation\(project\(":hook:entry"\)\)' \
   "app must not package :hook:entry for every flavor; keep it on Xposed-capable flavors only"
 forbid_pattern "$APP_BUILD" 'implementation\(project\(":xpbridge:core"\)\)' \
   "app must not package :xpbridge:core for every flavor; keep it on Xposed-capable flavors only"
 forbid_pattern "$APP_BUILD" 'implementation\(libs\.libxposed\.service\)' \
   "app must not package libxposed service for every flavor; keep it on Xposed-capable flavors only"
-forbid_pattern "$APP_BUILD" 'project\(":smscode-core:hook"\)' \
-  "app must not package :smscode-core:hook directly"
+forbid_pattern "$APP_BUILD" 'libs\.smscode\.hook' \
+  "app must not package the smscode hook artifact directly"
 require_pattern "$APP_BUILD" 'add\("\$\{flavor\}Implementation", project\(":hook:entry"\)\)' \
   "app must package :hook:entry through Xposed flavor-specific dependencies"
 require_pattern "$APP_BUILD" 'add\("\$\{flavor\}Implementation", project\(":xpbridge:core"\)\)' \
@@ -120,14 +113,14 @@ require_pattern "$MOBILE_CORE_BUILD" 'implementation\(project\(":runtime"\)\)' \
   "mobile:core must depend on :runtime as implementation"
 forbid_pattern "$MOBILE_CORE_BUILD" 'api\(project\(":runtime"\)\)' \
   "mobile:core must not expose :runtime transitively"
-require_pattern "$MOBILE_CORE_BUILD" 'implementation\(project\(":magisk-forward-core:engine:api"\)\)' \
-  "mobile:core must depend on :magisk-forward-core:engine:api for engine contracts"
-forbid_pattern "$MOBILE_CORE_BUILD" 'implementation\(project\(":smscode-core:hook"\)\)' \
-  "mobile:core must not package :smscode-core:hook for every flavor; keep it on Xposed-capable flavors only"
-forbid_pattern "$MOBILE_CORE_BUILD" 'api\(project\(":smscode-core:hook"\)\)' \
-  "mobile:core must not expose :smscode-core:hook transitively"
-require_pattern "$MOBILE_CORE_BUILD" 'add\("\$\{flavor\}Implementation", project\(":smscode-core:hook"\)\)' \
-  "mobile:core runtime bridge may depend on :smscode-core:hook only through Xposed flavor-specific dependencies"
+require_pattern "$MOBILE_CORE_BUILD" 'implementation\(libs\.forward\.engine\.api\)' \
+  "mobile:core must depend on the forward engine-api artifact for engine contracts"
+forbid_pattern "$MOBILE_CORE_BUILD" 'implementation\(libs\.smscode\.hook\)' \
+  "mobile:core must not package the smscode hook artifact for every flavor; keep it on Xposed-capable flavors only"
+forbid_pattern "$MOBILE_CORE_BUILD" 'api\(libs\.smscode\.hook\)' \
+  "mobile:core must not expose the smscode hook artifact transitively"
+require_pattern "$MOBILE_CORE_BUILD" 'add\("\$\{flavor\}Implementation", libs\.smscode\.hook\)' \
+  "mobile:core runtime bridge may depend on the smscode hook artifact only through Xposed flavor-specific dependencies"
 forbid_pattern "$MOBILE_CORE_BUILD" 'project\(":xpbridge:core"\)' \
   "mobile:core must not depend on :xpbridge:core directly"
 
@@ -140,8 +133,8 @@ forbid_pattern "$XPBRIDGE_CORE_BUILD" 'project\(":runtime"\)' \
   "xpbridge/core must not depend on :runtime directly"
 forbid_pattern "$XPBRIDGE_CORE_BUILD" 'project\(":relay:android"\)' \
   "xpbridge/core must not depend on :relay:android directly"
-forbid_pattern "$XPBRIDGE_CORE_BUILD" 'project\(":smscode-core:domain"\)' \
-  "xpbridge/core must not depend on :smscode-core:domain directly"
+forbid_pattern "$XPBRIDGE_CORE_BUILD" 'libs\.smscode\.domain' \
+  "xpbridge/core must not depend on the smscode domain artifact directly"
 forbid_pattern "$XPBRIDGE_CORE_BUILD" 'androidx\.compose' \
   "xpbridge/core must not depend on Compose runtime"
 require_pattern "$XPBRIDGE_CORE_BUILD" 'api\(project\(":xpbridge:android:api"\)\)' \
@@ -162,15 +155,15 @@ forbid_pattern "$MOBILE_UI_BUILD" 'project\(":xpbridge:core"\)' \
 forbid_pattern "$MOBILE_UI_BUILD" 'project\(":runtime"\)' \
   "mobile/ui must not depend on :runtime directly"
 forbid_pattern "$MOBILE_UI_BUILD" 'project\(":relay:engine"\)' \
-  "mobile/ui must depend on :magisk-forward-core:engine:api, not :relay:engine implementation"
-require_pattern "$MOBILE_UI_BUILD" 'implementation\(project\(":magisk-forward-core:engine:api"\)\)' \
-  "mobile/ui must depend on :magisk-forward-core:engine:api for engine contracts"
-forbid_pattern "$MOBILE_UI_BUILD" 'project\(":magisk-forward-core:sender"\)' \
-  "mobile/ui must depend on :magisk-forward-core:sender:api, not :magisk-forward-core:sender implementation"
-require_pattern "$MOBILE_UI_BUILD" 'implementation\(project\(":magisk-forward-core:sender:api"\)\)' \
-  "mobile/ui must depend on :magisk-forward-core:sender:api for sender configuration contracts"
-forbid_pattern "$MOBILE_UI_BUILD" 'project\(":smscode-core:verification"\)' \
-  "mobile/ui must not depend on :smscode-core:verification directly"
+  "mobile/ui must depend on the forward engine-api artifact, not :relay:engine implementation"
+require_pattern "$MOBILE_UI_BUILD" 'implementation\(libs\.forward\.engine\.api\)' \
+  "mobile/ui must depend on the forward engine-api artifact for engine contracts"
+forbid_pattern "$MOBILE_UI_BUILD" 'libs\.forward\.sender\.(github|play)' \
+  "mobile/ui must depend on the forward-sender-api artifact, not the flavor-specific sender implementation artifacts"
+require_pattern "$MOBILE_UI_BUILD" 'implementation\(libs\.forward\.sender\.api\)' \
+  "mobile/ui must depend on the forward-sender-api artifact for sender configuration contracts"
+forbid_pattern "$MOBILE_UI_BUILD" 'libs\.smscode\.verification' \
+  "mobile/ui must not depend on the smscode verification artifacts directly"
 forbid_pattern "$MOBILE_UI_SRC" '^\s*import\s+io\.github\.magisk317\.relay\.sender\.(BarkUtils|DingtalkGroupRobotUtils|DingtalkInnerRobotUtils|EmailUtils|FeishuAppUtils|FeishuUtils|GotifyUtils|NtfyUtils|PushplusUtils|ServerchanUtils|PushdeerUtils|SmsUtils|SocketUtils|TelegramUtils|UrlSchemeUtils|WebhookUtils|WeworkAgentUtils|WeworkRobotUtils|DefaultSenderDispatcher|SenderRuntimeInstaller)' \
   "mobile/ui must use stable sender APIs/facades instead of importing relay/sender implementation classes"
 forbid_pattern "$MOBILE_UI_SRC" '^\s*import\s+io\.github\.magisk317\.relay\.sender\.config\.' \
@@ -202,60 +195,49 @@ for source_dir in "${MOBILE_SOURCE_DIRS[@]}"; do
 done
 
 forbid_pattern "$RELAY_ANDROID_BUILD" 'project\(":relay:engine"\)' \
-  "relay/android must depend on :magisk-forward-core:engine:api, not :relay:engine implementation"
-require_pattern "$RELAY_ANDROID_BUILD" 'implementation\(project\(":magisk-forward-core:engine:api"\)\)' \
-  "relay/android must depend on :magisk-forward-core:engine:api for engine contracts"
-require_pattern "$RELAY_ANDROID_BUILD" 'implementation\(project\(":magisk-forward-core:sender"\)\)' \
-  "relay/android may bridge relay/sender but must not expose it transitively"
-forbid_pattern "$RELAY_ANDROID_BUILD" 'api\(project\(":magisk-forward-core:sender"\)\)' \
-  "relay/android must not expose relay/sender transitively"
+  "relay/android must depend on the forward engine-api artifact, not :relay:engine implementation"
+require_pattern "$RELAY_ANDROID_BUILD" 'implementation\(libs\.forward\.engine\.api\)' \
+  "relay/android must depend on the forward engine-api artifact for engine contracts"
+require_pattern "$RELAY_ANDROID_BUILD" 'add\("githubImplementation", libs\.forward\.sender\.github\)' \
+  "relay/android may bridge the sender github implementation only through the github flavor"
+require_pattern "$RELAY_ANDROID_BUILD" 'add\("playImplementation", libs\.forward\.sender\.play\)' \
+  "relay/android may bridge the sender play implementation only through the play flavor"
+forbid_pattern "$RELAY_ANDROID_BUILD" 'implementation\(libs\.forward\.sender\.(github|play)\)|api\(libs\.forward\.sender\.(github|play)\)' \
+  "relay/android must reach the sender implementation artifacts only through flavor-specific adds"
 forbid_pattern "$RELAY_ANDROID_BUILD" 'implementation\(libs\.xposed\.kit\)' \
   "relay/android must not package the xposed kit for every flavor"
 require_pattern "$RELAY_ANDROID_BUILD" 'add\("\$\{flavor\}Implementation", libs\.xposed\.kit\)' \
   "relay/android must package the xposed kit only through Xposed flavor-specific dependencies"
-forbid_pattern "$FORWARD_SENDER_BUILD" 'project\(":relay:engine"\)' \
-  "relay/sender must not depend on :relay:engine implementation directly"
-require_pattern "$FORWARD_SENDER_BUILD" 'implementation\(project\(":magisk-forward-core:engine:api"\)\)' \
-  "relay/sender must depend on :magisk-forward-core:engine:api for engine contracts"
-require_pattern "$FORWARD_SENDER_BUILD" 'implementation\(project\(":magisk-forward-core:net"\)\)' \
-  "relay/sender must depend on :magisk-forward-core:net for shared HTTP helpers"
 require_pattern "$MATRIX_FEATURE_BUILD" 'implementation\(project\(":relay:matrix-e2ee"\)\)' \
   "the Matrix dynamic feature must consume the product-owned Matrix E2EE implementation"
 # The GitHub flavor carries no E2EE code: the implementation arrives at runtime
-# from the matrix-e2ee-plugin APK, so relay/sender must not depend on it.
-forbid_pattern "$FORWARD_SENDER_BUILD" 'project\(":relay:matrix-e2ee"\)' \
-  "relay/sender must not depend on :relay:matrix-e2ee; the plugin APK carries the implementation"
+# from the matrix-e2ee-plugin APK. The matching relay/sender guard moved into
+# the forward-kit repository with Wave 3 (its own module-boundary gate).
 require_pattern "$MATRIX_PLUGIN_BUILD" 'implementation\(project\(":relay:matrix-e2ee"\)\)' \
   "the Matrix E2EE plugin APK must consume the product-owned Matrix E2EE implementation"
-require_pattern "$MATRIX_PLUGIN_BUILD" 'compileOnly\(project\(":magisk-forward-core:sender:api"\)\)' \
-  "the Matrix E2EE plugin APK must compile against :magisk-forward-core:sender:api only (compileOnly, providers stay in the host dex)"
-forbid_pattern "$MATRIX_PLUGIN_BUILD" 'implementation\(project\(":magisk-forward-core:sender"\)\)|project\(":app"\)|project\(":features:matrix_e2ee"\)' \
+require_pattern "$MATRIX_PLUGIN_BUILD" 'compileOnly\(libs\.forward\.sender\.api\)' \
+  "the Matrix E2EE plugin APK must compile against the forward-sender-api artifact only (compileOnly, providers stay in the host dex)"
+forbid_pattern "$MATRIX_PLUGIN_BUILD" 'libs\.forward\.sender\.(github|play)|project\(":app"\)|project\(":features:matrix_e2ee"\)' \
   "the Matrix E2EE plugin APK must stay independent from the app, the sender implementation module, and the dynamic feature"
 forbid_pattern "$MATRIX_PLUGIN_BUILD" 'libs\.play\.feature\.delivery' \
   "the Matrix E2EE plugin APK must not depend on Play Feature Delivery"
-forbid_pattern "$RELAY_MATRIX_E2EE_BUILD" 'project\(":magisk-forward-core:sender"\)' \
-  "relay/matrix-e2ee must use sender host ports and must not depend on relay/sender implementation"
+forbid_pattern "$RELAY_MATRIX_E2EE_BUILD" 'libs\.forward\.sender\.(github|play)' \
+  "relay/matrix-e2ee must use sender host ports and must not depend on the sender implementation artifacts"
 forbid_pattern "$RELAY_MATRIX_E2EE_BUILD" 'project\(":app"\)|project\(":features:matrix_e2ee"\)' \
   "relay/matrix-e2ee must remain independent from app and dynamic-feature entrypoints"
-forbid_pattern "$FORWARD_SENDER_SRC" '^\s*import\s+org\.matrix\.rustcomponents\.sdk\.' \
-  "relay/sender entrypoints must not reintroduce Matrix SDK implementation code"
 forbid_pattern "$MATRIX_FEATURE_SRC" '^\s*import\s+org\.matrix\.rustcomponents\.sdk\.' \
   "the Matrix dynamic feature must remain a thin bridge to relay/matrix-e2ee"
 forbid_pattern "$MATRIX_PLUGIN_SRC" '^\s*import\s+org\.matrix\.rustcomponents\.sdk\.' \
   "the Matrix E2EE plugin entry must remain a thin bridge to relay/matrix-e2ee"
 forbid_pattern "$MATRIX_PLUGIN_SRC" '\b(MatrixE2eeUtils|MatrixUtils|SenderRuntimeInstaller|SmsUtils|DefaultSenderDispatcher)\b' \
   "the Matrix E2EE plugin entry must use sender api contracts, not sender implementation classes"
-forbid_pattern "$FORWARD_SENDER_BUILD" 'libs\.matrix\.sdk\.android|rustls-platform-verifier' \
-  "relay/sender must not declare Matrix SDK dependencies outside relay/matrix-e2ee"
 forbid_pattern "$MATRIX_FEATURE_BUILD" 'libs\.matrix\.sdk\.android|rustls-platform-verifier' \
   "the Matrix dynamic feature must not duplicate relay/matrix-e2ee SDK dependencies"
 
-require_pattern "$RUNTIME_BUILD" 'implementation\(project\(":smscode-core:domain"\)\)' \
-  "runtime must depend on :smscode-core:domain"
-forbid_pattern "$RUNTIME_BUILD" 'project\(":smscode-core:core"\)' \
-  "runtime must stop depending on :smscode-core:core"
-forbid_pattern "$RUNTIME_BUILD" 'project\(":magisk-forward-core:sender"\)' \
-  "runtime must not depend on :magisk-forward-core:sender directly"
+require_pattern "$RUNTIME_BUILD" 'implementation\(libs\.smscode\.domain\)' \
+  "runtime must depend on the smscode domain artifact"
+forbid_pattern "$RUNTIME_BUILD" 'libs\.forward\.sender\.(github|play)' \
+  "runtime must not depend on the sender implementation artifacts directly"
 forbid_pattern "$RUNTIME_SRC" '^\s*import\s+io\.github\.magisk317\.relay\.sender\.' \
   "runtime must use relay/engine:api SenderDispatcher services instead of importing relay/sender implementation packages"
 forbid_pattern "$RUNTIME_SRC" '\b(RemoteSyncRepository|RemoteConfigSnapshot|pushConfigSnapshot|pullConfigSnapshot|ConfigSnapshotPushResult)\b' \

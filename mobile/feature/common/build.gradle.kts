@@ -29,7 +29,7 @@ dependencies {
     implementation(project(":policy"))
     implementation(libs.xposed.permission)
     implementation(project(":relay:android"))
-    implementation(project(":magisk-forward-core:engine:api"))
+    implementation(libs.forward.engine.api)
     implementation(project(":relay:contract"))
     implementation(libs.ui.kit)
     implementation(libs.androidx.material.icons.core)

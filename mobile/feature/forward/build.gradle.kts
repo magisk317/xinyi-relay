@@ -20,8 +20,8 @@ android {
 
 dependencies {
     implementation(project(":relay:contract"))
-    implementation(project(":magisk-forward-core:engine:api"))
-    implementation(project(":smscode-core:runtime"))
+    implementation(libs.forward.engine.api)
+    implementation(libs.smscode.runtime)
     implementation(project(":policy"))
     implementation(project(":mobile:core"))
     implementation(project(":mobile:feature:common"))

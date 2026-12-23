@@ -32,11 +32,11 @@
 | `:policy` / `policy` | `modules/policy/` |
 | `:relay:android` / `relay/android` | `modules/relay/android/` |
 | `:relay:contract` / `relay/contract` | `modules/relay/contract/` |
-| `:relay:engine` / `relay/engine` | `modules/relay/engine/` |
-| `:relay:engine:api` / `relay/engine/api` | `modules/relay/engine/api/` |
-| `:relay:net` / `relay/net` | `modules/relay/net/` |
-| `:relay:sender` / `relay/sender` | `modules/relay/sender/` |
-| `:relay:sender:api` / `relay/sender/api` | `modules/relay/sender/api/` |
+| `io.github.magisk317.kit:forward-engine*`（制品） | shared/magisk-forward-core Maven registry（Wave 3 制品化，原 `relay/engine`） |
+| `io.github.magisk317.kit:forward-engine-api*`（制品） | shared/magisk-forward-core Maven registry（Wave 3 制品化，原 `relay/engine/api`） |
+| `io.github.magisk317.kit:forward-net*`（制品） | shared/magisk-forward-core Maven registry（Wave 3 制品化，原 `relay/net`） |
+| `io.github.magisk317.kit:forward-sender-{github,play}`（制品） | shared/magisk-forward-core Maven registry（Wave 3 制品化，原 `relay/sender`；flavor 轴改显式配对） |
+| `io.github.magisk317.kit:forward-sender-api*`（制品） | shared/magisk-forward-core Maven registry（Wave 3 制品化，原 `relay/sender/api`） |
 | `:relay:matrix-e2ee` / `relay/matrix-e2ee` | `modules/relay/matrix-e2ee/` |
 | `:xpbridge:core` / `xpbridge/core` | `modules/xpbridge/core/` |
 | `:xpbridge:android:api` / `xpbridge/android/api` | `modules/xpbridge/android/api/` |
@@ -48,7 +48,8 @@
 | `:mobile:feature:*` / `mobile/feature/*` | `mobile/feature/*/` |
 | `:features:matrix_e2ee` | `features/matrix-e2ee/` |
 | `:features:matrix_e2ee_plugin` | `features/matrix-e2ee-plugin/` |
-| `:smscode-core:*` | `smscode/core/*`（Git 子模块） |
+| `io.github.magisk317.kit:smscode-*`（制品） | shared/magisk-smscode-core Maven registry（Wave 3 制品化，原 `smscode/core/*` 子模块） |
+| `io.github.magisk317.kit:forward-{contract,capture,runtime,db,security}`（制品） | shared/magisk-forward-core Maven registry（Wave 3 制品化，原 `forward/core/*` 子模块） |
 
 查找真实路径时以 `settings.gradle.kts` 的 `project(...).projectDir` 为准，不要假设“Gradle 名 = 仓库根下同名目录”。
 

@@ -101,3 +101,5 @@ __pycache__/
 /build-logic/
 /magisk-xposed-kit/
 /magisk-ui-kit/
+/magisk-smscode-core/
+/magisk-forward-core/

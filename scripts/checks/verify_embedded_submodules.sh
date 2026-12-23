@@ -3,9 +3,6 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 source "$ROOT_DIR/scripts/utils/regex_helpers.sh"
-SUBMODULE_DIR="$ROOT_DIR/smscode/core"
-SUBMODULE_SETTINGS="$SUBMODULE_DIR/settings.gradle.kts"
-SUBMODULE_BUILD="$SUBMODULE_DIR/build.gradle.kts"
 PARENT_SETTINGS="$ROOT_DIR/settings.gradle.kts"
 RULES_DIR="$ROOT_DIR/smscode/rules"
 
@@ -29,31 +26,10 @@ forbid_pattern() {
   fi
 }
 
-# smscode-core is consumed as modules of the parent build: the parent declares
-# each module and remaps its projectDir. It must not carry a settings file of its own,
-# otherwise it regrows into a parallel root build with its own plugin and AGP versions.
-if [[ -f "$SUBMODULE_SETTINGS" ]]; then
-  violations+=("smscode-core/settings.gradle.kts must stay absent; the parent build owns module wiring")
-fi
-for module in hook rule domain contract runtime verification verification-runtime; do
-  require_pattern "$PARENT_SETTINGS" "\":smscode-core:$module\"" \
-    "settings.gradle.kts must include :smscode-core:$module"
-  require_pattern "$PARENT_SETTINGS" "project\(\":smscode-core:$module\"\)\.projectDir" \
-    "settings.gradle.kts must remap :smscode-core:$module to smscode/core/$module"
-done
-require_pattern "$PARENT_SETTINGS" 'project\(":smscode-core"\)\.projectDir' \
-  "settings.gradle.kts must remap the :smscode-core root to smscode/core"
-forbid_pattern "$PARENT_SETTINGS" 'include\(":smscode-core:core"\)|include\(":smscode-core:app"\)' \
-  "settings.gradle.kts must not resurrect the removed :core or add an :app module under smscode-core"
-
-forbid_pattern "$SUBMODULE_BUILD" 'dependencies\s*\{' \
-  "smscode-core/build.gradle.kts must stay a minimal embedded-root stub without root dependencies"
-forbid_pattern "$SUBMODULE_BUILD" 'subprojects\s*\{|allprojects\s*\{' \
-  "smscode-core/build.gradle.kts must not carry standalone root project orchestration"
-
-if [[ -d "$SUBMODULE_DIR/core" ]]; then
-  violations+=("smscode-core/core must be removed after the xposed split")
-fi
+# Wave 3 retired the smscode-core and forward/core gitlinks: the kits publish
+# Maven artifacts and the parent build must not re-embed their sources.
+forbid_pattern "$PARENT_SETTINGS" '":smscode-core|":magisk-forward-core' \
+  "settings.gradle.kts must not re-embed the smscode-core/forward-core kits (artifact-first Wave 3)"
 
 if [[ ! -f "$RULES_DIR/_meta/rules-index.json" ]]; then
   violations+=("smscode-rules must provide _meta/rules-index.json")

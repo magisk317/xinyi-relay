@@ -7,6 +7,18 @@ plugins {
     id("magisk.android.compose")
 }
 
+// Wave 3 artifact-first: the sender log-channel contract mirrors the kit's own
+// sender-module test. Source-shaped builds (-PforwardCoreSource, clone at
+// magisk-forward-core/) export the kit checkout so the host-side mirror
+// assertions run for real; artifact builds defer the kit half to kit CI
+// (see LogChannelContractTest).
+if (providers.gradleProperty("forwardCoreSource").orNull?.toBoolean() == true) {
+    tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
+        systemProperty("xinyi.forwardKitSourcesRoot", rootProject.projectDir.resolve("magisk-forward-core").absolutePath)
+    }
+}
+
+
 val versionNameStr = providers.gradleProperty("versionName")
     .orElse(libs.versions.versionName)
     .get()
@@ -164,10 +176,10 @@ dependencies {
     implementation(project(":relay:android"))
     implementation(libs.xposed.logging)
     implementation(libs.xposed.capability)
-    implementation(project(":smscode-core:runtime"))
-    implementation(project(":smscode-core:verification-runtime"))
-    implementation(project(":smscode-core:verification"))
-    implementation(project(":magisk-forward-core:engine"))
+    implementation(libs.smscode.runtime)
+    implementation(libs.smscode.verification.runtime)
+    implementation(libs.smscode.verification.asProvider())
+    implementation(libs.forward.engine.asProvider())
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.material.icons.core)

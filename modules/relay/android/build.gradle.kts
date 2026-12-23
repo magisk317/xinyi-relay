@@ -60,9 +60,9 @@ android {
 dependencies {
     implementation(libs.xposed.runtime)
     implementation(libs.xposed.contract)
-    implementation(project(":magisk-forward-core:db"))
+    implementation(libs.forward.db)
     implementation(libs.xposed.logging)
-    implementation(project(":magisk-forward-core:runtime"))
+    implementation(libs.forward.runtime)
     implementation(libs.xposed.runtime)
     // The kit is only needed by the flavor-specific Xposed runtime sources, so it is
     // attached to each distribution flavor instead of to every compilation unit.
@@ -70,13 +70,17 @@ dependencies {
         add("${flavor}Implementation", libs.xposed.kit)
     }
     implementation(project(":relay:contract"))
-    implementation(project(":magisk-forward-core:engine:api"))
-    implementation(project(":magisk-forward-core:sender"))
-    implementation(project(":smscode-core:domain"))
-    implementation(project(":smscode-core:verification"))
-    implementation(project(":smscode-core:db"))
-    implementation(project(":smscode-core:rule"))
-    implementation(project(":smscode-core:runtime"))
+    implementation(libs.forward.engine.api)
+    // The sender implementation module is flavor-specific: the published
+    // artifact pair carries the per-channel BuildConfig (SMS channel on
+    // github only), so the old AGP flavor matching becomes an explicit pair.
+    add("githubImplementation", libs.forward.sender.github)
+    add("playImplementation", libs.forward.sender.play)
+    implementation(libs.smscode.domain)
+    implementation(libs.smscode.verification.asProvider())
+    implementation(libs.smscode.db)
+    implementation(libs.smscode.rule)
+    implementation(libs.smscode.runtime)
     implementation(libs.androidx.core.ktx)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.androidx.datastore.preferences)

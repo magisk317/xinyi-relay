@@ -23,7 +23,7 @@ APP="build/Payload/XinyiCompanion.app"
 # Frameworks/ -- which suits iDroid, whose installd only ad-hoc signs the main
 # binary. Absent framework degrades the build to the Swift-only skeleton
 # (sources guard every use with #if canImport(SmsCodeRules)).
-SMSRULES_DIR="${SMSRULES_DIR:-$HOME/play/xinyi-relay-kmp/smscode/core/rule/build/bin/iosArm64/releaseFramework}"
+SMSRULES_DIR="${SMSRULES_DIR:-$HOME/play/magisk-smscode-core/rule/build/bin/iosArm64/releaseFramework}"
 SWIFTC_FLAGS=()
 if [[ -d "$SMSRULES_DIR/SmsCodeRules.framework" ]]; then
   echo "linking SmsCodeRules from $SMSRULES_DIR"

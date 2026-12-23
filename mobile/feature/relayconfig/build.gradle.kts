@@ -27,7 +27,7 @@ android {
 
 dependencies {
     implementation(project(":relay:contract"))
-    implementation(project(":magisk-forward-core:engine:api"))
+    implementation(libs.forward.engine.api)
     implementation(project(":policy"))
     implementation(project(":mobile:core"))
     implementation(libs.ui.kit)
