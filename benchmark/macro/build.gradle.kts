@@ -5,6 +5,7 @@ plugins {
 android {
     namespace = "io.github.magisk317.relay.benchmark"
     compileSdk(project.magiskCompileSdk())
+    buildToolsVersion = libs.versions.buildTools.get()
 
     defaultConfig {
         minSdk = libs.versions.minSdk.get().toInt()
