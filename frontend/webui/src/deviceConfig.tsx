@@ -7,16 +7,20 @@ import {
   useEffectEvent,
   useMemo,
   useState,
-  type PropsWithChildren
+  type PropsWithChildren,
 } from 'react'
 import { apiClient } from './api/client'
-import { appendPendingCommand, deriveEffectiveConfigRoot, latestEffectiveRevision } from '../../shared/deviceConfigCommands'
+import {
+  appendPendingCommand,
+  deriveEffectiveConfigRoot,
+  latestEffectiveRevision,
+} from '../../shared/deviceConfigCommands'
 import { useRealtimeFeed } from './realtime'
 import type {
   ConfigMutationBatch,
   DeviceConfigState,
   DeviceItem,
-  RemoteConfigRoot
+  RemoteConfigRoot,
 } from './types'
 
 const SELECTED_DEVICE_STORAGE_KEY = 'relay-webui-selected-device-id'
@@ -33,7 +37,10 @@ type DeviceConfigContextValue = {
   setError: (message: string) => void
   refreshDevices: () => Promise<void>
   refreshConfig: () => Promise<void>
-  queueMutation: (mutation: ConfigMutationBatch, summary: string) => Promise<void>
+  queueMutation: (
+    mutation: ConfigMutationBatch,
+    summary: string,
+  ) => Promise<void>
 }
 
 const DeviceConfigContext = createContext<DeviceConfigContextValue | null>(null)
@@ -41,7 +48,9 @@ const DeviceConfigContext = createContext<DeviceConfigContextValue | null>(null)
 export function DeviceConfigProvider({ children }: PropsWithChildren) {
   const { lastEvent } = useRealtimeFeed()
   const [devices, setDevices] = useState<DeviceItem[]>([])
-  const [selectedDeviceId, setSelectedDeviceIdState] = useState<number | null>(null)
+  const [selectedDeviceId, setSelectedDeviceIdState] = useState<number | null>(
+    null,
+  )
   const [config, setConfig] = useState<DeviceConfigState | null>(null)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -73,7 +82,11 @@ export function DeviceConfigProvider({ children }: PropsWithChildren) {
       await loadDevices()
       setError('')
     } catch (nextError) {
-      setError(nextError instanceof Error ? nextError.message : 'Failed to load devices.')
+      setError(
+        nextError instanceof Error
+          ? nextError.message
+          : 'Failed to load devices.',
+      )
       throw nextError
     }
   }, [loadDevices])
@@ -84,7 +97,11 @@ export function DeviceConfigProvider({ children }: PropsWithChildren) {
       await loadConfig(selectedDeviceId)
       setError('')
     } catch (nextError) {
-      setError(nextError instanceof Error ? nextError.message : 'Failed to load device config.')
+      setError(
+        nextError instanceof Error
+          ? nextError.message
+          : 'Failed to load device config.',
+      )
       throw nextError
     } finally {
       setLoading(false)
@@ -103,25 +120,32 @@ export function DeviceConfigProvider({ children }: PropsWithChildren) {
           selectedDeviceId,
           baseRevision,
           mutation,
-          summary
+          summary,
         )
         setConfig((current) =>
           current && current.deviceId === selectedDeviceId
             ? {
                 ...current,
-                pendingCommands: appendPendingCommand(current.pendingCommands, command)
+                pendingCommands: appendPendingCommand(
+                  current.pendingCommands,
+                  command,
+                ),
               }
-            : current
+            : current,
         )
         setError('')
       } catch (nextError) {
-        setError(nextError instanceof Error ? nextError.message : 'Failed to queue device config command.')
+        setError(
+          nextError instanceof Error
+            ? nextError.message
+            : 'Failed to queue device config command.',
+        )
         throw nextError
       } finally {
         setSaving(false)
       }
     },
-    [config, selectedDeviceId]
+    [config, selectedDeviceId],
   )
 
   useEffect(() => {
@@ -136,25 +160,34 @@ export function DeviceConfigProvider({ children }: PropsWithChildren) {
     })
   }, [refreshConfig])
 
-  const handleRealtimeEvent = useEffectEvent((event: { type: string; data?: unknown }) => {
-    const data = asRecord(event.data)
-    const deviceId = asNumber(data?.deviceId)
-    if (event.type === 'device.registered' || event.type === 'device.updated' || event.type === 'device.revoked') {
-      queueMicrotask(() => {
-        void refreshDevices().then(() => refreshConfig()).catch(() => {})
-      })
-      return
-    }
-    if (
-      (event.type === 'device.config.updated' || event.type === 'device.config.command.updated') &&
-      deviceId != null &&
-      deviceId === selectedDeviceId
-    ) {
-      queueMicrotask(() => {
-        void refreshConfig().catch(() => {})
-      })
-    }
-  })
+  const handleRealtimeEvent = useEffectEvent(
+    (event: { type: string; data?: unknown }) => {
+      const data = asRecord(event.data)
+      const deviceId = asNumber(data?.deviceId)
+      if (
+        event.type === 'device.registered' ||
+        event.type === 'device.updated' ||
+        event.type === 'device.revoked'
+      ) {
+        queueMicrotask(() => {
+          void refreshDevices()
+            .then(() => refreshConfig())
+            .catch(() => {})
+        })
+        return
+      }
+      if (
+        (event.type === 'device.config.updated' ||
+          event.type === 'device.config.command.updated') &&
+        deviceId != null &&
+        deviceId === selectedDeviceId
+      ) {
+        queueMicrotask(() => {
+          void refreshConfig().catch(() => {})
+        })
+      }
+    },
+  )
 
   useEffect(() => {
     if (!lastEvent) return
@@ -179,12 +212,27 @@ export function DeviceConfigProvider({ children }: PropsWithChildren) {
       setError,
       refreshDevices,
       refreshConfig,
-      queueMutation
+      queueMutation,
     }),
-    [config, devices, error, loading, queueMutation, refreshConfig, refreshDevices, root, saving, selectedDeviceId]
+    [
+      config,
+      devices,
+      error,
+      loading,
+      queueMutation,
+      refreshConfig,
+      refreshDevices,
+      root,
+      saving,
+      selectedDeviceId,
+    ],
   )
 
-  return <DeviceConfigContext.Provider value={value}>{children}</DeviceConfigContext.Provider>
+  return (
+    <DeviceConfigContext.Provider value={value}>
+      {children}
+    </DeviceConfigContext.Provider>
+  )
 }
 
 export function useDeviceConfig() {
@@ -195,12 +243,17 @@ export function useDeviceConfig() {
   return value
 }
 
-function deriveEffectiveRoot(config: DeviceConfigState | null): RemoteConfigRoot | null {
+function deriveEffectiveRoot(
+  config: DeviceConfigState | null,
+): RemoteConfigRoot | null {
   if (!config) return null
   return deriveEffectiveConfigRoot(config)
 }
 
-function pickDevice(devices: DeviceItem[], preferredId: number | null): DeviceItem | null {
+function pickDevice(
+  devices: DeviceItem[],
+  preferredId: number | null,
+): DeviceItem | null {
   if (!devices.length) return null
   if (preferredId != null) {
     const preferred = devices.find((device) => device.id === preferredId)

@@ -18,5 +18,5 @@ createRoot(document.getElementById('root')!).render(
         </BrowserRouter>
       </AppearanceProvider>
     </I18nProvider>
-  </StrictMode>
+  </StrictMode>,
 )

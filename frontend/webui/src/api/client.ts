@@ -1,4 +1,7 @@
-import { createConsoleApiClient, type ConsoleApiRequestOptions } from '../../../shared/consoleApiClient'
+import {
+  createConsoleApiClient,
+  type ConsoleApiRequestOptions,
+} from '../../../shared/consoleApiClient'
 import { translateStatic } from '../i18n'
 
 let csrfToken = ''
@@ -28,17 +31,21 @@ function extractErrorMessage(text: string, status: number): string {
 
 function normalizeRequestError(error: unknown): Error {
   if (error instanceof DOMException && error.name === 'AbortError') {
-    return new Error('Connection timed out. Make sure the remote backend is still active.')
+    return new Error(
+      'Connection timed out. Make sure the remote backend is still active.',
+    )
   }
   if (error instanceof TypeError) {
     return new Error('Unable to connect to the remote backend.')
   }
-  return error instanceof Error ? error : new Error(translateStatic('common.requestFailed'))
+  return error instanceof Error
+    ? error
+    : new Error(translateStatic('common.requestFailed'))
 }
 
 async function request<T>(
   path: string,
-  options: ConsoleApiRequestOptions = {}
+  options: ConsoleApiRequestOptions = {},
 ): Promise<T> {
   const { body, requiresCsrf = false, timeoutMs = DEFAULT_TIMEOUT_MS } = options
   const headers = new Headers()
@@ -59,7 +66,7 @@ async function request<T>(
       headers,
       credentials: 'include',
       body: body === undefined ? undefined : JSON.stringify(body),
-      signal: controller.signal
+      signal: controller.signal,
     })
 
     const text = await resp.text()

@@ -1,7 +1,4 @@
-import {
-  cloneConfigRoot,
-  normalizeConfigRoot,
-} from './configRoot'
+import { cloneConfigRoot, normalizeConfigRoot } from './configRoot'
 import type {
   ConfigMutationBatch,
   ConfigMutationOperation,
@@ -85,11 +82,19 @@ function applyMutationOperation(
   }
   if (operation.type === 'replace_senders') {
     nextRoot.senders = operation.senders
-    const removedSenderIds = new Set((operation.removedSenderIds ?? []).map((value) => Math.trunc(value)))
+    const removedSenderIds = new Set(
+      (operation.removedSenderIds ?? []).map((value) => Math.trunc(value)),
+    )
     if (removedSenderIds.size > 0) {
-      nextRoot.rules = nextRoot.rules.filter((rule) => !removedSenderIds.has(Math.trunc(rule.senderId)))
-      nextRoot.notifyRoutes = nextRoot.notifyRoutes.filter((route) => !removedSenderIds.has(Math.trunc(route.senderId)))
-      nextRoot.forwardFilters = nextRoot.forwardFilters.filter((rule) => !removedSenderIds.has(Math.trunc(rule.senderId)))
+      nextRoot.rules = nextRoot.rules.filter(
+        (rule) => !removedSenderIds.has(Math.trunc(rule.senderId)),
+      )
+      nextRoot.notifyRoutes = nextRoot.notifyRoutes.filter(
+        (route) => !removedSenderIds.has(Math.trunc(route.senderId)),
+      )
+      nextRoot.forwardFilters = nextRoot.forwardFilters.filter(
+        (rule) => !removedSenderIds.has(Math.trunc(rule.senderId)),
+      )
     }
     return nextRoot
   }
@@ -108,5 +113,7 @@ function applyMutationOperation(
   }
 
   const unreachable: never = operation
-  throw new Error(`Unsupported config mutation operation: ${JSON.stringify(unreachable)}`)
+  throw new Error(
+    `Unsupported config mutation operation: ${JSON.stringify(unreachable)}`,
+  )
 }

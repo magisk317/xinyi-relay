@@ -1,4 +1,1 @@
-export {
-  cloneConfigRoot,
-  normalizeConfigRoot
-} from '../../shared/configRoot'
+export { cloneConfigRoot, normalizeConfigRoot } from '../../shared/configRoot'

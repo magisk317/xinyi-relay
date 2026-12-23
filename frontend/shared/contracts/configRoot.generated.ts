@@ -4,11 +4,12 @@
 
 import type { SenderActiveSchedule } from '../senderActiveSchedule'
 
-export type HandlingMode = 'OFF' | 'LOCAL_ONLY' | 'FORWARD';
+export type HandlingMode = 'OFF' | 'LOCAL_ONLY' | 'FORWARD'
 
-export type SenderSubscription = 'sms_code' | 'sms_plain' | 'app_notify' | 'call_notify';
+export type SenderSubscription =
+  'sms_code' | 'sms_plain' | 'app_notify' | 'call_notify'
 
-export type AppSourceMode = 'UNCONFIGURED' | 'ENABLED' | 'DISABLED';
+export type AppSourceMode = 'UNCONFIGURED' | 'ENABLED' | 'DISABLED'
 
 export interface RemoteConfigRoot extends Record<string, unknown> {
   controlPlane: ControlPlaneConfigSnapshot
@@ -120,8 +121,6 @@ export interface SnapshotSender {
 }
 
 export interface SnapshotOverviewSettings {
-  cardOrder: string
-  enabledCardIds: string
   chartType: string
   chartWindow: string
 }
@@ -164,10 +163,12 @@ export interface RecordSettingsSnapshot {
   plainSmsRecordEnabled: boolean
   appNotifyRecordEnabled: boolean
   callNotifyRecordEnabled: boolean
+  messagePlaneRecordEnabled?: boolean
   codeHistoryLimit: string
   plainSmsHistoryLimit: string
   appNotifyHistoryLimit: string
   callNotifyHistoryLimit: string
+  messagePlaneHistoryLimit?: string
   smsBlacklistHitRecordEnabled?: boolean
   smsBlacklistHitHistoryLimit?: string
 }

@@ -1,9 +1,9 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import {
   loadAppearancePreference,
   resolveAppearance,
   saveAppearancePreference,
-  type AppearanceStorage
+  type AppearanceStorage,
 } from '../appearancePreference'
 
 function createStorage(initial: string | null = null) {
@@ -12,7 +12,7 @@ function createStorage(initial: string | null = null) {
     getItem: () => storedValue,
     setItem: (_key, value) => {
       storedValue = value
-    }
+    },
   }
   return { storage, value: () => storedValue }
 }

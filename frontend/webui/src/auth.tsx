@@ -5,9 +5,12 @@ import {
   useEffect,
   useMemo,
   useState,
-  type PropsWithChildren
+  type PropsWithChildren,
 } from 'react'
-import { consoleSessionFromLogin, consoleSessionFromMe } from '../../shared/consoleSession'
+import {
+  consoleSessionFromLogin,
+  consoleSessionFromMe,
+} from '../../shared/consoleSession'
 import { apiClient, setCsrfToken } from './api/client'
 import { useI18n } from './i18n'
 
@@ -60,33 +63,36 @@ export function AuthProvider({ children }: PropsWithChildren) {
     }
   }, [syncServerLanguageTag])
 
-  const login = useCallback(async (inputUsername: string, password: string) => {
-    try {
-      const resp = await apiClient.login(inputUsername, password)
-      const session = consoleSessionFromLogin(resp)
-      setConnected(true)
-      setAuthenticated(session.authenticated)
-      setUsername(session.username)
-      setCsrfToken(session.csrfToken)
-      syncServerLanguageTag(session.languageTag)
-    } catch (error) {
-      if (error instanceof Error) {
-        const message = error.message
-        if (
-          message.includes('Unable to connect to the remote backend') ||
-          message.includes('Unable to connect') ||
-          message.includes('Connection timed out') ||
-          message.includes('无法连接到远程后端') ||
-          message.includes('连接超时')
-        ) {
-          setConnected(false)
-        } else {
-          setConnected(true)
+  const login = useCallback(
+    async (inputUsername: string, password: string) => {
+      try {
+        const resp = await apiClient.login(inputUsername, password)
+        const session = consoleSessionFromLogin(resp)
+        setConnected(true)
+        setAuthenticated(session.authenticated)
+        setUsername(session.username)
+        setCsrfToken(session.csrfToken)
+        syncServerLanguageTag(session.languageTag)
+      } catch (error) {
+        if (error instanceof Error) {
+          const message = error.message
+          if (
+            message.includes('Unable to connect to the remote backend') ||
+            message.includes('Unable to connect') ||
+            message.includes('Connection timed out') ||
+            message.includes('无法连接到远程后端') ||
+            message.includes('连接超时')
+          ) {
+            setConnected(false)
+          } else {
+            setConnected(true)
+          }
         }
+        throw error
       }
-      throw error
-    }
-  }, [syncServerLanguageTag])
+    },
+    [syncServerLanguageTag],
+  )
 
   const logout = useCallback(async () => {
     await apiClient.logout()
@@ -103,9 +109,9 @@ export function AuthProvider({ children }: PropsWithChildren) {
       authenticated,
       username,
       login,
-      logout
+      logout,
     }),
-    [authenticated, connected, loading, login, logout, username]
+    [authenticated, connected, loading, login, logout, username],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

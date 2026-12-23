@@ -43,6 +43,28 @@ export interface AgentRegisterResponse {
   userId: number
 }
 
+export interface ApiTokenCreateRequest {
+  name: string
+}
+
+export interface ApiTokenCreatedResponse {
+  createdAt: string
+  id: number
+  name: string
+  token: string
+}
+
+export interface ApiTokenItem {
+  createdAt: string
+  id: number
+  lastUsedAt?: string | null
+  name: string
+}
+
+export interface ApiTokensResponse {
+  tokens: Array<ApiTokenItem>
+}
+
 export interface BindCodeResponse {
   code: string
   expiresAt: string
@@ -227,6 +249,27 @@ export interface MeResponse {
   username?: string | null
 }
 
+export interface MessageItem {
+  createdAt: string
+  id: number
+  payload?: JsonObject | null
+  seq: number
+  source?: string | null
+  topic: string
+}
+
+export interface MessagePublishRequest {
+  payload: JsonObject
+  source?: string
+  topic: string
+}
+
+export interface MessagesResponse {
+  messages: Array<MessageItem>
+  nextSeq: number
+  topic: string
+}
+
 export interface PatchDeviceRequest {
   displayName?: string | null
   enabled?: boolean | null
@@ -235,7 +278,15 @@ export interface PatchDeviceRequest {
 export interface RealtimeEvent {
   data?: JsonObject | null
   time: string
-  type: "device.registered" | "device.updated" | "device.revoked" | "device.heartbeat" | "device.config.updated" | "device.config.command.updated" | "records.ingested"
+  type:
+    | 'device.registered'
+    | 'device.updated'
+    | 'device.revoked'
+    | 'device.heartbeat'
+    | 'device.config.updated'
+    | 'device.config.command.updated'
+    | 'records.ingested'
+    | 'message.delivered'
 }
 
 export interface RecordsResponse {
@@ -288,6 +339,18 @@ export interface SimpleOKResponse {
   ok: boolean
 }
 
+export interface SubscriptionAckRequest {
+  cursorSeq: number
+  subscriber: string
+  topic: string
+}
+
+export interface SubscriptionAckResponse {
+  cursorSeq: number
+  subscriber: string
+  topic: string
+}
+
 export interface SystemInfoResponse {
   appEnv: string
   databaseReady: boolean
@@ -296,4 +359,14 @@ export interface SystemInfoResponse {
   service: string
   time: string
   userCount: number
+}
+
+export interface TopicItem {
+  createdAt: string
+  latestSeq: number
+  name: string
+}
+
+export interface TopicsResponse {
+  topics: Array<TopicItem>
 }

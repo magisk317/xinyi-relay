@@ -5,6 +5,8 @@ import argparse
 import json
 from pathlib import Path
 
+from ts_layout import render_assignment, render_property, ts_string_literal
+
 ROOT = Path(__file__).resolve().parents[2]
 OPENAPI = ROOT / "frontend/shared/contracts/openapi.json"
 OUTPUT = ROOT / "frontend/shared/contracts/console.generated.ts"
@@ -29,7 +31,7 @@ def ref_name(ref: str) -> str:
 
 
 def format_string_literal(value: object) -> str:
-    return json.dumps(value, ensure_ascii=False)
+    return ts_string_literal(value)
 
 
 def is_valid_identifier(name: str) -> bool:
@@ -120,15 +122,18 @@ def render_schema(name: str, schema: object) -> str:
     additional = schema.get("additionalProperties")
 
     if raw_type == "object" and (not isinstance(properties, dict) or not properties):
-        return f"export type {name} = {render_type(schema)}\n"
+        return render_assignment(f"export type {name} =", render_type(schema)) + "\n"
 
     if raw_type == "object" and isinstance(properties, dict):
         required = set(schema.get("required", []))
         lines = [f"export interface {name} {{"]
         for prop_name, prop_schema in properties.items():
             optional = "" if prop_name in required else "?"
-            lines.append(
-                f"  {render_property_name(prop_name)}{optional}: {render_type(prop_schema)}"
+            lines.extend(
+                render_property(
+                    f"  {render_property_name(prop_name)}{optional}:",
+                    render_type(prop_schema),
+                )
             )
         if additional is True:
             lines.append("  [key: string]: unknown")
@@ -137,7 +142,7 @@ def render_schema(name: str, schema: object) -> str:
         lines.append("}")
         return "\n".join(lines) + "\n"
 
-    return f"export type {name} = {render_type(schema)}\n"
+    return render_assignment(f"export type {name} =", render_type(schema)) + "\n"
 
 
 def generate_contract() -> str:

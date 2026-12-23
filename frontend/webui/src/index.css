@@ -1,4 +1,4 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 @config "../tailwind.config.cjs";
 @plugin "flowbite-react/plugin/tailwindcss";
 @source "../index.html";
@@ -7,7 +7,7 @@
 @source "../node_modules/flowbite-react/dist";
 
 :root {
-  font-family: "Noto Sans SC", "PingFang SC", "Segoe UI", sans-serif;
+  font-family: 'Noto Sans SC', 'PingFang SC', 'Segoe UI', sans-serif;
   color: #252c22;
   background: #f3f5f0;
   color-scheme: light;
@@ -26,7 +26,8 @@
 }
 
 .relay-error-banner {
-  border: 1px solid color-mix(in srgb, var(--relay-danger) 45%, var(--relay-border));
+  border: 1px solid
+    color-mix(in srgb, var(--relay-danger) 45%, var(--relay-border));
   border-radius: 6px;
   padding: 12px 14px;
   background: color-mix(in srgb, var(--relay-danger) 10%, var(--relay-surface));
@@ -65,7 +66,11 @@
 
 .relay-metric-warning,
 .relay-badge-warning {
-  background: color-mix(in srgb, var(--relay-warning) 14%, var(--relay-surface));
+  background: color-mix(
+    in srgb,
+    var(--relay-warning) 14%,
+    var(--relay-surface)
+  );
   color: var(--relay-warning);
 }
 
@@ -175,7 +180,7 @@
   background: var(--relay-surface-subtle);
 }
 
-:root[data-theme="dark"] {
+:root[data-theme='dark'] {
   color-scheme: dark;
   --relay-bg: #171b17;
   --relay-surface: #20251f;
@@ -229,7 +234,7 @@ button {
 }
 
 code {
-  font-family: "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
+  font-family: 'JetBrains Mono', 'SFMono-Regular', Consolas, monospace;
 }
 
 ::-webkit-scrollbar {
@@ -324,11 +329,15 @@ textarea.relay-input {
 }
 
 .relay-table tbody tr:hover td {
-  background: color-mix(in srgb, var(--relay-accent-soft) 75%, var(--relay-surface));
+  background: color-mix(
+    in srgb,
+    var(--relay-accent-soft) 75%,
+    var(--relay-surface)
+  );
 }
 
 .relay-table tbody td:first-child,
-.relay-table tbody td[data-strong="true"] {
+.relay-table tbody td[data-strong='true'] {
   color: var(--relay-text);
   font-weight: 600;
 }
@@ -469,7 +478,9 @@ textarea.relay-input {
   color: var(--relay-text-soft);
   font-size: 13px;
   font-weight: 500;
-  transition: background-color 140ms ease, border-color 140ms ease;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease;
 }
 
 .relay-action-button:hover:not(:disabled) {
@@ -522,27 +533,27 @@ textarea.relay-input {
   outline-color: var(--relay-accent);
 }
 
-:root[data-theme="dark"] [class*="text-[#"] {
+:root[data-theme='dark'] [class*='text-[#'] {
   color: var(--relay-text-soft) !important;
 }
 
-:root[data-theme="dark"] [class*="text-[#243115"],
-:root[data-theme="dark"] [class*="text-[#263215"],
-:root[data-theme="dark"] [class*="text-[#1f2a10"],
-:root[data-theme="dark"] [class*="text-[#34461b"] {
+:root[data-theme='dark'] [class*='text-[#243115'],
+:root[data-theme='dark'] [class*='text-[#263215'],
+:root[data-theme='dark'] [class*='text-[#1f2a10'],
+:root[data-theme='dark'] [class*='text-[#34461b'] {
   color: var(--relay-text) !important;
 }
 
-:root[data-theme="dark"] [class*="bg-[linear-gradient"],
-:root[data-theme="dark"] [class*="bg-[radial-gradient"],
-:root[data-theme="dark"] [class*="bg-white"],
-:root[data-theme="dark"] [class*="bg-[#"],
-:root[data-theme="dark"] [class*="bg-[rgba(255"] {
+:root[data-theme='dark'] [class*='bg-[linear-gradient'],
+:root[data-theme='dark'] [class*='bg-[radial-gradient'],
+:root[data-theme='dark'] [class*='bg-white'],
+:root[data-theme='dark'] [class*='bg-[#'],
+:root[data-theme='dark'] [class*='bg-[rgba(255'] {
   background-color: var(--relay-surface-subtle) !important;
   background-image: none !important;
 }
 
-:root[data-theme="dark"] [class*="border-[#"],
-:root[data-theme="dark"] [class*="border-[rgba"] {
+:root[data-theme='dark'] [class*='border-[#'],
+:root[data-theme='dark'] [class*='border-[rgba'] {
   border-color: var(--relay-border) !important;
 }

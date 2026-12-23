@@ -5,7 +5,7 @@ import {
   normalizeSenderActiveSchedule,
   type SenderActiveSchedule,
   type SenderActiveScheduleRule,
-  type SenderScheduleMode
+  type SenderScheduleMode,
 } from '../../shared/senderActiveSchedule'
 import { ActionButton, RelaySelect, RelaySwitch } from './template'
 
@@ -22,12 +22,16 @@ const DAYS = [
   { value: 4, en: 'Thu', zh: '周四' },
   { value: 5, en: 'Fri', zh: '周五' },
   { value: 6, en: 'Sat', zh: '周六' },
-  { value: 7, en: 'Sun', zh: '周日' }
+  { value: 7, en: 'Sun', zh: '周日' },
 ] as const
 
 const TEXT = {
   title: { en: 'Active time', 'zh-CN': '生效时间', 'zh-TW': '生效時間' },
-  noRestrictions: { en: 'No schedule restrictions', 'zh-CN': '未限制时间段', 'zh-TW': '未限制時間段' },
+  noRestrictions: {
+    en: 'No schedule restrictions',
+    'zh-CN': '未限制时间段',
+    'zh-TW': '未限制時間段',
+  },
   sms: { en: 'SMS', 'zh-CN': '短信', 'zh-TW': '簡訊' },
   appNotify: { en: 'App Notify', 'zh-CN': '应用通知', 'zh-TW': '應用通知' },
   callNotify: { en: 'Call Notify', 'zh-CN': '通话通知', 'zh-TW': '通話通知' },
@@ -36,7 +40,7 @@ const TEXT = {
   weekdays: { en: 'Weekdays', 'zh-CN': '星期', 'zh-TW': '星期' },
   ranges: { en: 'Time ranges', 'zh-CN': '时间段', 'zh-TW': '時間段' },
   addRange: { en: 'Add range', 'zh-CN': '添加时间段', 'zh-TW': '新增時間段' },
-  remove: { en: 'Remove', 'zh-CN': '删除', 'zh-TW': '刪除' }
+  remove: { en: 'Remove', 'zh-CN': '删除', 'zh-TW': '刪除' },
 } as const
 
 type ScheduleBucket = 'sms' | 'appNotify' | 'callNotify'
@@ -44,27 +48,51 @@ type ScheduleBucket = 'sms' | 'appNotify' | 'callNotify'
 export function SenderActiveScheduleEditor({
   schedule,
   locale,
-  onChange
+  onChange,
 }: SenderActiveScheduleEditorProps) {
-  const normalized = normalizeSenderActiveSchedule(schedule ?? buildDefaultSenderActiveSchedule())
+  const normalized = normalizeSenderActiveSchedule(
+    schedule ?? buildDefaultSenderActiveSchedule(),
+  )
 
-  function updateRule(bucket: ScheduleBucket, nextRule: SenderActiveScheduleRule) {
+  function updateRule(
+    bucket: ScheduleBucket,
+    nextRule: SenderActiveScheduleRule,
+  ) {
     onChange(
       normalizeSenderActiveSchedule({
         ...normalized,
-        [bucket]: nextRule
-      })
+        [bucket]: nextRule,
+      }),
     )
   }
 
   return (
     <div className="space-y-4 rounded-[24px] border border-[#dde7b6] bg-white/90 px-4 py-4">
-      <div className="text-sm font-medium text-[#435722]">{resolveText(locale, TEXT.title)}</div>
-      <div className="text-xs leading-6 text-[#6b775b]">{buildSummary(normalized, locale)}</div>
+      <div className="text-sm font-medium text-[#435722]">
+        {resolveText(locale, TEXT.title)}
+      </div>
+      <div className="text-xs leading-6 text-[#6b775b]">
+        {buildSummary(normalized, locale)}
+      </div>
       <div className="grid gap-4 xl:grid-cols-3">
-        <ScheduleRuleCard locale={locale} title={resolveText(locale, TEXT.sms)} rule={normalized.sms} onChange={(rule) => updateRule('sms', rule)} />
-        <ScheduleRuleCard locale={locale} title={resolveText(locale, TEXT.appNotify)} rule={normalized.appNotify} onChange={(rule) => updateRule('appNotify', rule)} />
-        <ScheduleRuleCard locale={locale} title={resolveText(locale, TEXT.callNotify)} rule={normalized.callNotify} onChange={(rule) => updateRule('callNotify', rule)} />
+        <ScheduleRuleCard
+          locale={locale}
+          title={resolveText(locale, TEXT.sms)}
+          rule={normalized.sms}
+          onChange={(rule) => updateRule('sms', rule)}
+        />
+        <ScheduleRuleCard
+          locale={locale}
+          title={resolveText(locale, TEXT.appNotify)}
+          rule={normalized.appNotify}
+          onChange={(rule) => updateRule('appNotify', rule)}
+        />
+        <ScheduleRuleCard
+          locale={locale}
+          title={resolveText(locale, TEXT.callNotify)}
+          rule={normalized.callNotify}
+          onChange={(rule) => updateRule('callNotify', rule)}
+        />
       </div>
     </div>
   )
@@ -74,7 +102,7 @@ function ScheduleRuleCard({
   locale,
   title,
   rule,
-  onChange
+  onChange,
 }: {
   locale: SupportedLocale
   title: string
@@ -104,9 +132,11 @@ function ScheduleRuleCard({
         value={rule.mode}
         options={[
           { value: 'blacklist', label: resolveText(locale, TEXT.blacklist) },
-          { value: 'whitelist', label: resolveText(locale, TEXT.whitelist) }
+          { value: 'whitelist', label: resolveText(locale, TEXT.whitelist) },
         ]}
-        onChange={(value) => onChange({ ...rule, mode: value as SenderScheduleMode })}
+        onChange={(value) =>
+          onChange({ ...rule, mode: value as SenderScheduleMode })
+        }
       />
 
       <label className="mb-2 mt-4 block text-xs font-medium uppercase tracking-[0.18em] text-[#6b775b]">
@@ -127,10 +157,14 @@ function ScheduleRuleCard({
               onClick={() => {
                 const nextWeekdays = selected
                   ? rule.weekdays.filter((value) => value !== day.value)
-                  : [...rule.weekdays, day.value].sort((left, right) => left - right)
+                  : [...rule.weekdays, day.value].sort(
+                      (left, right) => left - right,
+                    )
                 onChange({
                   ...rule,
-                  weekdays: nextWeekdays.length ? nextWeekdays : [...rule.weekdays]
+                  weekdays: nextWeekdays.length
+                    ? nextWeekdays
+                    : [...rule.weekdays],
                 })
               }}
             >
@@ -145,7 +179,10 @@ function ScheduleRuleCard({
       </label>
       <div className="space-y-3">
         {rule.ranges.map((range, index) => (
-          <div key={`${title}-${index}`} className="grid gap-2 md:grid-cols-[1fr_1fr_auto]">
+          <div
+            key={`${title}-${index}`}
+            className="grid gap-2 md:grid-cols-[1fr_1fr_auto]"
+          >
             <input
               className="relay-input"
               type="time"
@@ -153,7 +190,9 @@ function ScheduleRuleCard({
               value={range.start}
               onChange={(event) => {
                 const nextRanges = rule.ranges.map((current, currentIndex) =>
-                  currentIndex === index ? { ...current, start: event.target.value } : current
+                  currentIndex === index
+                    ? { ...current, start: event.target.value }
+                    : current,
                 )
                 onChange({ ...rule, ranges: nextRanges })
               }}
@@ -165,7 +204,9 @@ function ScheduleRuleCard({
               value={range.end}
               onChange={(event) => {
                 const nextRanges = rule.ranges.map((current, currentIndex) =>
-                  currentIndex === index ? { ...current, end: event.target.value } : current
+                  currentIndex === index
+                    ? { ...current, end: event.target.value }
+                    : current,
                 )
                 onChange({ ...rule, ranges: nextRanges })
               }}
@@ -174,7 +215,9 @@ function ScheduleRuleCard({
               onClick={() => {
                 onChange({
                   ...rule,
-                  ranges: rule.ranges.filter((_, currentIndex) => currentIndex !== index)
+                  ranges: rule.ranges.filter(
+                    (_, currentIndex) => currentIndex !== index,
+                  ),
                 })
               }}
             >
@@ -189,7 +232,7 @@ function ScheduleRuleCard({
           onClick={() =>
             onChange({
               ...rule,
-              ranges: [...rule.ranges, { start: '09:00', end: '18:00' }]
+              ranges: [...rule.ranges, { start: '09:00', end: '18:00' }],
             })
           }
         >
@@ -202,8 +245,12 @@ function ScheduleRuleCard({
 
 function buildSummary(schedule: SenderActiveSchedule, locale: SupportedLocale) {
   const sms = schedule.sms.enabled ? schedule.sms.ranges.length : 0
-  const appNotify = schedule.appNotify.enabled ? schedule.appNotify.ranges.length : 0
-  const callNotify = schedule.callNotify.enabled ? schedule.callNotify.ranges.length : 0
+  const appNotify = schedule.appNotify.enabled
+    ? schedule.appNotify.ranges.length
+    : 0
+  const callNotify = schedule.callNotify.enabled
+    ? schedule.callNotify.ranges.length
+    : 0
   if (sms === 0 && appNotify === 0 && callNotify === 0) {
     return resolveText(locale, TEXT.noRestrictions)
   }
@@ -212,7 +259,7 @@ function buildSummary(schedule: SenderActiveSchedule, locale: SupportedLocale) {
 
 function resolveText(
   locale: SupportedLocale,
-  text: { en: string; 'zh-CN': string; 'zh-TW': string }
+  text: { en: string; 'zh-CN': string; 'zh-TW': string },
 ) {
   if (locale === 'zh-TW') return text['zh-TW']
   if (locale === 'zh-CN') return text['zh-CN']

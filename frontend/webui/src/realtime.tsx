@@ -4,7 +4,7 @@ import {
   useEffect,
   useMemo,
   useState,
-  type PropsWithChildren
+  type PropsWithChildren,
 } from 'react'
 import type { RealtimeEvent } from './types'
 
@@ -34,7 +34,9 @@ export function RealtimeProvider({ children }: PropsWithChildren) {
 
     const connect = () => {
       const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
-      socket = new WebSocket(`${protocol}//${window.location.host}/api/v1/realtime/ws`)
+      socket = new WebSocket(
+        `${protocol}//${window.location.host}/api/v1/realtime/ws`,
+      )
 
       socket.addEventListener('open', () => {
         setConnected(true)
@@ -82,12 +84,16 @@ export function RealtimeProvider({ children }: PropsWithChildren) {
   const value = useMemo(
     () => ({
       connected,
-      lastEvent
+      lastEvent,
     }),
-    [connected, lastEvent]
+    [connected, lastEvent],
   )
 
-  return <RealtimeContext.Provider value={value}>{children}</RealtimeContext.Provider>
+  return (
+    <RealtimeContext.Provider value={value}>
+      {children}
+    </RealtimeContext.Provider>
+  )
 }
 
 export function useRealtimeFeed() {

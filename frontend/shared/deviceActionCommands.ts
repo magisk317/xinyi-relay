@@ -1,4 +1,7 @@
-import type { DeviceActionCommandItem, DeviceActionRequest } from './contracts/console'
+import type {
+  DeviceActionCommandItem,
+  DeviceActionRequest,
+} from './contracts/console'
 
 /**
  * Wire vocabulary for one-shot device actions.
@@ -9,32 +12,33 @@ import type { DeviceActionCommandItem, DeviceActionRequest } from './contracts/c
  */
 export const DEVICE_ACTIONS = {
   SET_RINGER_MODE: 'SET_RINGER_MODE',
-  SET_INTERRUPTION_FILTER: 'SET_INTERRUPTION_FILTER'
+  SET_INTERRUPTION_FILTER: 'SET_INTERRUPTION_FILTER',
 } as const
 
 export const DEVICE_ACTION_PARAM_KEYS = {
   MODE: 'mode',
-  FILTER: 'filter'
+  FILTER: 'filter',
 } as const
 
 export const RINGER_MODES = {
   NORMAL: 'normal',
   SILENT: 'silent',
-  VIBRATE: 'vibrate'
+  VIBRATE: 'vibrate',
 } as const
 
 export const INTERRUPTION_FILTERS = {
   ALL: 'all',
-  PRIORITY: 'priority'
+  PRIORITY: 'priority',
 } as const
 
 export const DEVICE_ACTION_STATUSES = {
   PENDING: 'pending',
   DONE: 'done',
-  FAILED: 'failed'
+  FAILED: 'failed',
 } as const
 
-export type DeviceActionTone = 'accent' | 'muted' | 'success' | 'warning' | 'danger'
+export type DeviceActionTone =
+  'accent' | 'muted' | 'success' | 'warning' | 'danger'
 
 export type DeviceActionParams = Record<string, string>
 
@@ -43,20 +47,34 @@ export const DEVICE_CONTROL_ACTIONS: ReadonlyArray<{
   action: string
   params: DeviceActionParams
 }> = [
-  { action: DEVICE_ACTIONS.SET_RINGER_MODE, params: { [DEVICE_ACTION_PARAM_KEYS.MODE]: RINGER_MODES.NORMAL } },
-  { action: DEVICE_ACTIONS.SET_RINGER_MODE, params: { [DEVICE_ACTION_PARAM_KEYS.MODE]: RINGER_MODES.SILENT } },
-  { action: DEVICE_ACTIONS.SET_RINGER_MODE, params: { [DEVICE_ACTION_PARAM_KEYS.MODE]: RINGER_MODES.VIBRATE } },
   {
-    action: DEVICE_ACTIONS.SET_INTERRUPTION_FILTER,
-    params: { [DEVICE_ACTION_PARAM_KEYS.FILTER]: INTERRUPTION_FILTERS.PRIORITY }
+    action: DEVICE_ACTIONS.SET_RINGER_MODE,
+    params: { [DEVICE_ACTION_PARAM_KEYS.MODE]: RINGER_MODES.NORMAL },
+  },
+  {
+    action: DEVICE_ACTIONS.SET_RINGER_MODE,
+    params: { [DEVICE_ACTION_PARAM_KEYS.MODE]: RINGER_MODES.SILENT },
+  },
+  {
+    action: DEVICE_ACTIONS.SET_RINGER_MODE,
+    params: { [DEVICE_ACTION_PARAM_KEYS.MODE]: RINGER_MODES.VIBRATE },
   },
   {
     action: DEVICE_ACTIONS.SET_INTERRUPTION_FILTER,
-    params: { [DEVICE_ACTION_PARAM_KEYS.FILTER]: INTERRUPTION_FILTERS.ALL }
-  }
+    params: {
+      [DEVICE_ACTION_PARAM_KEYS.FILTER]: INTERRUPTION_FILTERS.PRIORITY,
+    },
+  },
+  {
+    action: DEVICE_ACTIONS.SET_INTERRUPTION_FILTER,
+    params: { [DEVICE_ACTION_PARAM_KEYS.FILTER]: INTERRUPTION_FILTERS.ALL },
+  },
 ]
 
-export function buildDeviceActionRequest(action: string, params: DeviceActionParams): DeviceActionRequest {
+export function buildDeviceActionRequest(
+  action: string,
+  params: DeviceActionParams,
+): DeviceActionRequest {
   return { action, params }
 }
 
@@ -77,7 +95,9 @@ export function isDeviceActionPending(status: string): boolean {
   return status === DEVICE_ACTION_STATUSES.PENDING
 }
 
-export function summarizeDeviceAction(item: Pick<DeviceActionCommandItem, 'action' | 'params'>): string {
+export function summarizeDeviceAction(
+  item: Pick<DeviceActionCommandItem, 'action' | 'params'>,
+): string {
   const params = Object.entries(item.params)
     .map(([key, value]) => `${key}=${String(value)}`)
     .join(', ')

@@ -1,10 +1,15 @@
-const measurementId = import.meta.env.VITE_GA_MEASUREMENT_ID as string | undefined
+const measurementId = import.meta.env.VITE_GA_MEASUREMENT_ID as
+  string | undefined
 let initialized = false
 
 type AnalyticsValue = string | number | boolean | null | undefined
 type AnalyticsParams = Record<string, AnalyticsValue>
 type GtagCommand = 'js' | 'config' | 'event'
-type Gtag = (command: GtagCommand, target: string | Date, params?: AnalyticsParams) => void
+type Gtag = (
+  command: GtagCommand,
+  target: string | Date,
+  params?: AnalyticsParams,
+) => void
 
 declare global {
   interface Window {

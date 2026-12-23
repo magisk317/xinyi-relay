@@ -15,13 +15,13 @@ import {
   RelayBadge,
   SurfaceCard,
   RelaySelect,
-  ToggleRow
+  ToggleRow,
 } from '../template'
 import type {
   SnapshotAppInfo,
   SnapshotForwardFilterRule,
   SnapshotNotifyRouteRule,
-  SnapshotSmsCodeRule
+  SnapshotSmsCodeRule,
 } from '../types'
 import type { AppSourceMode } from '../../../shared/contracts/configRoot.generated'
 
@@ -44,7 +44,7 @@ export function AppsPage() {
     selectedDeviceId,
     setSelectedDeviceId,
     refreshConfig,
-    queueMutation
+    queueMutation,
   } = useDeviceConfig()
   const [search, setSearch] = useState('')
   const [draftPackageName, setDraftPackageName] = useState('')
@@ -54,18 +54,32 @@ export function AppsPage() {
     if (!root || !selectedDeviceId) return EMPTY_APP_INFOS
     return root.deviceAppInfos?.[String(selectedDeviceId)] ?? EMPTY_APP_INFOS
   }, [root, selectedDeviceId])
-  const selectedDevice = devices.find((device) => device.id === selectedDeviceId)
+  const selectedDevice = devices.find(
+    (device) => device.id === selectedDeviceId,
+  )
   const deviceConfigV2 = supportsDeviceConfigV2(selectedDevice?.capabilities)
-  const notifyRoutes = useMemo(() => root?.notifyRoutes ?? EMPTY_NOTIFY_ROUTES, [root?.notifyRoutes])
-  const smsCodeRules = useMemo(() => root?.smsCodeRules ?? EMPTY_SMS_CODE_RULES, [root?.smsCodeRules])
-  const forwardFilters = useMemo(() => root?.forwardFilters ?? EMPTY_FORWARD_FILTERS, [root?.forwardFilters])
+  const notifyRoutes = useMemo(
+    () => root?.notifyRoutes ?? EMPTY_NOTIFY_ROUTES,
+    [root?.notifyRoutes],
+  )
+  const smsCodeRules = useMemo(
+    () => root?.smsCodeRules ?? EMPTY_SMS_CODE_RULES,
+    [root?.smsCodeRules],
+  )
+  const forwardFilters = useMemo(
+    () => root?.forwardFilters ?? EMPTY_FORWARD_FILTERS,
+    [root?.forwardFilters],
+  )
 
   const filteredItems = useMemo(() => {
     const keyword = search.trim().toLowerCase()
     if (!keyword) return appInfos
     return appInfos.filter((item) => {
       const label = item.label?.toLowerCase() ?? ''
-      return item.packageName.toLowerCase().includes(keyword) || label.includes(keyword)
+      return (
+        item.packageName.toLowerCase().includes(keyword) ||
+        label.includes(keyword)
+      )
     })
   }, [appInfos, search])
 
@@ -88,7 +102,10 @@ export function AppsPage() {
   async function persistApps(nextApps: SnapshotAppInfo[]) {
     if (!selectedDeviceId) return
     try {
-      await queueMutation(buildReplaceDeviceAppsMutation(selectedDeviceId, nextApps), 'apps:update')
+      await queueMutation(
+        buildReplaceDeviceAppsMutation(selectedDeviceId, nextApps),
+        'apps:update',
+      )
     } catch {
       // queueMutation updates error state itself.
     }
@@ -96,14 +113,27 @@ export function AppsPage() {
 
   if (loading && !root && !error) {
     return (
-      <PageShell title={t('apps.title')} description={t('apps.description')} badge={t('apps.title')} actions={actions}>
-        <LoadingCard title={t('apps.loadingTitle')} message={t('apps.loadingMessage')} />
+      <PageShell
+        title={t('apps.title')}
+        description={t('apps.description')}
+        badge={t('apps.title')}
+        actions={actions}
+      >
+        <LoadingCard
+          title={t('apps.loadingTitle')}
+          message={t('apps.loadingMessage')}
+        />
       </PageShell>
     )
   }
 
   return (
-    <PageShell title={t('apps.title')} description={t('apps.remoteDescription')} badge={t('apps.title')} actions={actions}>
+    <PageShell
+      title={t('apps.title')}
+      description={t('apps.remoteDescription')}
+      badge={t('apps.title')}
+      actions={actions}
+    >
       <ErrorBanner message={error} />
       {!deviceConfigV2 && (
         <div className="rounded-[18px] border border-[#e4d8ae] bg-[#fffaf0] px-4 py-3 text-sm leading-6 text-[#7a6540]">
@@ -128,10 +158,33 @@ export function AppsPage() {
       )}
 
       <div className="grid gap-4 md:grid-cols-4">
-        <MetricCard title={t('apps.metric.tracked')} value={appInfos.length} helper={t('apps.metric.trackedHelper')} />
-        <MetricCard title={t('apps.metric.blocked')} value={appInfos.filter((item) => item.blocked).length} tone="warning" helper={t('apps.metric.blockedHelper')} />
-        <MetricCard title={t('apps.metric.enabledSources')} value={appInfos.filter((item) => item.sourceMode === 'ENABLED').length} tone="success" helper={t('apps.metric.enabledSourcesHelper')} />
-        <MetricCard title={t('apps.metric.routingAssets')} value={notifyRoutes.length + smsCodeRules.length + forwardFilters.length} tone="info" helper={t('apps.metric.routingAssetsHelper')} />
+        <MetricCard
+          title={t('apps.metric.tracked')}
+          value={appInfos.length}
+          helper={t('apps.metric.trackedHelper')}
+        />
+        <MetricCard
+          title={t('apps.metric.blocked')}
+          value={appInfos.filter((item) => item.blocked).length}
+          tone="warning"
+          helper={t('apps.metric.blockedHelper')}
+        />
+        <MetricCard
+          title={t('apps.metric.enabledSources')}
+          value={
+            appInfos.filter((item) => item.sourceMode === 'ENABLED').length
+          }
+          tone="success"
+          helper={t('apps.metric.enabledSourcesHelper')}
+        />
+        <MetricCard
+          title={t('apps.metric.routingAssets')}
+          value={
+            notifyRoutes.length + smsCodeRules.length + forwardFilters.length
+          }
+          tone="info"
+          helper={t('apps.metric.routingAssetsHelper')}
+        />
       </div>
 
       <SurfaceCard title={t('apps.addTitle')} subtitle={t('apps.addSubtitle')}>
@@ -162,9 +215,12 @@ export function AppsPage() {
                 label: draftLabel.trim() || packageName,
                 blocked: false,
                 sourceMode: 'UNCONFIGURED',
-                notifyTemplate: ''
+                notifyTemplate: '',
               }
-              void persistApps([nextApp, ...appInfos.filter((item) => item.packageName !== packageName)]).then(() => {
+              void persistApps([
+                nextApp,
+                ...appInfos.filter((item) => item.packageName !== packageName),
+              ]).then(() => {
                 setDraftPackageName('')
                 setDraftLabel('')
               })
@@ -175,7 +231,13 @@ export function AppsPage() {
         </div>
       </SurfaceCard>
 
-      <SurfaceCard title={t('apps.listTitle')} subtitle={t('apps.filteredSubtitle', { filtered: filteredItems.length, total: appInfos.length })}>
+      <SurfaceCard
+        title={t('apps.listTitle')}
+        subtitle={t('apps.filteredSubtitle', {
+          filtered: filteredItems.length,
+          total: appInfos.length,
+        })}
+      >
         <div className="mb-4">
           <input
             className="relay-input"
@@ -187,29 +249,64 @@ export function AppsPage() {
 
         {!filteredItems.length ? (
           <EmptyCard
-            title={appInfos.length ? t('apps.emptyFilteredTitle') : t('apps.emptyTitle')}
-            message={appInfos.length ? t('apps.emptyFilteredMessage') : t('apps.emptyMessage')}
+            title={
+              appInfos.length
+                ? t('apps.emptyFilteredTitle')
+                : t('apps.emptyTitle')
+            }
+            message={
+              appInfos.length
+                ? t('apps.emptyFilteredMessage')
+                : t('apps.emptyMessage')
+            }
           />
         ) : (
           <div className="space-y-4">
             {filteredItems.map((item) => {
-              const routeCount = notifyRoutes.filter((route) => route.packageName === item.packageName).length
-              const filterCount = forwardFilters.filter((rule) => rule.scopeKey === item.packageName || rule.scopeKey.startsWith(`${item.packageName}:`)).length
+              const routeCount = notifyRoutes.filter(
+                (route) => route.packageName === item.packageName,
+              ).length
+              const filterCount = forwardFilters.filter(
+                (rule) =>
+                  rule.scopeKey === item.packageName ||
+                  rule.scopeKey.startsWith(`${item.packageName}:`),
+              ).length
               return (
-                <SurfaceCard key={`${item.packageName}-${config?.revision ?? 0}`} className="bg-white/96">
+                <SurfaceCard
+                  key={`${item.packageName}-${config?.revision ?? 0}`}
+                  className="bg-white/96"
+                >
                   <div className="mb-4 flex items-start justify-between gap-3">
                     <div>
-                      <div className="font-medium text-[#243115]">{item.label || item.packageName}</div>
-                      <div className="mt-1 text-sm text-[#6c785d]">{item.packageName}</div>
+                      <div className="font-medium text-[#243115]">
+                        {item.label || item.packageName}
+                      </div>
+                      <div className="mt-1 text-sm text-[#6c785d]">
+                        {item.packageName}
+                      </div>
                       <div className="mt-2 flex flex-wrap gap-2">
                         <RelayBadge tone={item.blocked ? 'warning' : 'muted'}>
-                          {item.blocked ? t('apps.badge.blocked') : t('apps.badge.allowed')}
+                          {item.blocked
+                            ? t('apps.badge.blocked')
+                            : t('apps.badge.allowed')}
                         </RelayBadge>
-                        <RelayBadge tone={item.sourceMode === 'ENABLED' ? 'success' : item.sourceMode === 'DISABLED' ? 'warning' : 'muted'}>
+                        <RelayBadge
+                          tone={
+                            item.sourceMode === 'ENABLED'
+                              ? 'success'
+                              : item.sourceMode === 'DISABLED'
+                                ? 'warning'
+                                : 'muted'
+                          }
+                        >
                           {t(`apps.sourceMode.${item.sourceMode}`)}
                         </RelayBadge>
-                        <RelayBadge>{t('apps.badge.routes', { count: routeCount })}</RelayBadge>
-                        <RelayBadge>{t('apps.badge.filters', { count: filterCount })}</RelayBadge>
+                        <RelayBadge>
+                          {t('apps.badge.routes', { count: routeCount })}
+                        </RelayBadge>
+                        <RelayBadge>
+                          {t('apps.badge.filters', { count: filterCount })}
+                        </RelayBadge>
                       </div>
                     </div>
                     <ActionButton
@@ -218,68 +315,98 @@ export function AppsPage() {
                       disabled={!deviceConfigV2 || saving}
                       onClick={() => {
                         if (!window.confirm(t('apps.deleteConfirm'))) return
-                        void persistApps(appInfos.filter((app) => app.packageName !== item.packageName))
+                        void persistApps(
+                          appInfos.filter(
+                            (app) => app.packageName !== item.packageName,
+                          ),
+                        )
                       }}
                     >
                       {t('common.delete')}
                     </ActionButton>
                   </div>
 
-                  <fieldset disabled={!deviceConfigV2 || saving} className="min-w-0 border-0 p-0">
-                  <div className="grid gap-3 md:grid-cols-2">
-                    <input
-                      className="relay-input"
-                      defaultValue={item.label ?? ''}
-                      onBlur={(event) => {
-                        const value = event.target.value
-                        if (value === (item.label ?? '')) return
-                        void persistApps(
-                          appInfos.map((app) => (app.packageName === item.packageName ? { ...app, label: value } : app))
-                        )
-                      }}
-                    />
-                    <div>
-                      <div className="mb-1 text-xs font-medium text-[var(--relay-muted)]">{t('apps.table.sourceMode')}</div>
-                      <RelaySelect
-                        value={item.sourceMode}
-                        options={(['UNCONFIGURED', 'ENABLED', 'DISABLED'] as const).map((mode) => ({ value: mode, label: t(`apps.sourceMode.${mode}`) }))}
-                        onChange={(value) => {
-                          const sourceMode = value as AppSourceMode
-                          void persistApps(appInfos.map((app) => app.packageName === item.packageName ? { ...app, sourceMode } : app))
+                  <fieldset
+                    disabled={!deviceConfigV2 || saving}
+                    className="min-w-0 border-0 p-0"
+                  >
+                    <div className="grid gap-3 md:grid-cols-2">
+                      <input
+                        className="relay-input"
+                        defaultValue={item.label ?? ''}
+                        onBlur={(event) => {
+                          const value = event.target.value
+                          if (value === (item.label ?? '')) return
+                          void persistApps(
+                            appInfos.map((app) =>
+                              app.packageName === item.packageName
+                                ? { ...app, label: value }
+                                : app,
+                            ),
+                          )
                         }}
-                        className="w-full"
-                        disabled={saving || !deviceConfigV2}
+                      />
+                      <div>
+                        <div className="mb-1 text-xs font-medium text-[var(--relay-muted)]">
+                          {t('apps.table.sourceMode')}
+                        </div>
+                        <RelaySelect
+                          value={item.sourceMode}
+                          options={(
+                            ['UNCONFIGURED', 'ENABLED', 'DISABLED'] as const
+                          ).map((mode) => ({
+                            value: mode,
+                            label: t(`apps.sourceMode.${mode}`),
+                          }))}
+                          onChange={(value) => {
+                            const sourceMode = value as AppSourceMode
+                            void persistApps(
+                              appInfos.map((app) =>
+                                app.packageName === item.packageName
+                                  ? { ...app, sourceMode }
+                                  : app,
+                              ),
+                            )
+                          }}
+                          className="w-full"
+                          disabled={saving || !deviceConfigV2}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="mt-4 grid gap-3 md:grid-cols-2">
+                      <ToggleRow
+                        label={t('apps.table.blocked')}
+                        checked={item.blocked}
+                        disabled={!deviceConfigV2 || saving}
+                        onChange={(value) => {
+                          void persistApps(
+                            appInfos.map((app) =>
+                              app.packageName === item.packageName
+                                ? { ...app, blocked: value }
+                                : app,
+                            ),
+                          )
+                        }}
                       />
                     </div>
-                  </div>
 
-                  <div className="mt-4 grid gap-3 md:grid-cols-2">
-                    <ToggleRow
-                      label={t('apps.table.blocked')}
-                      checked={item.blocked}
-                      disabled={!deviceConfigV2 || saving}
-                      onChange={(value) => {
+                    <textarea
+                      className="relay-input mt-4 min-h-[8rem]"
+                      placeholder={t('apps.table.template')}
+                      defaultValue={item.notifyTemplate}
+                      onBlur={(event) => {
+                        const value = event.target.value
+                        if (value === item.notifyTemplate) return
                         void persistApps(
-                          appInfos.map((app) => (app.packageName === item.packageName ? { ...app, blocked: value } : app))
+                          appInfos.map((app) =>
+                            app.packageName === item.packageName
+                              ? { ...app, notifyTemplate: value }
+                              : app,
+                          ),
                         )
                       }}
                     />
-                  </div>
-
-                  <textarea
-                    className="relay-input mt-4 min-h-[8rem]"
-                    placeholder={t('apps.table.template')}
-                    defaultValue={item.notifyTemplate}
-                    onBlur={(event) => {
-                      const value = event.target.value
-                      if (value === item.notifyTemplate) return
-                      void persistApps(
-                        appInfos.map((app) =>
-                          app.packageName === item.packageName ? { ...app, notifyTemplate: value } : app
-                        )
-                      )
-                    }}
-                  />
                   </fieldset>
                 </SurfaceCard>
               )

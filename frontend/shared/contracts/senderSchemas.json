@@ -504,6 +504,12 @@
         "type": "TEXT",
         "aliases": [],
         "requiredForEnable": false
+      },
+      {
+        "name": "channelRegex",
+        "type": "TEXT",
+        "aliases": [],
+        "requiredForEnable": false
       }
     ]
   },
@@ -1059,6 +1065,123 @@
         "aliases": [
           "w"
         ],
+        "requiredForEnable": false
+      }
+    ]
+  },
+  {
+    "senderType": 22,
+    "fields": [
+      {
+        "name": "apiKey",
+        "type": "SECRET",
+        "aliases": [
+          "o"
+        ],
+        "requiredForEnable": true
+      },
+      {
+        "name": "channel",
+        "type": "TEXT",
+        "aliases": [
+          "p"
+        ],
+        "requiredForEnable": false,
+        "defaultValue": "wechat"
+      },
+      {
+        "name": "topicCode",
+        "type": "TEXT",
+        "aliases": [
+          "q"
+        ],
+        "requiredForEnable": false
+      },
+      {
+        "name": "titleTemplate",
+        "type": "TEXT",
+        "aliases": [
+          "r"
+        ],
+        "requiredForEnable": false
+      }
+    ]
+  },
+  {
+    "senderType": 23,
+    "fields": [
+      {
+        "name": "appToken",
+        "type": "SECRET",
+        "aliases": [
+          "o"
+        ],
+        "requiredForEnable": false
+      },
+      {
+        "name": "uids",
+        "type": "TEXT",
+        "aliases": [
+          "p"
+        ],
+        "requiredForEnable": false
+      },
+      {
+        "name": "topicIds",
+        "type": "TEXT",
+        "aliases": [
+          "q"
+        ],
+        "requiredForEnable": false
+      },
+      {
+        "name": "spt",
+        "type": "SECRET",
+        "aliases": [
+          "r"
+        ],
+        "requiredForEnable": false
+      },
+      {
+        "name": "contentType",
+        "type": "TEXT",
+        "aliases": [
+          "s"
+        ],
+        "requiredForEnable": false,
+        "defaultValue": "1",
+        "options": [
+          {
+            "value": "1"
+          },
+          {
+            "value": "2"
+          },
+          {
+            "value": "3"
+          }
+        ]
+      },
+      {
+        "name": "summary",
+        "type": "TEXT",
+        "aliases": [
+          "t"
+        ],
+        "requiredForEnable": false
+      },
+      {
+        "name": "titleTemplate",
+        "type": "TEXT",
+        "aliases": [
+          "u"
+        ],
+        "requiredForEnable": false
+      },
+      {
+        "name": "channelRegex",
+        "type": "TEXT",
+        "aliases": [],
         "requiredForEnable": false
       }
     ]
