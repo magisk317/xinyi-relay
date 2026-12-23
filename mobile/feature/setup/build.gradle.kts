@@ -15,8 +15,8 @@ android {
 }
 
 dependencies {
-    implementation(project(":magisk-xposed-kit:logging"))
-    implementation(project(":magisk-xposed-kit:permission"))
+    implementation(libs.xposed.logging)
+    implementation(libs.xposed.permission)
     implementation(project(":relay:contract"))
     implementation(project(":mobile:core"))
     implementation(project(":runtime"))

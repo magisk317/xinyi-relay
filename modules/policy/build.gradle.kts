@@ -21,7 +21,7 @@ kotlin {
             // api, deliberately: the policy API surface exposes smscode runtime
             // contract types (PrefRead et al) to its consumers by design.
             api(project(":smscode-core:runtime"))
-            api(project(":magisk-xposed-kit:runtime"))
+            api(libs.xposed.runtime)
             implementation(libs.androidx.core.ktx)
         }
     }
@@ -30,7 +30,7 @@ kotlin {
 dependencies {
     add("jvmTestImplementation", libs.junit.jupiter)
     add("jvmTestImplementation", libs.kotest.property)
-    add("androidMainImplementation", project(":magisk-xposed-kit:permission"))
+    add("androidMainImplementation", libs.xposed.permission)
     add("jvmTestImplementation", libs.mockk)
     add("jvmTestRuntimeOnly", libs.junit.platform.launcher)
 }

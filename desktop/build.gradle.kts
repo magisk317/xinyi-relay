@@ -73,7 +73,7 @@ kotlin {
             implementation(project(":magisk-forward-core:sender:api"))
             implementation(project(":magisk-forward-core:net"))
             implementation(project(":desktop:core"))
-            implementation(project(":magisk-xposed-kit:logging"))
+            implementation(libs.xposed.logging)
             implementation(libs.kotlinx.coroutines.core)
             implementation(libs.kotlinx.serialization.json)
             implementation(libs.okhttp)

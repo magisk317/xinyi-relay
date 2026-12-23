@@ -21,7 +21,7 @@ android {
 dependencies {
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.platform.launcher)
-    implementation(project(":magisk-xposed-kit:logging"))
+    implementation(libs.xposed.logging)
     implementation(project(":relay:android"))
     implementation(project(":relay:contract"))
     implementation(project(":magisk-forward-core:engine:api"))

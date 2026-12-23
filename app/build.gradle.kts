@@ -151,7 +151,7 @@ tasks.matching { it.name.endsWith("GoogleServices") }.configureEach {
 }
 
 dependencies {
-    implementation(project(":magisk-xposed-kit:runtime"))
+    implementation(libs.xposed.runtime)
     implementation(project(":policy"))
     implementation(fileTree(mapOf("dir" to "libs", "include" to listOf("*.jar"))))
     implementation(project(":mobile:core"))
@@ -162,8 +162,8 @@ dependencies {
     implementation(libs.koin.compose.viewmodel)
     implementation(project(":magisk-ui-kit"))
     implementation(project(":relay:android"))
-    implementation(project(":magisk-xposed-kit:logging"))
-    implementation(project(":magisk-xposed-kit:capability"))
+    implementation(libs.xposed.logging)
+    implementation(libs.xposed.capability)
     implementation(project(":smscode-core:runtime"))
     implementation(project(":smscode-core:verification-runtime"))
     implementation(project(":smscode-core:verification"))
@@ -196,7 +196,7 @@ dependencies {
         add("${flavor}Implementation", libs.libxposed.service)
         // The Xposed service bridge lives in the shared kit: every host talks to the framework
         // through the same bridge, so the framework hook targets land in the same store.
-        add("${flavor}Implementation", project(":magisk-xposed-kit:service"))
+        add("${flavor}Implementation", libs.xposed.service)
         // The Xposed service bridge (src/xposed) consumes the runtime scope API;
         // other flavors keep their runtime classpath strictly behind mobile:core.
         add("${flavor}Implementation", project(":runtime"))

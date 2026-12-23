@@ -27,7 +27,7 @@ android {
 dependencies {
     implementation(project(":mobile:core"))
     implementation(project(":policy"))
-    implementation(project(":magisk-xposed-kit:permission"))
+    implementation(libs.xposed.permission)
     implementation(project(":relay:android"))
     implementation(project(":magisk-forward-core:engine:api"))
     implementation(project(":relay:contract"))

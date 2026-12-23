@@ -41,9 +41,9 @@ android {
 dependencies {
     implementation(project(":policy"))
     implementation(libs.okhttp)
-    implementation(project(":magisk-xposed-kit:logging"))
-    implementation(project(":magisk-xposed-kit:runtime"))
-    implementation(project(":magisk-xposed-kit:permission"))
+    implementation(libs.xposed.logging)
+    implementation(libs.xposed.runtime)
+    implementation(libs.xposed.permission)
     implementation(project(":mobile:core"))
     implementation(project(":mobile:feature:common"))
     implementation(project(":mobile:feature:setup"))

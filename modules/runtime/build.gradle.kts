@@ -48,12 +48,12 @@ val magiskIsCiBuild: Boolean = (providers.gradleProperty("isCiBuild").orNull
 }
 
 dependencies {
-    implementation(project(":magisk-xposed-kit:backup"))
-    implementation(project(":magisk-xposed-kit:runtime"))
-    implementation(project(":magisk-xposed-kit:contract"))
-    implementation(project(":magisk-xposed-kit:logging"))
-    implementation(project(":magisk-xposed-kit:capture"))
-    implementation(project(":magisk-xposed-kit:runtime"))
+    implementation(libs.xposed.backup)
+    implementation(libs.xposed.runtime)
+    implementation(libs.xposed.contract)
+    implementation(libs.xposed.logging)
+    implementation(libs.xposed.capture)
+    implementation(libs.xposed.runtime)
     implementation(libs.androidx.work.runtime.ktx)
     implementation(project(":relay:contract"))
     implementation(project(":magisk-forward-core:engine"))

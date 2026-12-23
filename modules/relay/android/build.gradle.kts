@@ -58,16 +58,16 @@ android {
 }
 
 dependencies {
-    implementation(project(":magisk-xposed-kit:runtime"))
-    implementation(project(":magisk-xposed-kit:contract"))
+    implementation(libs.xposed.runtime)
+    implementation(libs.xposed.contract)
     implementation(project(":magisk-forward-core:db"))
-    implementation(project(":magisk-xposed-kit:logging"))
+    implementation(libs.xposed.logging)
     implementation(project(":magisk-forward-core:runtime"))
-    implementation(project(":magisk-xposed-kit:runtime"))
+    implementation(libs.xposed.runtime)
     // The kit is only needed by the flavor-specific Xposed runtime sources, so it is
     // attached to each distribution flavor instead of to every compilation unit.
     listOf("play", "github").forEach { flavor ->
-        add("${flavor}Implementation", project(":magisk-xposed-kit"))
+        add("${flavor}Implementation", libs.xposed.kit)
     }
     implementation(project(":relay:contract"))
     implementation(project(":magisk-forward-core:engine:api"))

@@ -29,7 +29,7 @@ forbid_pattern() {
   fi
 }
 
-# smscode-core is consumed the same way magisk-xposed-kit is: the parent build declares
+# smscode-core is consumed as modules of the parent build: the parent declares
 # each module and remaps its projectDir. It must not carry a settings file of its own,
 # otherwise it regrows into a parallel root build with its own plugin and AGP versions.
 if [[ -f "$SUBMODULE_SETTINGS" ]]; then
@@ -43,8 +43,6 @@ for module in hook rule domain contract runtime verification verification-runtim
 done
 require_pattern "$PARENT_SETTINGS" 'project\(":smscode-core"\)\.projectDir' \
   "settings.gradle.kts must remap the :smscode-core root to smscode/core"
-require_pattern "$PARENT_SETTINGS" 'project\(":magisk-xposed-kit:logging"\)\.projectDir' \
-  "settings.gradle.kts must remap :magisk-xposed-kit:logging"
 forbid_pattern "$PARENT_SETTINGS" 'include\(":smscode-core:core"\)|include\(":smscode-core:app"\)' \
   "settings.gradle.kts must not resurrect the removed :core or add an :app module under smscode-core"
 

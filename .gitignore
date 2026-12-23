@@ -98,3 +98,5 @@ __pycache__/
 
 # Local scratch working tree (untracked by design)
 /.wip/
+/build-logic/
+/magisk-xposed-kit/

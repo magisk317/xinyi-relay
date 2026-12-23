@@ -1,5 +1,7 @@
 {
-  "gradle_args": ["--no-configuration-cache"],
+  "gradle_args": [
+    "--no-configuration-cache"
+  ],
   "groups": [
     {
       "tasks": [
@@ -11,18 +13,13 @@
         ":smscode-core:domain:test",
         ":smscode-core:verification:test",
         ":smscode-core:verification-runtime:testDebugUnitTest",
-        ":smscode-core:rule:test",
+        ":smscode-core:rule:jvmTest",
         ":smscode-core:verification:detekt",
         ":smscode-core:hook:lintDebug",
         ":smscode-core:runtime:lintDebug",
         ":smscode-core:verification-runtime:lintDebug",
         ":magisk-ui-kit:compileAndroidMain",
         ":magisk-ui-kit:compileKotlinJvm",
-        ":magisk-xposed-kit:testDebugUnitTest",
-        ":magisk-xposed-kit:logging:compileAndroidMain",
-        ":magisk-xposed-kit:logging:compileKotlinJvm",
-        ":magisk-xposed-kit:logging:jvmTest",
-        ":magisk-xposed-kit:diagnostics:testDebugUnitTest",
         ":xpbridge:core:compileGithubDebugKotlin",
         ":hook:entry:testGithubDebugUnitTest",
         ":runtime:testGithubDebugUnitTest",
@@ -33,7 +30,15 @@
         ":app:detekt"
       ]
     },
-    {"tasks": [":app:testGithubDebugUnitTest"]},
-    {"tasks": [":app:lintReportGithubDebug"]}
+    {
+      "tasks": [
+        ":app:testGithubDebugUnitTest"
+      ]
+    },
+    {
+      "tasks": [
+        ":app:lintReportGithubDebug"
+      ]
+    }
   ]
 }

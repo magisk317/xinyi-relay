@@ -40,8 +40,8 @@ android {
 }
 
 dependencies {
-    implementation(project(":magisk-xposed-kit:runtime"))
-    implementation(project(":magisk-xposed-kit:contract"))
+    implementation(libs.xposed.runtime)
+    implementation(libs.xposed.contract)
     compileOnly(libs.libxposed.api)
 
     implementation(project(":xpbridge:core"))
@@ -54,13 +54,13 @@ dependencies {
     implementation(project(":smscode-core:runtime"))
     implementation(project(":smscode-core:verification-runtime"))
     implementation(project(":smscode-core:verification"))
-    implementation(project(":magisk-xposed-kit:logging"))
-    implementation(project(":magisk-xposed-kit"))
-    implementation(project(":magisk-xposed-kit:capability"))
+    implementation(libs.xposed.logging)
+    implementation(libs.xposed.kit)
+    implementation(libs.xposed.capability)
     implementation(project(":smscode-core:hook"))
-    implementation(project(":magisk-xposed-kit:capture"))
+    implementation(libs.xposed.capture)
     implementation(project(":magisk-forward-core:capture"))
-    implementation(project(":magisk-xposed-kit:keepalive"))
+    implementation(libs.xposed.keepalive)
     implementation(libs.androidx.core.ktx)
     implementation(libs.libxposed.service)
     implementation(libs.timber)

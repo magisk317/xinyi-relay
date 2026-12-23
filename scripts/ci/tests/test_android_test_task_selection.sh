@@ -90,20 +90,7 @@ smscode_regression_tasks=(
   :smscode-core:runtime:testDebugUnitTest
   :smscode-core:verification-runtime:testDebugUnitTest
 )
-kit_regression_tasks=(
-  :magisk-xposed-kit:testDebugUnitTest
-  :magisk-xposed-kit:contract:test
-  :magisk-xposed-kit:logging:jvmTest
-  :magisk-xposed-kit:diagnostics:testDebugUnitTest
-  :magisk-xposed-kit:capability:testDebugUnitTest
-  :magisk-xposed-kit:runtime:testDebugUnitTest
-  :magisk-xposed-kit:permission:testDebugUnitTest
-  :magisk-xposed-kit:service:testDebugUnitTest
-  :magisk-xposed-kit:capture:testDebugUnitTest
-  :magisk-xposed-kit:keepalive:jvmTest
-)
 assert_tasks_selected "beta shared SMS coverage" "$beta_selection" "${smscode_regression_tasks[@]}"
-assert_tasks_selected "beta shared kit coverage" "$beta_selection" "${kit_regression_tasks[@]}"
 
 for changed_path in smscode/core smscode/core/hook/src/main/kotlin/ProviderHook.kt; do
   selected="$(
@@ -112,14 +99,6 @@ for changed_path in smscode/core smscode/core/hook/src/main/kotlin/ProviderHook.
         --paths-file <(printf 'impact\n%s\n' "$changed_path")
   )"
   assert_tasks_selected "$changed_path" "$selected" "${smscode_regression_tasks[@]}"
-done
-for changed_path in magisk-xposed-kit magisk-xposed-kit/src/main/kotlin/HookPermissions.kt; do
-  selected="$(
-    env -u CI_COMMIT_TAG -u CI_COMMIT_BRANCH -u GITHUB_REF_TYPE -u GITHUB_REF_NAME \
-      python3 "$selector" --root "$root_dir" --toolkit "$toolkit_dir" --config "$config" \
-        --paths-file <(printf 'impact\n%s\n' "$changed_path")
-  )"
-  assert_tasks_selected "$changed_path" "$selected" "${kit_regression_tasks[@]}"
 done
 
 forward_regression_tasks=(

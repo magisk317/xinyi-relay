@@ -209,10 +209,10 @@ require_pattern "$RELAY_ANDROID_BUILD" 'implementation\(project\(":magisk-forwar
   "relay/android may bridge relay/sender but must not expose it transitively"
 forbid_pattern "$RELAY_ANDROID_BUILD" 'api\(project\(":magisk-forward-core:sender"\)\)' \
   "relay/android must not expose relay/sender transitively"
-forbid_pattern "$RELAY_ANDROID_BUILD" 'implementation\(project\(":magisk-xposed-kit"\)\)' \
-  "relay/android must not package :magisk-xposed-kit for every flavor"
-require_pattern "$RELAY_ANDROID_BUILD" 'add\("\$\{flavor\}Implementation", project\(":magisk-xposed-kit"\)\)' \
-  "relay/android must package :magisk-xposed-kit only through Xposed flavor-specific dependencies"
+forbid_pattern "$RELAY_ANDROID_BUILD" 'implementation\(libs\.xposed\.kit\)' \
+  "relay/android must not package the xposed kit for every flavor"
+require_pattern "$RELAY_ANDROID_BUILD" 'add\("\$\{flavor\}Implementation", libs\.xposed\.kit\)' \
+  "relay/android must package the xposed kit only through Xposed flavor-specific dependencies"
 forbid_pattern "$FORWARD_SENDER_BUILD" 'project\(":relay:engine"\)' \
   "relay/sender must not depend on :relay:engine implementation directly"
 require_pattern "$FORWARD_SENDER_BUILD" 'implementation\(project\(":magisk-forward-core:engine:api"\)\)' \

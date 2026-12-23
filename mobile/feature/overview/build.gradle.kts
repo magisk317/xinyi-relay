@@ -20,7 +20,7 @@ android {
 }
 
 dependencies {
-    implementation(project(":magisk-xposed-kit:logging"))
+    implementation(libs.xposed.logging)
     implementation(project(":relay:android"))
     implementation(project(":relay:contract"))
     implementation(project(":magisk-forward-core:engine:api"))

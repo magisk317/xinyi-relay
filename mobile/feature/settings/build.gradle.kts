@@ -32,7 +32,7 @@ android {
 }
 
 dependencies {
-    implementation(project(":magisk-xposed-kit:logging"))
+    implementation(libs.xposed.logging)
     implementation(project(":relay:android"))
     implementation(project(":relay:contract"))
     implementation(project(":magisk-forward-core:engine:api"))
@@ -40,8 +40,8 @@ dependencies {
     implementation(project(":mobile:core"))
     implementation(project(":magisk-ui-kit"))
     implementation(project(":magisk-ui-kit:governance"))
-    implementation(project(":magisk-xposed-kit:diagnostics"))
-    implementation(project(":magisk-xposed-kit:permission"))
+    implementation(libs.xposed.diagnostics)
+    implementation(libs.xposed.permission)
     implementation(project(":mobile:feature:common"))
     implementation(project(":smscode-core:runtime"))
     implementation(project(":smscode-core:db"))

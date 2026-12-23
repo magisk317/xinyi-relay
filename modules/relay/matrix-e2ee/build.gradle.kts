@@ -23,7 +23,7 @@ kotlin {
             implementation(libs.okhttp)
         }
         androidMain.dependencies {
-            implementation(project(":magisk-xposed-kit:logging"))
+            implementation(libs.xposed.logging)
             implementation(libs.kotlinx.coroutines.android)
             implementation(libs.matrix.sdk.android)
             implementation(libs.rustls.platform.verifier)

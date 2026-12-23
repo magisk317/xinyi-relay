@@ -15,7 +15,7 @@ android {
 }
 
 dependencies {
-    implementation(project(":magisk-xposed-kit:logging"))
+    implementation(libs.xposed.logging)
     implementation(project(":relay:android"))
     implementation(project(":magisk-forward-core:engine:api"))
     implementation(project(":magisk-ui-kit"))
