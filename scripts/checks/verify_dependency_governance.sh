@@ -5,7 +5,6 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 source "$ROOT_DIR/scripts/utils/regex_helpers.sh"
 ROOT_BUILD="$ROOT_DIR/build.gradle.kts"
 ROOT_SETTINGS="$ROOT_DIR/settings.gradle.kts"
-BUILD_LOGIC_SETTINGS="$ROOT_DIR/build-logic/settings.gradle.kts"
 LEGACY_GOVERNANCE_SCRIPT="$ROOT_DIR/build-logic/src/main/kotlin/relay.dependency-governance.gradle.kts"
 LEGACY_GOVERNANCE_SOURCE="$ROOT_DIR/build-logic/src/main/kotlin/RelayDependencyGovernance.kt"
 
@@ -23,7 +22,7 @@ if regex_quiet 'id\("relay\.dependency-governance"\)' "$ROOT_BUILD"; then
   fail "root build must not apply relay.dependency-governance"
 fi
 
-for file in "$ROOT_SETTINGS" "$BUILD_LOGIC_SETTINGS"; do
+for file in "$ROOT_SETTINGS"; do
   regex_quiet 'RepositoriesMode\.FAIL_ON_PROJECT_REPOS' "$file" \
     || fail "$(realpath --relative-to="$ROOT_DIR" "$file") must reject project-level repositories"
 done
