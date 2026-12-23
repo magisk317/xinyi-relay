@@ -20,17 +20,16 @@ android {
 }
 
 dependencies {
-    implementation(project(":magisk-xposed-kit:logging"))
+    implementation(libs.xposed.logging)
     implementation(project(":relay:android"))
     implementation(project(":relay:contract"))
-    implementation(project(":magisk-forward-core:engine:api"))
+    implementation(libs.forward.engine.api)
     implementation(project(":policy"))
     implementation(project(":mobile:core"))
-    implementation(project(":magisk-ui-kit"))
-    implementation(project(":magisk-ui-kit:governance"))
+    implementation(libs.ui.kit)
+    implementation(libs.uikit.governance.github)
     implementation(project(":mobile:feature:common"))
-    implementation(project(":smscode-core:runtime"))
-    implementation(libs.mobile.entitlement.android)
+    implementation(libs.smscode.runtime)
     implementation(libs.androidx.material.icons.core)
     implementation(libs.androidx.material.icons.extended)
     implementation(libs.koin.android)
@@ -41,4 +40,5 @@ dependencies {
     testImplementation(libs.mockk)
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.platform.launcher)
+    testImplementation(libs.koin.test)
 }

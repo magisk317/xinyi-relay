@@ -15,16 +15,16 @@ android {
 }
 
 dependencies {
-    implementation(project(":magisk-xposed-kit:logging"))
+    implementation(libs.xposed.logging)
     implementation(project(":relay:android"))
-    implementation(project(":magisk-forward-core:engine:api"))
-    implementation(project(":magisk-ui-kit"))
+    implementation(libs.forward.engine.api)
+    implementation(libs.ui.kit)
     implementation(project(":mobile:feature:common"))
     implementation(project(":mobile:core"))
     implementation(project(":runtime"))
-    implementation(project(":smscode-core:contract"))
-    implementation(project(":smscode-core:db"))
-    implementation(project(":magisk-forward-core:sender:api"))
+    implementation(libs.smscode.contract)
+    implementation(libs.smscode.db)
+    implementation(libs.forward.sender.api)
     implementation(libs.androidx.material.icons.core)
     implementation(libs.androidx.material.icons.extended)
     implementation(libs.koin.android)

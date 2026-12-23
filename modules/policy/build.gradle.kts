@@ -9,6 +9,7 @@ kotlin {
     android {
         namespace = "io.github.magisk317.relay.policy"
         compileSdk(project.magiskCompileSdk())
+        buildToolsVersion = libs.versions.buildTools.get()
         minSdk = libs.versions.minSdk.get().toInt()
     }
 
@@ -19,8 +20,8 @@ kotlin {
         androidMain.dependencies {
             // api, deliberately: the policy API surface exposes smscode runtime
             // contract types (PrefRead et al) to its consumers by design.
-            api(project(":smscode-core:runtime"))
-            api(project(":magisk-xposed-kit:runtime"))
+            api(libs.smscode.runtime)
+            api(libs.xposed.runtime)
             implementation(libs.androidx.core.ktx)
         }
     }
@@ -29,7 +30,7 @@ kotlin {
 dependencies {
     add("jvmTestImplementation", libs.junit.jupiter)
     add("jvmTestImplementation", libs.kotest.property)
-    add("androidMainImplementation", project(":magisk-xposed-kit:permission"))
+    add("androidMainImplementation", libs.xposed.permission)
     add("jvmTestImplementation", libs.mockk)
     add("jvmTestRuntimeOnly", libs.junit.platform.launcher)
 }

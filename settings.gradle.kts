@@ -1,5 +1,34 @@
+// Artifact-first (magisk-build-logic Wave 0, magisk-xposed-kit Wave 1): the
+// magisk.* convention plugins and the xposed kit resolve as artifacts from
+// their projects' GitLab Maven package registries (public projects; anonymous
+// reads need no credentials). Escape hatches for kit-side development:
+// -PbuildLogicSource=true restores the composite build over a manual clone of
+// shared/magisk-build-logic at build-logic/, and -PkitSource=true over a
+// manual clone of shared/magisk-xposed-kit at magisk-xposed-kit/ (the gitlink
+// retired with Wave 1); -PbuildLogicVersion pins a different artifact version
+// for smoke tests. -PuiKitSource=true restores the composite build over a
+// manual clone of shared/magisk-ui-kit at magisk-ui-kit/ (Wave 2 retired the
+// ui-kit gitlink).
 pluginManagement {
-    includeBuild("build-logic")
+    // Read inside the block on purpose: pluginManagement is evaluated before the
+    // rest of the settings script, so script-level vals are out of scope here.
+    val buildLogicSource = providers.gradleProperty("buildLogicSource").orNull?.toBoolean() == true
+    val buildLogicVersion = providers.gradleProperty("buildLogicVersion").getOrElse("1.0.0")
+    if (buildLogicSource) {
+        includeBuild("build-logic")
+    } else {
+        repositories {
+            // GitLab Maven package registry of magisk3171/shared/magisk-build-logic.
+            maven("https://gitlab.com/api/v4/projects/83955125/packages/maven")
+        }
+        resolutionStrategy {
+            eachPlugin {
+                if (requested.id.id.startsWith("magisk.")) {
+                    useVersion(buildLogicVersion)
+                }
+            }
+        }
+    }
     repositories {
         google()
         mavenCentral()
@@ -10,6 +39,16 @@ pluginManagement {
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
+        // GitLab Maven package registry of magisk3171/shared/magisk-xposed-kit.
+        maven("https://gitlab.com/api/v4/projects/83955135/packages/maven")
+        // GitLab Maven package registry of magisk3171/shared/magisk-ui-kit
+        // (Wave 2; public project, anonymous reads need no credentials).
+        maven("https://gitlab.com/api/v4/projects/83955132/packages/maven")
+        // GitLab Maven package registries of the Wave 3 kits:
+        // magisk3171/shared/magisk-smscode-core and magisk-forward-core
+        // (public projects, anonymous reads need no credentials).
+        maven("https://gitlab.com/api/v4/projects/83955137/packages/maven")
+        maven("https://gitlab.com/api/v4/projects/88251043/packages/maven")
         google()
         mavenCentral()
         maven("https://jitpack.io") {
@@ -27,17 +66,6 @@ dependencyResolutionManagement {
             )
             content {
                 includeGroup("rustls")
-            }
-        }
-        maven {
-            name = "MagiskMobilePrivate"
-            url = uri(
-                providers.gradleProperty("mobile.private.maven.url").orNull
-                    ?: System.getenv("MOBILE_PRIVATE_MAVEN_URL")
-                    ?: "https://gitlab.com/api/v4/projects/85187820/packages/maven",
-            )
-            content {
-                includeGroup("com.magisk317.mobile")
             }
         }
     }
@@ -72,82 +100,50 @@ include(
     ":relay:contract",
     ":xpbridge:core",
     ":xpbridge:android:api",
-    ":smscode-core:hook",
-    ":smscode-core:rule",
-    ":smscode-core:domain",
-    ":smscode-core:contract",
-    ":smscode-core:runtime",
-    ":smscode-core:verification",
-    ":smscode-core:verification-runtime",
-    ":smscode-core:db",
-    ":magisk-ui-kit",
-    ":magisk-ui-kit:billing",
-    ":magisk-ui-kit:governance",
-    ":magisk-ui-kit:backup",
-    ":magisk-xposed-kit",
-    ":magisk-xposed-kit:backup",
-    ":magisk-xposed-kit:backup-webdav",
-    ":magisk-xposed-kit:contract",
-    ":magisk-xposed-kit:logging",
-    ":magisk-xposed-kit:diagnostics",
-    ":magisk-xposed-kit:capability",
-    ":magisk-xposed-kit:runtime",
-    ":magisk-xposed-kit:capture",
-    ":magisk-xposed-kit:service",
-    ":magisk-forward-core:contract",
-    ":magisk-forward-core:capture",
-    ":magisk-forward-core:runtime",
-    ":magisk-forward-core:engine",
-    ":magisk-forward-core:engine:api",
-    ":magisk-forward-core:sender:api",
-    ":magisk-forward-core:net",
-    ":magisk-forward-core:security",
-    ":magisk-forward-core:sender",
-    ":magisk-forward-core:db",
-    ":magisk-forward-core",
-    ":magisk-xposed-kit:permission",
-    ":magisk-xposed-kit:entitlement",
-    ":magisk-xposed-kit:keepalive",
     ":features:matrix_e2ee",
     ":features:matrix_e2ee_plugin",
+    ":features:message_plane_plugin",
 )
 
-// Explicitly remap moved smscode-core physical paths
-project(":smscode-core:hook").projectDir = file("smscode/core/hook")
-project(":smscode-core:rule").projectDir = file("smscode/core/rule")
-project(":smscode-core:domain").projectDir = file("smscode/core/domain")
-project(":smscode-core:contract").projectDir = file("smscode/core/contract")
-project(":smscode-core:runtime").projectDir = file("smscode/core/runtime")
-project(":smscode-core:verification").projectDir = file("smscode/core/verification")
-project(":smscode-core:verification-runtime").projectDir = file("smscode/core/verification-runtime")
-project(":smscode-core:db").projectDir = file("smscode/core/db")
-project(":smscode-core").projectDir = file("smscode/core")
-project(":magisk-xposed-kit:contract").projectDir = file("magisk-xposed-kit/contract")
-project(":magisk-xposed-kit:backup").projectDir = file("magisk-xposed-kit/backup")
-project(":magisk-xposed-kit:backup-webdav").projectDir = file("magisk-xposed-kit/backup-webdav")
-project(":magisk-xposed-kit:logging").projectDir = file("magisk-xposed-kit/logging")
-project(":magisk-xposed-kit:capture").projectDir = file("magisk-xposed-kit/capture")
-project(":magisk-xposed-kit:diagnostics").projectDir = file("magisk-xposed-kit/diagnostics")
-project(":magisk-xposed-kit:capability").projectDir = file("magisk-xposed-kit/capability")
-project(":magisk-xposed-kit:runtime").projectDir = file("magisk-xposed-kit/runtime")
-project(":magisk-xposed-kit:service").projectDir = file("magisk-xposed-kit/service")
-project(":magisk-forward-core:contract").projectDir = file("forward/core/contract")
-project(":magisk-forward-core:capture").projectDir = file("forward/core/capture")
-project(":magisk-forward-core:runtime").projectDir = file("forward/core/runtime")
-project(":magisk-forward-core:engine").projectDir = file("forward/core/engine")
-project(":magisk-forward-core:engine:api").projectDir = file("forward/core/engine/api")
-project(":magisk-forward-core:sender:api").projectDir = file("forward/core/sender/api")
-project(":magisk-forward-core:net").projectDir = file("forward/core/net")
-project(":magisk-forward-core:security").projectDir = file("forward/core/security")
-project(":magisk-forward-core:sender").projectDir = file("forward/core/sender")
-project(":magisk-forward-core:db").projectDir = file("forward/core/db")
-project(":magisk-forward-core").projectDir = file("forward/core")
-project(":magisk-xposed-kit:permission").projectDir = file("magisk-xposed-kit/permission")
-project(":magisk-xposed-kit:entitlement").projectDir = file("magisk-xposed-kit/entitlement")
-project(":magisk-xposed-kit:keepalive").projectDir = file("magisk-xposed-kit/keepalive")
-project(":magisk-ui-kit:billing").projectDir = file("magisk-ui-kit/billing")
-project(":magisk-ui-kit:governance").projectDir = file("magisk-ui-kit/governance")
-project(":magisk-ui-kit:backup").projectDir = file("magisk-ui-kit/backup")
+// Wave 1: the kit is consumed through the catalog (libs.xposed.*). This escape
+// hatch keeps kit-side development possible: -PkitSource=true includeBuilds a
+// manual clone of shared/magisk-xposed-kit placed at magisk-xposed-kit/; its
+// xposed-* publications substitute the catalog modules, so no dependency line
+// changes for a kit experiment.
+if (providers.gradleProperty("kitSource").orNull?.toBoolean() == true) {
+    includeBuild("magisk-xposed-kit") {
+        // Explicit substitution: Gradle's automatic detection never sees the
+        // xposed-* artifact ids the magisk.maven.publish convention assigns in
+        // afterEvaluate, so map every coordinate this build consumes onto its
+        // kit project. Consuming another kit module means adding a substitute() line.
+        dependencySubstitution {
+            substitute(module("io.github.magisk317.kit:xposed-kit"))
+                .using(project(":"))
+            substitute(module("io.github.magisk317.kit:xposed-contract"))
+                .using(project(":contract"))
+            substitute(module("io.github.magisk317.kit:xposed-logging"))
+                .using(project(":logging"))
+            substitute(module("io.github.magisk317.kit:xposed-diagnostics"))
+                .using(project(":diagnostics"))
+            substitute(module("io.github.magisk317.kit:xposed-capability"))
+                .using(project(":capability"))
+            substitute(module("io.github.magisk317.kit:xposed-runtime"))
+                .using(project(":runtime"))
+            substitute(module("io.github.magisk317.kit:xposed-permission"))
+                .using(project(":permission"))
+            substitute(module("io.github.magisk317.kit:xposed-keepalive"))
+                .using(project(":keepalive"))
+            substitute(module("io.github.magisk317.kit:xposed-backup"))
+                .using(project(":backup"))
+            substitute(module("io.github.magisk317.kit:xposed-backup-webdav"))
+                .using(project(":backup-webdav"))
+            substitute(module("io.github.magisk317.kit:xposed-service"))
+                .using(project(":service"))
+            substitute(module("io.github.magisk317.kit:xposed-capture"))
+                .using(project(":capture"))
+        }
+    }
+}
 
 // Explicitly remap moved android libraries physical paths to 'modules/'
 project(":policy").projectDir = file("modules/policy")
@@ -160,6 +156,7 @@ project(":xpbridge:core").projectDir = file("modules/xpbridge/core")
 project(":xpbridge:android:api").projectDir = file("modules/xpbridge/android/api")
 project(":features:matrix_e2ee").projectDir = file("features/matrix-e2ee")
 project(":features:matrix_e2ee_plugin").projectDir = file("features/matrix-e2ee-plugin")
+project(":features:message_plane_plugin").projectDir = file("features/message-plane-plugin")
 
 // Map intermediate projects so Gradle knows their directories
 project(":hook").projectDir = file("modules/hook")
@@ -168,3 +165,91 @@ project(":xpbridge").projectDir = file("modules/xpbridge")
 project(":xpbridge:android").projectDir = file("modules/xpbridge/android")
 project(":desktop:data").projectDir = file("modules/desktop/data")
 project(":desktop:core").projectDir = file("modules/desktop/core")
+// Wave 2: the ui-kit is consumed through the catalog (libs.ui.kit and the
+// uikit-* artifacts). This escape hatch keeps kit-side development possible:
+// -PuiKitSource=true includeBuilds a manual clone of shared/magisk-ui-kit
+// placed at magisk-ui-kit/; its publications substitute the catalog modules,
+// so no dependency line changes for a kit experiment. Explicit substitution:
+// Gradle's automatic detection never sees the uikit artifact ids the
+// magisk.maven.publish convention assigns in afterEvaluate.
+if (providers.gradleProperty("uiKitSource").orNull?.toBoolean() == true) {
+    includeBuild("magisk-ui-kit") {
+        dependencySubstitution {
+            substitute(module("io.github.magisk317.kit:uikit"))
+                .using(project(":"))
+            substitute(module("io.github.magisk317.kit:uikit-backup"))
+                .using(project(":backup"))
+            substitute(module("io.github.magisk317.kit:uikit-billing"))
+                .using(project(":billing"))
+            substitute(module("io.github.magisk317.kit:uikit-governance-play"))
+                .using(project(":governance"))
+            substitute(module("io.github.magisk317.kit:uikit-governance-github"))
+                .using(project(":governance"))
+        }
+    }
+}
+
+// Wave 3: the smscode kit is consumed through the catalog (libs.smscode.*).
+// -PsmscodeCoreSource=true includeBuilds a manual clone of
+// shared/magisk-smscode-core placed at magisk-smscode-core/; its smscode-*
+// publications substitute the catalog modules, so no dependency line changes
+// for a kit experiment. Explicit substitution: Gradle's automatic detection
+// never sees the smscode-* artifact ids the magisk.maven.publish convention
+// assigns in afterEvaluate.
+if (providers.gradleProperty("smscodeCoreSource").orNull?.toBoolean() == true) {
+    includeBuild("magisk-smscode-core") {
+        dependencySubstitution {
+            substitute(module("io.github.magisk317.kit:smscode-contract"))
+                .using(project(":contract"))
+            substitute(module("io.github.magisk317.kit:smscode-db"))
+                .using(project(":db"))
+            substitute(module("io.github.magisk317.kit:smscode-domain"))
+                .using(project(":domain"))
+            substitute(module("io.github.magisk317.kit:smscode-hook"))
+                .using(project(":hook"))
+            substitute(module("io.github.magisk317.kit:smscode-rule"))
+                .using(project(":rule"))
+            substitute(module("io.github.magisk317.kit:smscode-runtime"))
+                .using(project(":runtime"))
+            substitute(module("io.github.magisk317.kit:smscode-verification"))
+                .using(project(":verification"))
+            substitute(module("io.github.magisk317.kit:smscode-verification-runtime"))
+                .using(project(":verification-runtime"))
+        }
+    }
+}
+
+// Wave 3: the forwarding kit is consumed through the catalog
+// (libs.forward.*). -PforwardCoreSource=true includeBuilds a manual clone of
+// shared/magisk-forward-core placed at magisk-forward-core/. The standalone
+// kit includes its nested api modules under the flat names :engine-api and
+// :sender-api (see the kit settings), which is what the substitutions map
+// onto here.
+if (providers.gradleProperty("forwardCoreSource").orNull?.toBoolean() == true) {
+    includeBuild("magisk-forward-core") {
+        dependencySubstitution {
+            substitute(module("io.github.magisk317.kit:forward-contract"))
+                .using(project(":contract"))
+            substitute(module("io.github.magisk317.kit:forward-capture"))
+                .using(project(":capture"))
+            substitute(module("io.github.magisk317.kit:forward-db"))
+                .using(project(":db"))
+            substitute(module("io.github.magisk317.kit:forward-engine"))
+                .using(project(":engine"))
+            substitute(module("io.github.magisk317.kit:forward-engine-api"))
+                .using(project(":engine-api"))
+            substitute(module("io.github.magisk317.kit:forward-net"))
+                .using(project(":net"))
+            substitute(module("io.github.magisk317.kit:forward-runtime"))
+                .using(project(":runtime"))
+            substitute(module("io.github.magisk317.kit:forward-security"))
+                .using(project(":security"))
+            substitute(module("io.github.magisk317.kit:forward-sender-github"))
+                .using(project(":sender"))
+            substitute(module("io.github.magisk317.kit:forward-sender-play"))
+                .using(project(":sender"))
+            substitute(module("io.github.magisk317.kit:forward-sender-api"))
+                .using(project(":sender-api"))
+        }
+    }
+}

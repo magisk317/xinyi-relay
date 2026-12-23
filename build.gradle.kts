@@ -1,43 +1,7 @@
 import dev.detekt.gradle.extensions.DetektExtension
 import org.gradle.api.artifacts.VersionCatalogsExtension
 import org.gradle.api.tasks.Exec
-buildscript {
-    configurations.all {
-        resolutionStrategy {
-            // Java 27 bytecode target: AGP 9.4.1 bundles ASM 9.9 (V26 max) and
-            // rejects major 71. ASM 9.10.1 adds V27; force the family here because
-            // this is the classpath AGP actually runs on (project-level forces do
-            // not reach the plugin classpath). Deliberately outside the managed
-            // block: the dependency-force workflow rewrites that block wholesale
-            // and would drop the comment on its next run.
-            force("org.ow2.asm:asm:9.11.1")
-            force("org.ow2.asm:asm-analysis:9.11.1")
-            force("org.ow2.asm:asm-commons:9.11.1")
-            force("org.ow2.asm:asm-tree:9.11.1")
-            force("org.ow2.asm:asm-util:9.11.1")
-        }
-    }
-}
 
-
-// Java 27 bytecode target, lint side: AGP 9.5.0-rc01's lint-api (32.5.0-rc01)
-// resolves ASM 9.9 (V26 max) on androidLintTool, so lintAnalyze skips every
-// major-71 class with "broken class file?" warnings while the job stays green.
-// The buildscript force above does not reach project configurations; force the
-// same family here until the lint toolchain ships ASM >= 9.10 itself.
-allprojects {
-    configurations.configureEach {
-        if (name == "androidLintTool") {
-            resolutionStrategy {
-                force("org.ow2.asm:asm:9.11.1")
-                force("org.ow2.asm:asm-analysis:9.11.1")
-                force("org.ow2.asm:asm-commons:9.11.1")
-                force("org.ow2.asm:asm-tree:9.11.1")
-                force("org.ow2.asm:asm-util:9.11.1")
-            }
-        }
-    }
-}
 plugins {
     alias(libs.plugins.version.catalog.update)
     id("magisk.android.application") apply false
@@ -74,6 +38,9 @@ magiskDistribution {
         buildConfigBoolean("HAS_BILLING", true)
         buildConfigBoolean("HAS_CLOUD_BACKUP", true)
         buildConfigBoolean("HAS_MATRIX_E2EE", true)
+        // The message-plane plugin APK is distribution-neutral: both channels
+        // may load it, so the pinned version exists in both flavor BuildConfigs.
+        buildConfigVersion("MESSAGE_PLANE_PLUGIN_VERSION", "message-plane-plugin")
     }
     flavor("github") {
         buildConfigBoolean("ENABLE_SMS_CHANNEL", true)
@@ -88,6 +55,7 @@ magiskDistribution {
         // the upstream SDK version it expects the plugin to carry.
         buildConfigBoolean("HAS_MATRIX_E2EE", false)
         buildConfigVersion("MATRIX_PLUGIN_SDK_VERSION", "matrix-sdk-android")
+        buildConfigVersion("MESSAGE_PLANE_PLUGIN_VERSION", "message-plane-plugin")
     }
     // Play Feature Delivery is a store capability, so only the Play flavor builds
     // dynamic-feature variants. The others stay disabled: a plain root assembleDebug
@@ -96,7 +64,6 @@ magiskDistribution {
     dynamicFeatureFlavors.add("play")
     preferInjectedCommitHash = true
 }
-
 
 val catalog = libs
 val enableKover = providers.gradleProperty("enableKover")
@@ -119,15 +86,17 @@ subprojects {
         dependencies {
             "detektPlugins"(catalog.detekt.rules.ktlint)
         }
-        // detekt CLI whitelists JVM targets and 2.0.0-alpha.6 caps at 26, so the
-        // analysis target must not exceed that ceiling even though we emit Java 27
-        // bytecode (the compile target tracks the Gradle daemon JVM, which can be
-        // newer than the bytecode we emit). Revisit when detekt ships V27 support.
+        // detekt derives --jvm-target only from a KotlinJvmCompile task it can see.
+        // Android modules built on AGP's built-in Kotlin expose none, so the
+        // property stays empty and the CLI silently falls back to its own default
+        // target (1.8). Pin the analysis target to the bytecode this project emits
+        // instead of clamping it: the Kotlin that detekt bundles whitelists JVM
+        // targets up to 28.
         tasks.withType<dev.detekt.gradle.Detekt>().configureEach {
-            jvmTarget.set(minOf(catalog.versions.javaBytecode.get().toInt(), 26).toString())
+            jvmTarget.set(catalog.versions.javaBytecode.get())
         }
         tasks.withType<dev.detekt.gradle.DetektCreateBaselineTask>().configureEach {
-            jvmTarget.set(minOf(catalog.versions.javaBytecode.get().toInt(), 26).toString())
+            jvmTarget.set(catalog.versions.javaBytecode.get())
         }
     }
 
@@ -165,7 +134,8 @@ tasks.register<Delete>("clean") {
 // Maintenance task now automatically hooked via magisk.maintenance plugin
 
 tasks.register<Exec>("verifyModuleBoundaries") {
-    dependsOn(":smscode-core:verifyModuleBoundaries")
+    // Wave 3: the smscode-core gitlink retired with the artifact switch; that
+    // kit's own repository runs its verifyModuleBoundaries in its CI now.
     group = "verification"
     description = "Ensure app/mobile:core/runtime follow the intended direct project dependency graph."
     workingDir = rootProject.projectDir
@@ -218,5 +188,4 @@ tasks.register("check") {
         "verifyCiToolkitRef",
     )
 }
-
 

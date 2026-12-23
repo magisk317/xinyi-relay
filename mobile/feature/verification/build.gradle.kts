@@ -15,15 +15,15 @@ android {
 }
 
 dependencies {
-    implementation(project(":magisk-xposed-kit:logging"))
+    implementation(libs.xposed.logging)
     implementation(project(":relay:android"))
     implementation(project(":relay:contract"))
     implementation(project(":policy"))
-    implementation(project(":magisk-ui-kit"))
+    implementation(libs.ui.kit)
     implementation(project(":mobile:feature:common"))
     implementation(project(":mobile:core"))
-    implementation(project(":smscode-core:domain"))
-    implementation(project(":smscode-core:rule"))
+    implementation(libs.smscode.domain)
+    implementation(libs.smscode.rule)
     implementation(libs.androidx.material.icons.core)
     implementation(libs.androidx.material.icons.extended)
     implementation(libs.koin.android)

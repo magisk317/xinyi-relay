@@ -86,7 +86,10 @@ dependencies {
     // "Collection is empty". The edge-to-edge plugin also has to load after the
     // app classloader, which is the parent-first contract this line carries.
     implementation(project(":app"))
-    implementation(project(":magisk-forward-core:sender:api"))
-    implementation(project(":magisk-forward-core:sender"))
+    implementation(libs.forward.sender.api)
+    // Flavor-specific artifact pair replaces AGP flavor matching (see
+    // modules/relay/android for the rationale).
+    add("githubImplementation", libs.forward.sender.github)
+    add("playImplementation", libs.forward.sender.play)
     implementation(project(":relay:matrix-e2ee"))
 }

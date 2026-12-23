@@ -9,20 +9,21 @@ kotlin {
     android {
         namespace = "io.github.magisk317.relay.matrix.e2ee"
         compileSdk(project.magiskCompileSdk())
+        buildToolsVersion = libs.versions.buildTools.get()
         minSdk = libs.versions.minSdk.get().toInt()
     }
 
     sourceSets {
         commonMain.dependencies {
-            implementation(project(":magisk-forward-core:sender:api"))
-            implementation(project(":magisk-forward-core:net"))
+            implementation(libs.forward.sender.api)
+            implementation(libs.forward.net)
             implementation(libs.kotlinx.coroutines.core)
             implementation(libs.kotlinx.serialization.json)
             implementation(libs.kotlinx.datetime)
             implementation(libs.okhttp)
         }
         androidMain.dependencies {
-            implementation(project(":magisk-xposed-kit:logging"))
+            implementation(libs.xposed.logging)
             implementation(libs.kotlinx.coroutines.android)
             implementation(libs.matrix.sdk.android)
             implementation(libs.rustls.platform.verifier)

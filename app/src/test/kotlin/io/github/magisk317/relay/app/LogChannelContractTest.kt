@@ -4,6 +4,7 @@ import java.io.File
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Assumptions
 import org.junit.jupiter.api.Test
 
 class LogChannelContractTest {
@@ -56,7 +57,19 @@ class LogChannelContractTest {
 
     @Test
     fun `sender logs never contain request or response bodies`() {
-        val senderRoot = projectFile("forward/core/sender/src/main/kotlin")
+        // The sender ships inside the magisk-forward-core kit since the artifact-first Wave 3,
+        // so its sources are only visible to source-shaped builds. The permanent contract lives
+        // with the kit (SenderLogChannelContractTest in magisk-forward-core's sender module)
+        // and runs in kit CI; this mirror stays live whenever -PforwardCoreSource places the
+        // kit checkout (magisk-forward-core/) that the build exports to the unit-test JVM.
+        val kitRoot = System.getProperty("xinyi.forwardKitSourcesRoot")
+        Assumptions.assumeTrue(
+            kitRoot != null,
+            "Artifact-shaped build: the sender lives in the kit artifact and the kit-side " +
+                "SenderLogChannelContractTest owns this contract.",
+        )
+        val senderRoot = File(kitRoot!!, "sender/src/main/kotlin")
+        check(senderRoot.isDirectory) { "sender sources missing under $senderRoot" }
         val source = senderRoot.walkTopDown()
             .filter { it.isFile && it.extension == "kt" }
             .joinToString("\n") { it.readText() }
@@ -71,8 +84,15 @@ class LogChannelContractTest {
 
     @Test
     fun `custom log bridges never print directly to logcat`() {
-        val sources = listOf(
-            projectFile("forward/core/sender/src/main/kotlin/io/github/magisk317/forward/sender/SenderLogger.kt"),
+        // The SenderLogger half belongs to the magisk-forward-core kit and is permanently owned
+        // by the kit-side SenderLogChannelContractTest; source-shaped builds (-PforwardCoreSource)
+        // re-check it here. The host-owned bridges below stay live in every shape.
+        val kitRoot = System.getProperty("xinyi.forwardKitSourcesRoot")
+        val kitBridge = kitRoot?.let {
+            File(it, "sender/src/main/kotlin/io/github/magisk317/forward/sender/SenderLogger.kt")
+        }
+        val sources = listOfNotNull(
+            kitBridge,
             projectFile("modules/relay/android/src/main/kotlin/io/github/magisk317/relay/android/common/utils/RelayLogger.kt"),
             projectFile("modules/relay/android/src/main/kotlin/io/github/magisk317/relay/android/diagnostics/ForwardFlowLog.kt"),
         ).joinToString("\n") { it.readText() }

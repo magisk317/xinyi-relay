@@ -14,15 +14,15 @@ android {
 }
 
 dependencies {
-    implementation(project(":magisk-xposed-kit:runtime"))
-    implementation(project(":magisk-xposed-kit:logging"))
-    implementation(project(":magisk-xposed-kit"))
-    implementation(project(":magisk-xposed-kit:capability"))
+    implementation(libs.xposed.runtime)
+    implementation(libs.xposed.logging)
+    implementation(libs.xposed.kit)
+    implementation(libs.xposed.capability)
     api(project(":xpbridge:android:api"))
     api(project(":relay:contract"))
-    implementation(project(":smscode-core:runtime"))
-    implementation(project(":smscode-core:verification"))
-    implementation(project(":smscode-core:hook"))
+    implementation(libs.smscode.runtime)
+    implementation(libs.smscode.verification.asProvider())
+    implementation(libs.smscode.hook)
 
     implementation(libs.androidx.core.ktx)
 }

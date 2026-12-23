@@ -32,23 +32,24 @@
 | `:policy` / `policy` | `modules/policy/` |
 | `:relay:android` / `relay/android` | `modules/relay/android/` |
 | `:relay:contract` / `relay/contract` | `modules/relay/contract/` |
-| `:relay:engine` / `relay/engine` | `modules/relay/engine/` |
-| `:relay:engine:api` / `relay/engine/api` | `modules/relay/engine/api/` |
-| `:relay:net` / `relay/net` | `modules/relay/net/` |
-| `:relay:sender` / `relay/sender` | `modules/relay/sender/` |
-| `:relay:sender:api` / `relay/sender/api` | `modules/relay/sender/api/` |
+| `io.github.magisk317.kit:forward-engine*`（制品） | shared/magisk-forward-core Maven registry（Wave 3 制品化，原 `relay/engine`） |
+| `io.github.magisk317.kit:forward-engine-api*`（制品） | shared/magisk-forward-core Maven registry（Wave 3 制品化，原 `relay/engine/api`） |
+| `io.github.magisk317.kit:forward-net*`（制品） | shared/magisk-forward-core Maven registry（Wave 3 制品化，原 `relay/net`） |
+| `io.github.magisk317.kit:forward-sender-{github,play}`（制品） | shared/magisk-forward-core Maven registry（Wave 3 制品化，原 `relay/sender`；flavor 轴改显式配对） |
+| `io.github.magisk317.kit:forward-sender-api*`（制品） | shared/magisk-forward-core Maven registry（Wave 3 制品化，原 `relay/sender/api`） |
 | `:relay:matrix-e2ee` / `relay/matrix-e2ee` | `modules/relay/matrix-e2ee/` |
 | `:xpbridge:core` / `xpbridge/core` | `modules/xpbridge/core/` |
 | `:xpbridge:android:api` / `xpbridge/android/api` | `modules/xpbridge/android/api/` |
 | `:desktop` / `desktop` | `desktop/` |
 | `:desktop:core` / `desktop/core` | `modules/desktop/core/` |
 | `:desktop:data` / `desktop/data` | `modules/desktop/data/` |
-| `:magisk-ui-kit` / `magisk-ui-kit` | `magisk-ui-kit/` |
+| `io.github.magisk317.kit:uikit*`（制品） | shared/magisk-ui-kit Maven registry（Wave 2 制品化） |
 | `:mobile:ui` / `mobile/ui` | `mobile/ui/` |
 | `:mobile:feature:*` / `mobile/feature/*` | `mobile/feature/*/` |
 | `:features:matrix_e2ee` | `features/matrix-e2ee/` |
 | `:features:matrix_e2ee_plugin` | `features/matrix-e2ee-plugin/` |
-| `:smscode-core:*` | `smscode/core/*`（Git 子模块） |
+| `io.github.magisk317.kit:smscode-*`（制品） | shared/magisk-smscode-core Maven registry（Wave 3 制品化，原 `smscode/core/*` 子模块） |
+| `io.github.magisk317.kit:forward-{contract,capture,runtime,db,security}`（制品） | shared/magisk-forward-core Maven registry（Wave 3 制品化，原 `forward/core/*` 子模块） |
 
 查找真实路径时以 `settings.gradle.kts` 的 `project(...).projectDir` 为准，不要假设“Gradle 名 = 仓库根下同名目录”。
 
@@ -199,6 +200,10 @@ Xposed 运行时状态与 feature gating 策略层：`XposedRuntimeState`、`Fea
   电话进程重启只允许在成功 bind 后触发。
 - MMS 的 Notification.ind metadata parser 随 APK 交付，禁止反射未打包的
   `com.google.android.mms` 隐藏实现。解析异常需记录结构化原因并安全降级。
+- 彩信接线走 Xposed 通道：`com.android.mms` 入口 hook 与短信同点位观察
+  `WAP_PUSH_RECEIVED`，只转发通知 metadata（发件人/主题/位置/事务号，主题按
+  charset 声明解码），PDU 类型非 notification 时直接跳过，绝不下载正文与附件；
+  事件按内容哈希出稳定 eventId，随普通短信消息类型开关，msgType 保持 sms。
 - 通话结束的 CallLog 补全是有上限、可取消的延迟解析；已有直接/recent ingress 号码或无
   `READ_CALL_LOG` 时不得查询，模式切换/新通话需取消旧等待，最终事件只派发一次。
 

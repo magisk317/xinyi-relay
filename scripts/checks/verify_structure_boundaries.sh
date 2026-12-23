@@ -14,10 +14,18 @@ verify_root_directory_layout() {
     "build-logic"
     "magisk-ui-kit"
     "magisk-xposed-kit"
+    # Wave 3 escape-hatch clones: -PsmscodeCoreSource/-PforwardCoreSource
+    # includeBuild these gitignored checkouts (see settings.gradle.kts), so a
+    # kit-side development session leaves them in an otherwise clean tree.
+    "magisk-smscode-core"
+    "magisk-forward-core"
     # Both desktop tracks collect their release packages here (see
     # scripts/release/gitlab_desktop_release.sh), so a local packaging run leaves
     # this directory behind in an otherwise clean checkout.
     "desktop-artifacts"
+    # CI beta staging writes OTA artifacts here (scripts/ci/stage_ci_dist.sh);
+    # it is untracked build output, never a source module.
+    "ci-dist"
   )
 
   local -a allowed_lookup=()

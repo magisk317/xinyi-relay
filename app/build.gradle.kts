@@ -4,9 +4,20 @@ plugins {
     alias(libs.plugins.google.services)
     id("magisk.app.signing")
     id("magisk.app.packaging")
-    id("magisk.mobile.gate")
     id("magisk.android.compose")
 }
+
+// Wave 3 artifact-first: the sender log-channel contract mirrors the kit's own
+// sender-module test. Source-shaped builds (-PforwardCoreSource, clone at
+// magisk-forward-core/) export the kit checkout so the host-side mirror
+// assertions run for real; artifact builds defer the kit half to kit CI
+// (see LogChannelContractTest).
+if (providers.gradleProperty("forwardCoreSource").orNull?.toBoolean() == true) {
+    tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
+        systemProperty("xinyi.forwardKitSourcesRoot", rootProject.projectDir.resolve("magisk-forward-core").absolutePath)
+    }
+}
+
 
 val versionNameStr = providers.gradleProperty("versionName")
     .orElse(libs.versions.versionName)
@@ -24,13 +35,6 @@ val skipGoogleServices = findProperty("skipGoogleServices")
     ?.toString()
     ?.toBooleanStrictOrNull()
     ?: false
-val mobileEntitlementEnforced = true
-val mobileEntitlementApiOrigin = findProperty("mobileEntitlementApiOrigin")?.toString()
-    ?: "https://activate.magisk317.qzz.io"
-val mobileEntitlementSigningPublicJwk = findProperty("mobileEntitlementSigningPublicJwk")?.toString()
-    ?: """{"kty":"EC","x":"4kPpwUt1wFRuF3EqGq6q57J3YmANf7wyiNH90FNkAbI","y":"U4-E1XK6LjWIXMFNEoSAoik7nD1S07BDb7qAipQd4Ts","crv":"P-256","alg":"ES256","use":"sig","kid":"mobile-entitlement-1"}"""
-fun buildConfigString(value: String): String =
-    "\"${value.replace("\\", "\\\\").replace("\"", "\\\"")}\""
 val generatedSmsCodeRulesAssetsDir = layout.buildDirectory.dir("generated/smscodeRulesAssets")
 val syncSmsCodeRulesAssets = tasks.register<Sync>("syncSmsCodeRulesAssets") {
     val rulesRoot = rootProject.layout.projectDirectory.dir("smscode/rules")
@@ -102,17 +106,15 @@ android {
         buildConfigField("String", "LOG_TAG", "\"xinyi\"")
         buildConfigField("int", "MODULE_VERSION", "$versionCodeInt")
         buildConfigField("boolean", "ALLOW_CONFLICT_BYPASS", allowConflictBypass.toString())
-        buildConfigField("boolean", "MOBILE_ENTITLEMENT_ENFORCED", mobileEntitlementEnforced.toString())
-        buildConfigField("String", "MOBILE_ENTITLEMENT_API_ORIGIN", buildConfigString(mobileEntitlementApiOrigin))
-        buildConfigField("String", "MOBILE_ENTITLEMENT_SIGNING_PUBLIC_JWK", buildConfigString(mobileEntitlementSigningPublicJwk))
     }
 
-    // MOBILE_ENTITLEMENT_CHANNEL and ENABLE_MOBILE_ENTITLEMENT come from the
-    // magisk.mobile.gate plugin, so the app and the library modules the hook
-    // process runs from cannot drift apart.
     productFlavors {
         getByName("play") {
             buildConfigField("boolean", "ENABLE_STANDARD_MODE_SERVICE", "false")
+            // Google Play has not opened Android 38 for uploads yet and rejects a
+            // targetSdk 38 bundle with "SDK version used by APK is too high"; the
+            // github flavor keeps the catalog level (38).
+            targetSdk = 37
         }
         getByName("github") {
             buildConfigField("boolean", "ENABLE_STANDARD_MODE_SERVICE", "true")
@@ -161,8 +163,7 @@ tasks.matching { it.name.endsWith("GoogleServices") }.configureEach {
 }
 
 dependencies {
-    implementation(project(":magisk-xposed-kit:runtime"))
-    implementation(libs.mobile.entitlement.android)
+    implementation(libs.xposed.runtime)
     implementation(project(":policy"))
     implementation(fileTree(mapOf("dir" to "libs", "include" to listOf("*.jar"))))
     implementation(project(":mobile:core"))
@@ -171,14 +172,14 @@ dependencies {
     implementation(project(":mobile:feature:settings"))
     implementation(libs.koin.androidx.compose)
     implementation(libs.koin.compose.viewmodel)
-    implementation(project(":magisk-ui-kit"))
+    implementation(libs.ui.kit)
     implementation(project(":relay:android"))
-    implementation(project(":magisk-xposed-kit:logging"))
-    implementation(project(":magisk-xposed-kit:capability"))
-    implementation(project(":smscode-core:runtime"))
-    implementation(project(":smscode-core:verification-runtime"))
-    implementation(project(":smscode-core:verification"))
-    implementation(project(":magisk-forward-core:engine"))
+    implementation(libs.xposed.logging)
+    implementation(libs.xposed.capability)
+    implementation(libs.smscode.runtime)
+    implementation(libs.smscode.verification.runtime)
+    implementation(libs.smscode.verification.asProvider())
+    implementation(libs.forward.engine.asProvider())
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.material.icons.core)
@@ -207,7 +208,7 @@ dependencies {
         add("${flavor}Implementation", libs.libxposed.service)
         // The Xposed service bridge lives in the shared kit: every host talks to the framework
         // through the same bridge, so the framework hook targets land in the same store.
-        add("${flavor}Implementation", project(":magisk-xposed-kit:service"))
+        add("${flavor}Implementation", libs.xposed.service)
         // The Xposed service bridge (src/xposed) consumes the runtime scope API;
         // other flavors keep their runtime classpath strictly behind mobile:core.
         add("${flavor}Implementation", project(":runtime"))
@@ -215,6 +216,11 @@ dependencies {
 
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.platform.launcher)
+
+    // R8-only classpath shim: kotlinx-datetime 0.9.x calls
+    // java.time.zone.ZoneRulesProvider.getVersions(), a JDK-internal class that
+    // android.jar does not expose. compileOnly keeps it out of the APK.
+    compileOnly(files(rootProject.file("gradle/r8-shim/java-time-zone-shim.jar")))
 }
 
 val verifyNoRuntimePipelineLeak = tasks.register("verifyNoRuntimePipelineLeak") {
@@ -257,4 +263,10 @@ val verifyNoRuntimePipelineLeak = tasks.register("verifyNoRuntimePipelineLeak") 
 
 tasks.named("check").configure {
     dependsOn(verifyNoRuntimePipelineLeak)
+}
+
+// Koin graph integrity is a build gate, not a quality-only test: the build job
+// runs assembleGithubDebug, so a missing DI definition fails the build itself.
+tasks.matching { it.name == "assembleGithubDebug" }.configureEach {
+    dependsOn(":mobile:feature:overview:testGithubDebugUnitTest")
 }

@@ -3,9 +3,6 @@ plugins {
     id("magisk.android.distribution")
     alias(libs.plugins.kotlin.serialization)
     id(libs.plugins.kotlin.parcelize.get().pluginId)
-    // Carries the distribution identity (gate flag + channel) that the
-    // exported diagnostics attributes report alongside version and commit.
-    id("magisk.mobile.gate")
 }
 
 val allowConflictBypass = findProperty("allowConflictBypass")
@@ -61,26 +58,26 @@ androidComponents {
 }
 
 dependencies {
-    api(project(":magisk-xposed-kit:backup-webdav"))
-    api(project(":magisk-ui-kit:backup"))
-    implementation(project(":magisk-xposed-kit:logging"))
-    implementation(project(":magisk-xposed-kit:capability"))
-    implementation(project(":magisk-xposed-kit:permission"))
+    api(libs.xposed.backup.webdav)
+    api(libs.uikit.backup)
+    implementation(libs.xposed.logging)
+    implementation(libs.xposed.capability)
+    implementation(libs.xposed.permission)
     implementation(project(":policy"))
     implementation(project(":runtime"))
-    implementation(project(":magisk-forward-core:runtime"))
-    implementation(project(":magisk-forward-core:db"))
-    implementation(project(":magisk-forward-core:engine:api"))
+    implementation(libs.forward.runtime)
+    implementation(libs.forward.db)
+    implementation(libs.forward.engine.api)
     implementation(project(":relay:android"))
     implementation(project(":relay:contract"))
-    implementation(project(":magisk-forward-core:security"))
-    api(project(":magisk-ui-kit"))
-    implementation(project(":smscode-core:domain"))
-    implementation(project(":smscode-core:rule"))
-    implementation(project(":smscode-core:db"))
-    implementation(project(":smscode-core:runtime"))
-    implementation(project(":smscode-core:verification"))
-    implementation(project(":smscode-core:verification-runtime"))
+    implementation(libs.forward.security)
+    api(libs.ui.kit)
+    implementation(libs.smscode.domain)
+    implementation(libs.smscode.rule)
+    implementation(libs.smscode.db)
+    implementation(libs.smscode.runtime)
+    implementation(libs.smscode.verification.asProvider())
+    implementation(libs.smscode.verification.runtime)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.room.runtime)
     implementation(libs.kotlinx.serialization.json)
@@ -103,10 +100,10 @@ dependencies {
     add("playImplementation", libs.androidx.credential.play.services.auth)
     add("playImplementation", libs.google.id)
     add("playImplementation", libs.kotlinx.coroutines.play.services)
-    add("playImplementation", project(":magisk-ui-kit:billing"))
+    add("playImplementation", libs.uikit.billing)
 
     listOf("play", "github").forEach { flavor ->
-        add("${flavor}Implementation", project(":smscode-core:hook"))
+        add("${flavor}Implementation", libs.smscode.hook)
     }
 
     testImplementation(libs.junit.jupiter)
