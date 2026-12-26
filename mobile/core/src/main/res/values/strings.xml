@@ -1075,7 +1075,7 @@
     <string name="sender_template_app_label">App notification forwarding template</string>
     <string name="sender_template_call_label">Call notification forwarding template</string>
     <string name="sender_template_placeholder">Leave empty to use the default template</string>
-    <string name="sender_template_supporting">Tip: Insert placeholders as needed. Available variables are listed below. When the template uses {{APP_ICON}}, the source app icon is resolved automatically.</string>
+    <string name="sender_template_supporting">Tip: Insert placeholders as needed. Available variables are listed below. When the template uses {{APP_ICON}}, the source app icon is resolved automatically. Regex tags like {{NAME###pattern===replacement}} extract part of a variable with a regular expression, with $1 group references; a non-matching or invalid pattern keeps the whole value.</string>
     <string name="sender_template_preview">Preview:\n%1$s</string>
     <string name="sender_template_fill_default">Fill default template</string>
     <string name="sender_template_var_sender">Sender</string>

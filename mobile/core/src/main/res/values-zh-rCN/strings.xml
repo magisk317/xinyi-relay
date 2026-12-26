@@ -1078,7 +1078,7 @@
     <string name="sender_template_app_label">应用通知转发模板</string>
     <string name="sender_template_call_label">通话通知转发模板</string>
     <string name="sender_template_placeholder">留空时使用默认模板</string>
-    <string name="sender_template_supporting">提示：按需插入占位符，可用变量见下方列表。模板使用 {{APP_ICON}} 时，会自动按包名补齐图标。</string>
+    <string name="sender_template_supporting">提示：按需插入占位符，可用变量见下方列表。模板使用 {{APP_ICON}} 时，会自动按包名补齐图标。正则标签 {{NAME###正则===替换}} 可按表达式从变量中提取内容，支持 $1 组引用；不匹配或表达式非法时保留变量原文。</string>
     <string name="sender_template_preview">预览：\n%1$s</string>
     <string name="sender_template_fill_default">填充默认模板</string>
     <string name="sender_template_var_sender">发送方</string>

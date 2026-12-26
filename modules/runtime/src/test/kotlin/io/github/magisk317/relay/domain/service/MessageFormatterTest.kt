@@ -194,6 +194,30 @@ class MessageFormatterTest {
         assertTrue(result.contains("内容：验证码 123456"), "Other lines should remain intact")
     }
 
+    @Test
+    fun `regex tag extracts the code through the sms body in the body pipeline`() = runBlocking {
+        val result = formatter().format(
+            event = baseEvent,
+            payloadContext = DispatchPayloadContext.from(baseEvent),
+            config = ForwardCommonConfig(messageTemplate = "{{SMS###验证码\\s*(\\d{6})===$1}}"),
+            env = snapshot,
+        )
+
+        assertEquals("123456", result)
+    }
+
+    @Test
+    fun `regex tag keeps the whole value when the pattern misses`() = runBlocking {
+        val result = formatter().format(
+            event = baseEvent,
+            payloadContext = DispatchPayloadContext.from(baseEvent),
+            config = ForwardCommonConfig(messageTemplate = "code={{SMS###letter\\d+===$0}}"),
+            env = snapshot,
+        )
+
+        assertEquals("code=验证码 123456", result)
+    }
+
     private companion object {
         val baseEvent = RelayEvent(
             messageType = MessageType.SMS_CODE,

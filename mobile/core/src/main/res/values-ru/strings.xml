@@ -962,7 +962,7 @@
     <string name="sender_template_app_label">Шаблон пересылки уведомлений приложений</string>
     <string name="sender_template_call_label">Шаблон пересылки уведомлений о звонках</string>
     <string name="sender_template_placeholder">Пусто — используется шаблон по умолчанию</string>
-    <string name="sender_template_supporting">Подсказка: вставляйте заполнители по мере необходимости. Доступные переменные перечислены ниже. Если шаблон использует {{APP_ICON}}, значок приложения-источника подставляется автоматически.</string>
+    <string name="sender_template_supporting">Подсказка: вставляйте заполнители по мере необходимости. Доступные переменные перечислены ниже. Если шаблон использует {{APP_ICON}}, значок приложения-источника подставляется автоматически. Регулярные теги вида {{NAME###шаблон===замена}} извлекают часть переменной по шаблону с поддержкой ссылок на группы ($1); при отсутствии совпадения или неверном шаблоне возвращается значение целиком.</string>
     <string name="sender_template_preview">Предпросмотр:\n%1$s</string>
     <string name="sender_template_fill_default">Подставить шаблон по умолчанию</string>
     <string name="sender_template_var_sender">Отправитель</string>

@@ -85,7 +85,7 @@ miuix = "0.9.5-rc06"
 miuix-blur = "0.9.5-rc06"
 uikit = "1.0.0"
 smscode = "1.0.0"
-forward = "1.0.0"
+forward = "1.1.0"
 [libraries]
 ui-kit = { module = "io.github.magisk317.kit:uikit", version.ref = "uikit" }
 uikit-backup = { module = "io.github.magisk317.kit:uikit-backup", version.ref = "uikit" }
