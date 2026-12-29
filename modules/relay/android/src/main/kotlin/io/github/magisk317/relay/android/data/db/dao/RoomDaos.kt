@@ -10,6 +10,7 @@ import io.github.magisk317.smscode.db.entity.SmsCodeRule
 import io.github.magisk317.relay.android.data.db.legacy.entity.LegacySmsMsg as SmsMsg
 import io.github.magisk317.relay.android.data.db.entity.SenderDispatchLog
 import io.github.magisk317.forward.engine.model.SenderDispatchStat
+import io.github.magisk317.xposed.runtime.contract.autoinput.AutoInputResultBroadcastContract
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -306,7 +307,20 @@ interface AutoInputEventDao {
     @Query("SELECT COUNT(*) FROM auto_input_event WHERE attempt_at >= :fromMs AND success = 1")
     suspend fun countSuccess(fromMs: Long): Long
 
-    @Query("SELECT COUNT(*) FROM auto_input_event WHERE attempt_at >= :fromMs AND success = 0")
+    /**
+     * Deliberate refusals to type are excluded: a row carrying
+     * `no_injectable_window` records that the injector stayed out of a
+     * launcher's way, which is not a failed input. This is the sibling of
+     * `smscode-core`'s AutoInputEventDao, so it shares the predicate from
+     * [AutoInputResultBroadcastContract.EXCLUDE_INTENTIONAL_REFUSALS_SQL] instead
+     * of keeping a third copy of the literal.
+     */
+    @Query(
+        """
+        SELECT COUNT(*) FROM auto_input_event
+        WHERE attempt_at >= :fromMs AND success = 0
+        """ + AutoInputResultBroadcastContract.EXCLUDE_INTENTIONAL_REFUSALS_SQL,
+    )
     suspend fun countFailed(fromMs: Long): Long
 }
 

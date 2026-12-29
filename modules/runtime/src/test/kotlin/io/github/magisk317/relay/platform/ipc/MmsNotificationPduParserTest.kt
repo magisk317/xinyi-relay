@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import java.nio.charset.Charset
 import kotlin.random.Random
 import io.github.magisk317.forward.runtime.ingress.MmsNotificationPduParser
 
@@ -93,6 +94,66 @@ class MmsNotificationPduParserTest {
     }
 
     @Test
+    fun parse_decodesGb2312SubjectWithLongIntegerMib() {
+        val result = MmsNotificationPduParser.parse(
+            mmsNotificationPduFixture(
+                subject = "彩信主题测试",
+                subjectCharset = Charset.forName("GB2312"),
+                subjectMibEnum = 2025,
+            ),
+        )
+
+        assertTrue(result is MmsNotificationPduParser.Result.Parsed)
+        result as MmsNotificationPduParser.Result.Parsed
+        assertEquals("彩信主题测试", result.metadata.subject)
+    }
+
+    @Test
+    fun parse_decodesGbkSubjectWithShortIntegerMib() {
+        val result = MmsNotificationPduParser.parse(
+            mmsNotificationPduFixture(
+                subject = "彩信主题（GBK标识）",
+                subjectCharset = Charset.forName("GBK"),
+                subjectMibEnum = 113,
+            ),
+        )
+
+        assertTrue(result is MmsNotificationPduParser.Result.Parsed)
+        result as MmsNotificationPduParser.Result.Parsed
+        assertEquals("彩信主题（GBK标识）", result.metadata.subject)
+    }
+
+    @Test
+    fun parse_decodesSubjectWithTextualCharsetGB2312Name() {
+        val result = MmsNotificationPduParser.parse(
+            mmsNotificationPduFixture(
+                subject = "彩信主题",
+                subjectCharset = Charset.forName("GB2312"),
+                subjectCharsetName = "GB2312",
+            ),
+        )
+
+        assertTrue(result is MmsNotificationPduParser.Result.Parsed)
+        result as MmsNotificationPduParser.Result.Parsed
+        assertEquals("彩信主题", result.metadata.subject)
+    }
+
+    @Test
+    fun parse_dropsSubjectWithWarningForUnknownCharsetMib() {
+        val result = MmsNotificationPduParser.parse(
+            mmsNotificationPduFixture(
+                subject = "你好",
+                subjectMibEnum = 9999,
+            ),
+        )
+
+        assertTrue(result is MmsNotificationPduParser.Result.Parsed)
+        result as MmsNotificationPduParser.Result.Parsed
+        assertTrue(result.metadata.subject == null)
+        assertTrue(MmsNotificationPduParser.Warning.UNSUPPORTED_CHARSET in result.warnings)
+    }
+
+    @Test
     fun parse_neverThrowsForArbitraryInput() {
         val random = Random(317)
 
@@ -107,6 +168,9 @@ internal fun mmsNotificationPduFixture(
     includeEnvelopeHeaders: Boolean = true,
     includeExtensionHeader: Boolean = false,
     subject: String = "你好",
+    subjectCharset: Charset = Charsets.UTF_8,
+    subjectMibEnum: Int = 106,
+    subjectCharsetName: String? = null,
 ): ByteArray = buildList {
     addOctets(0x8C, 0x82) // X-Mms-Message-Type: m-notification-ind
     addTextHeader(0x98, "tx-123")
@@ -129,14 +193,28 @@ internal fun mmsNotificationPduFixture(
         addOctets(0x88, 0x04, 0x81, 0x02, 0x0E, 0x10) // Expiry: relative 3600s
     }
 
-    val encodedSubject = subject.encodeToByteArray() + byteArrayOf(0)
+    val encodedSubject = subject.toByteArray(subjectCharset) + byteArrayOf(0)
+    val charsetOctets = subjectCharsetName?.encodeToByteArray()?.toList()?.plus(0)
+        ?: if (subjectMibEnum <= 0x7F) {
+            listOf((0x80 or subjectMibEnum).toByte()) // WSP short-integer
+        } else {
+            mibLongInteger(subjectMibEnum) // WSP long-integer
+        }
     add(0x96.toByte())
-    addValueLength(1 + encodedSubject.size)
-    add(0xEA.toByte()) // IANA MIBenum 106: UTF-8
+    addValueLength(charsetOctets.size + encodedSubject.size)
+    addAll(charsetOctets)
     addAll(encodedSubject.toList())
 
     addTextHeader(0x83, "http://mmsc.test/m/42")
 }.toByteArray()
+
+private fun mibLongInteger(value: Int): List<Byte> {
+    val magnitude = generateSequence(value) { it shr 8 }
+        .takeWhile { it > 0 }
+        .toList()
+        .reversed()
+    return listOf(magnitude.size.toByte()) + magnitude.map { it.toByte() }
+}
 
 private fun MutableList<Byte>.addOctets(vararg values: Int) {
     values.forEach { add(it.toByte()) }

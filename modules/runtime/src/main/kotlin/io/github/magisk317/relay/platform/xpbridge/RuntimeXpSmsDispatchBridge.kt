@@ -89,6 +89,23 @@ object RuntimeXpSmsDispatchBridge : XpSmsDispatchRuntimeBridge {
         )
     }
 
+    override fun dispatchMmsNotification(
+        context: Context,
+        intent: Intent,
+        sentFromUid: Int?,
+    ): XpSmsHookDispatchResult {
+        val result = SmsHookDispatchCoordinator.dispatchMmsNotification(
+            context = context,
+            intent = intent,
+            sentFromUid = sentFromUid,
+        )
+        return XpSmsHookDispatchResult(
+            dispatched = result.dispatched,
+            bypassUsed = result.bypassUsed,
+            tokenPresent = result.tokenPresent,
+        )
+    }
+
     private fun PreparedSmsHookDispatch.toXpPreparedDispatch(): XpPreparedSmsHookDispatch {
         return XpPreparedSmsHookDispatch(
             smsMsg = smsMsg.toXpSmsRecord(),

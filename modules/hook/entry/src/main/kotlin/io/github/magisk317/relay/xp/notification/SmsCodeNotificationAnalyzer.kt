@@ -1,9 +1,7 @@
 package io.github.magisk317.relay.xp.notification
 
 import io.github.magisk317.smscode.rule.model.SmsCodeParseSource
-import io.github.magisk317.smscode.rule.model.SmsCodeParseSourceKind
-import io.github.magisk317.smscode.rule.model.SmsCodeRuleSpec
-import io.github.magisk317.smscode.rule.utils.SmsCodeUtils
+import io.github.magisk317.smscode.rule.notification.NotificationSmsCodeRules
 import java.util.Locale
 
 /**
@@ -25,13 +23,7 @@ object SmsCodeNotificationAnalyzer {
         content: String,
         source: SmsCodeParseSource?,
     ): String {
-        if (content.isBlank()) return ""
-        return SmsCodeUtils.parseSmsCodeResult(
-            content = content,
-            keywordsRegex = NOTIFICATION_KEYWORDS_REGEX,
-            rules = NOTIFICATION_CODE_RULES,
-            source = source,
-        ).code
+        return NotificationSmsCodeRules.extractCode(content, source)
     }
 
     fun resolveCompanyLabel(
@@ -67,21 +59,6 @@ object SmsCodeNotificationAnalyzer {
         "com.google.android.apps.messaging",
         "com.samsung.android.messaging",
         "com.textra",
-    )
-    private const val NOTIFICATION_KEYWORDS_REGEX =
-        "验证码|校验码|检验码|确认码|激活码|动态码|安全码|(?i)(?<![a-z])(?:verification|verify|otp|passcode|pin|code)(?![a-z])"
-    private const val NOTIFICATION_ALPHANUMERIC_CODE_REGEX =
-        "(?i)(?<![A-Z0-9])(?=[A-Z0-9]{4,10}(?![A-Z0-9]))(?=[A-Z0-9]*\\d)[A-Z0-9]{4,10}"
-    private val NOTIFICATION_CODE_RULES = listOf(
-        SmsCodeRuleSpec(company = "Gmail", codeKeyword = "code", codeRegex = NOTIFICATION_ALPHANUMERIC_CODE_REGEX, packageNameHint = "com.google.android.gm"),
-        SmsCodeRuleSpec(company = "Email", codeKeyword = "code", codeRegex = NOTIFICATION_ALPHANUMERIC_CODE_REGEX, packageNameHint = "com.android.email"),
-        SmsCodeRuleSpec(
-            company = "Google Voice",
-            codeKeyword = "code",
-            codeRegex = NOTIFICATION_ALPHANUMERIC_CODE_REGEX,
-            packageNameHint = "com.google.android.apps.googlevoice",
-            senderRegex = "Google Voice|Voice",
-        ),
     )
     private val COMPANY_PATTERN = Regex("(?<=【)[^】]+(?=】)|(?<=\\[)[^]]+(?=])")
 }

@@ -24,6 +24,7 @@ import io.github.magisk317.relay.xp.hook.PhoneHookTargetPackages
 import io.github.magisk317.relay.xp.hook.helper.XinyiHookHostCapabilities
 import io.github.magisk317.smscode.xposed.hook.telephony.SmsHookRuntimeContext
 import io.github.magisk317.smscode.xposed.hook.telephony.SmsHookRuntimeSession
+import io.github.magisk317.xposed.capability.helper.SmsHookContextRecovery
 import io.github.magisk317.xposed.logging.XLog
 import io.github.magisk317.relay.xp.helper.ModuleConflictArbiter
 import io.github.magisk317.relay.xp.helper.SmsCodeConflictNoticeHelper
@@ -376,7 +377,7 @@ class SmsHandlerHook : BaseHook() {
             return
         }
         val eventId = ensureEventId(intent)
-        val runtime = runtimeSession.currentOrResolveWithFallback(param.thisObject)
+        val runtime = ensureRuntimeForDispatch(param, receiverIndex)
         runtime?.phoneContext?.let { phoneContext ->
             HookTargetDiagnostics.logInboundSmsRuntimeHitAtInfo(
                 source = "SmsHandlerHook#dispatchIntent",
@@ -409,6 +410,7 @@ class SmsHandlerHook : BaseHook() {
                 result = if (parked) "skip" else "error",
                 reason = if (parked) "context_null_parked" else "context_null_parked_full",
                 stage = "sms_handler",
+                eventId = eventId,
                 eventIdPresent = true,
                 statusOk = false,
             )
@@ -420,6 +422,7 @@ class SmsHandlerHook : BaseHook() {
                 result = "skip",
                 reason = "shared_store_dedupe",
                 stage = "dedupe_shared",
+                eventId = eventId,
                 eventIdPresent = true,
             )
             return
@@ -434,6 +437,7 @@ class SmsHandlerHook : BaseHook() {
                 result = "skip",
                 reason = "intent_extra_dedupe",
                 stage = "dedupe_intent",
+                eventId = eventId,
                 eventIdPresent = true,
             )
             return
@@ -469,6 +473,7 @@ class SmsHandlerHook : BaseHook() {
                 else -> "handled"
             },
             stage = "sms_handler",
+            eventId = eventId,
             eventIdPresent = true,
         )
         if (outcome.shouldStopDispatch) {
@@ -507,6 +512,7 @@ class SmsHandlerHook : BaseHook() {
                         "replay_handled"
                     },
                     stage = "sms_handler_replay",
+                    eventId = entry.eventId,
                     eventIdPresent = true,
                     statusOk = !outcome.inboundBlocked,
                 )
@@ -514,6 +520,63 @@ class SmsHandlerHook : BaseHook() {
                 XLog.e(message = "Pending sms replay failed: event_id=%s %s", entry.eventId, it.message ?: "unknown")
             }
         }
+    }
+
+    private fun ensureRuntimeForDispatch(param: MethodHookParam, receiverIndex: Int): SmsHookRuntimeContext? {
+        runtimeSession.currentOrResolve()?.let { return it }
+        XLog.w(
+            message = "SmsHandlerHook dispatch runtime missing, attempt recovery: owner=%s receiverIndex=%d argCount=%d",
+            param.thisObject?.javaClass?.name ?: "<none>",
+            receiverIndex,
+            param.args.size,
+        )
+        val recovered = resolveDispatchPhoneContext(param, receiverIndex) ?: run {
+            XLog.e(
+                message = "SmsHandlerHook dispatch runtime recovery skipped: no phone context owner=%s receiverIndex=%d argCount=%d",
+                param.thisObject?.javaClass?.name ?: "<none>",
+                receiverIndex,
+                param.args.size,
+            )
+            return null
+        }
+        val recoveredPhoneContext = recovered.context
+        XLog.w(
+            message = "SmsHandlerHook dispatch runtime recovery context: source=%s package=%s process=%s",
+            recovered.source,
+            recoveredPhoneContext.packageName,
+            recoveredPhoneContext.applicationInfo?.processName ?: recoveredPhoneContext.packageName,
+        )
+        val outcome = constructorInitializer.handle(recoveredPhoneContext)
+        if (!outcome.initialized) {
+            XLog.e(
+                message = "SmsHandlerHook dispatch runtime recovery failed: source=%s reason=%s package=%s",
+                recovered.source,
+                outcome.stopReason ?: "unknown",
+                recoveredPhoneContext.packageName,
+            )
+            return null
+        }
+        return runtimeSession.currentOrResolve().also { runtime ->
+            if (runtime != null) {
+                XLog.w(
+                    message = "SmsHandlerHook dispatch runtime recovered: source=%s package=%s process=%s",
+                    recovered.source,
+                    runtime.phoneContext.packageName,
+                    runtime.phoneContext.applicationInfo?.processName ?: runtime.phoneContext.packageName,
+                )
+            }
+        }
+    }
+
+    private fun resolveDispatchPhoneContext(param: MethodHookParam, receiverIndex: Int): SmsHookContextRecovery.RecoveredContext? {
+        SmsHookContextRecovery.resolveFirst(
+            param.thisObject to "handler",
+            param.args.getOrNull(receiverIndex) to "receiver",
+        )?.let { return it }
+        param.args.forEachIndexed { index, arg ->
+            SmsHookContextRecovery.resolve(arg, "arg[$index]")?.let { return it }
+        }
+        return null
     }
 
     private fun scheduleBlacklistDelete(pluginContext: Context, phoneContext: Context, smsMsg: SmsMsg) {
@@ -554,10 +617,6 @@ class SmsHandlerHook : BaseHook() {
             return
         }
         if (!runCatching { XpPrefs.isEnabled(pluginContext) }.getOrDefault(false)) {
-            return
-        }
-        if (!runCatching { XpPrefs.mobileAutomationAllowed(pluginContext) }.getOrDefault(false)) {
-            XLog.i("Mobile entitlement gate skipped dispatch-chain side effects")
             return
         }
         val eventId = SmsIntentHookSupport.ensureEventId(intent)
@@ -718,6 +777,7 @@ class SmsHandlerHook : BaseHook() {
         eventIdPresent: Boolean = false,
         statusOk: Boolean = true,
         errorClass: String? = null,
+        eventId: String? = null,
     ) {
         val extra = buildMap {
             if (!errorClass.isNullOrBlank()) {
@@ -731,6 +791,7 @@ class SmsHandlerHook : BaseHook() {
             reason = reason,
             source = "sms_handler",
             msgType = "sms",
+            eventId = eventId,
             eventIdPresent = eventIdPresent,
             statusOk = statusOk,
             extra = extra,

@@ -10,6 +10,7 @@ import io.github.magisk317.relay.android.prefs.PrefsReader
 import io.github.magisk317.smscode.xposed.hook.telephony.SmsHookRuntimeSession
 import io.github.magisk317.smscode.xposed.hook.telephony.SmsHookCapabilities
 import io.github.magisk317.xposed.logging.XLog
+import io.github.magisk317.xposed.runtime.HookHeartbeatDispatcher
 
 /**
  * xinyi 侧的统一宿主能力适配器。
@@ -63,15 +64,17 @@ internal object XinyiHookHostCapabilities : SmsHookCapabilities {
         source: String,
         verboseLogging: Boolean,
     ) {
-        val processContext = resolveProcessContext(context) ?: return
-        XpHookDiagnostics.recordSmsHookHeartbeat(
-            context = processContext,
-            packageName = packageName,
-            processName = processName,
-            source = source,
-            verboseLogging = verboseLogging,
-            moduleVersion = BuildConfig.MODULE_VERSION,
-        )
+        HookHeartbeatDispatcher.dispatch(key = "$packageName/$processName") {
+            val processContext = resolveProcessContext(context) ?: return@dispatch
+            XpHookDiagnostics.recordSmsHookHeartbeat(
+                context = processContext,
+                packageName = packageName,
+                processName = processName,
+                source = source,
+                verboseLogging = verboseLogging,
+                moduleVersion = BuildConfig.MODULE_VERSION,
+            )
+        }
     }
 
     override fun recordCallNotificationSource(

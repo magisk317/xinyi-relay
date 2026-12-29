@@ -80,6 +80,18 @@ object XpDispatchCoordinator {
         )
     }
 
+    fun dispatchMmsNotification(
+        context: Context,
+        intent: Intent,
+        sentFromUid: Int?,
+    ): XpSmsHookDispatchResult {
+        return runtimeBridge.dispatchMmsNotification(
+            context = context,
+            intent = intent,
+            sentFromUid = sentFromUid,
+        )
+    }
+
     private fun XpPreparedSmsHookDispatch.toXpPreparedDispatch(): PreparedSmsHookDispatch {
         return PreparedSmsHookDispatch(
             prepared = this,

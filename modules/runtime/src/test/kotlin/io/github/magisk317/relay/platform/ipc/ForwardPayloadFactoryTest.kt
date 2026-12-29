@@ -1,6 +1,7 @@
 package io.github.magisk317.relay.platform.ipc
 
 import android.os.Bundle
+import androidx.core.os.BundleCompat
 import io.github.magisk317.relay.testing.relaxedIntent
 import io.github.magisk317.relay.testing.runtimeSmsMsg
 import io.github.magisk317.relay.testing.stubByteArrayExtra
@@ -8,12 +9,26 @@ import io.github.magisk317.relay.testing.stubSimRouting
 import io.github.magisk317.relay.testing.stubStringExtra
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkStatic
+import io.mockk.unmockkStatic
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import io.github.magisk317.forward.runtime.ingress.ForwardBroadcastContract
 
 class ForwardPayloadFactoryTest {
+
+    @BeforeEach
+    fun mockBundleCompat() {
+        mockkStatic(BundleCompat::class)
+    }
+
+    @AfterEach
+    fun unmockBundleCompat() {
+        unmockkStatic(BundleCompat::class)
+    }
 
     @Test
     fun ensureSmsEventId_reusesExistingValue() {
@@ -110,7 +125,7 @@ class ForwardPayloadFactoryTest {
             subId = 8,
         )
 
-        val payload = ForwardPayloadFactory.mmsPayload(sourceIntent, receivedAt = 123L)
+        val payload = checkNotNull(ForwardPayloadFactory.mmsPayload(sourceIntent, receivedAt = 123L))
 
         assertEquals("10086", payload.sender)
         assertEquals("Picture\nhttp://mms.example/message\ntx-1", payload.body)
@@ -127,7 +142,7 @@ class ForwardPayloadFactoryTest {
         val sourceIntent = relaxedIntent()
         sourceIntent.stubByteArrayExtra("data", byteArrayOf(0x8c.toByte(), 0x82.toByte(), 0x98.toByte()))
 
-        val payload = ForwardPayloadFactory.mmsPayload(sourceIntent, receivedAt = 456L)
+        val payload = checkNotNull(ForwardPayloadFactory.mmsPayload(sourceIntent, receivedAt = 456L))
 
         assertEquals("MMS", payload.sender)
         assertEquals("MMS received (PDU metadata unavailable)", payload.body)
@@ -140,7 +155,7 @@ class ForwardPayloadFactoryTest {
         val sourceIntent = relaxedIntent()
         sourceIntent.stubByteArrayExtra("data", mmsNotificationPduFixture())
 
-        val payload = ForwardPayloadFactory.mmsPayload(sourceIntent, receivedAt = 789L)
+        val payload = checkNotNull(ForwardPayloadFactory.mmsPayload(sourceIntent, receivedAt = 789L))
 
         assertEquals("15551234", payload.sender)
         assertEquals("你好\nhttp://mmsc.test/m/42\ntx-123", payload.body)
@@ -156,10 +171,25 @@ class ForwardPayloadFactoryTest {
         firstIntent.stubByteArrayExtra("data", rawPdu)
         secondIntent.stubByteArrayExtra("data", rawPdu)
 
-        val firstPayload = ForwardPayloadFactory.mmsPayload(firstIntent, receivedAt = 100L)
-        val secondPayload = ForwardPayloadFactory.mmsPayload(secondIntent, receivedAt = 200L)
+        val firstPayload = checkNotNull(ForwardPayloadFactory.mmsPayload(firstIntent, receivedAt = 100L))
+        val secondPayload = checkNotNull(ForwardPayloadFactory.mmsPayload(secondIntent, receivedAt = 200L))
 
         assertEquals(firstPayload.eventId, secondPayload.eventId)
+    }
+
+    @Test
+    fun mmsPayload_skipsNonNotificationPduTypesEvenWithExtras() {
+        val sourceIntent = relaxedIntent()
+        // X-Mms-Message-Type 0x80 = m-send-report.ind (not a notification).
+        sourceIntent.stubByteArrayExtra(
+            "data",
+            byteArrayOf(0x8c.toByte(), 0x80.toByte(), 0x8d.toByte(), 0x90.toByte()),
+        )
+        sourceIntent.stubStringExtra("subject", "Picture")
+
+        val payload = ForwardPayloadFactory.mmsPayload(sourceIntent, receivedAt = 123L)
+
+        assertTrue(payload == null)
     }
 
     @Test
@@ -193,11 +223,10 @@ class ForwardPayloadFactoryTest {
         assertEquals("ringing", callPayload.callStage)
     }
 
-    @Suppress("DEPRECATION")
     private fun relaxedIntentWithPdus(pdus: Array<ByteArray>) = relaxedIntent().also { intent ->
         intent.stubStringExtra(ForwardBroadcastContract.EXTRA_EVENT_ID, null)
         val extras = mockk<Bundle>()
-        every { extras.get("pdus") } returns pdus
+        every { BundleCompat.getSerializable(extras, "pdus", Array<ByteArray>::class.java) } returns pdus
         every { intent.extras } returns extras
     }
 }

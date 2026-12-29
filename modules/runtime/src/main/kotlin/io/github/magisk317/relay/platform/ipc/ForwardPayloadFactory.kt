@@ -1,6 +1,7 @@
 package io.github.magisk317.relay.platform.ipc
 
 import android.content.Intent
+import androidx.core.os.BundleCompat
 import io.github.magisk317.xposed.logging.XLog
 import io.github.magisk317.smscode.runtime.verification.SmsIntentHookSupport
 import io.github.magisk317.relay.android.data.db.legacy.entity.LegacySmsMsg as SmsMsg
@@ -75,12 +76,23 @@ object ForwardPayloadFactory {
         ).withSimRoutingFrom(sourceIntent)
     }
 
-    fun mmsPayload(intent: Intent, receivedAt: Long = System.currentTimeMillis()): ForwardBroadcastPayload {
+    /**
+     * Builds the forwarded payload for a `WAP_PUSH_RECEIVED` MMS notification:
+     * sender/subject/content-location/transaction from the intent extras first,
+     * falling back to the M-Notification.ind PDU metadata. The referenced MMS
+     * content is never downloaded. Returns null when the PDU parses to a
+     * message type that is not a notification (delivery/read reports and
+     * other carrier pushes must not be forwarded).
+     */
+    fun mmsPayload(intent: Intent, receivedAt: Long = System.currentTimeMillis()): ForwardBroadcastPayload? {
         val rawPdu = intent.getByteArrayExtra(EXTRA_MMS_DATA)
         val rawPduHash = rawPdu?.takeIf { it.isNotEmpty() }?.contentHashCode()?.toString(EVENT_ID_HASH_RADIX)
         val parseResult = rawPdu?.takeIf { it.isNotEmpty() }?.let(MmsNotificationPduParser::parse)
         val parsedMms = (parseResult as? MmsNotificationPduParser.Result.Parsed)?.metadata
         logMmsParseDiagnostics(parseResult)
+        if (parseResult is MmsNotificationPduParser.Result.Unsupported) {
+            return null
+        }
         val sender = intent.firstNonBlankStringExtra(
             EXTRA_MMS_FROM,
             EXTRA_MMS_ADDRESS,
@@ -144,7 +156,7 @@ object ForwardPayloadFactory {
                 }
             }
             is MmsNotificationPduParser.Result.Unsupported -> XLog.w(
-                message = "MMS PDU type unsupported: messageType=0x%s; using intent metadata or safe fallback",
+                message = "MMS PDU type unsupported: messageType=0x%s; skipping forward",
                 result.messageType.toString(16),
             )
             is MmsNotificationPduParser.Result.Malformed -> XLog.w(
@@ -177,12 +189,14 @@ object ForwardPayloadFactory {
         return listOfNotNull(pduHash) + if (pduHash == null) smsMsg.stableSmsEventParts() else emptyList()
     }
 
-    @Suppress("DEPRECATION")
     private fun Intent.smsPduHash(): String? {
-        val rawPdus = extras?.get("pdus") as? Array<*> ?: return null
-        val pduHashes = rawPdus.mapNotNull { (it as? ByteArray)?.contentHashCode()?.toString(EVENT_ID_HASH_RADIX) }
-        if (pduHashes.isEmpty() || pduHashes.size != rawPdus.size) return null
-        return pduHashes.joinToString(separator = "_")
+        val rawPdus = extras?.let { bundle ->
+            BundleCompat.getSerializable(bundle, "pdus", Array<ByteArray>::class.java)
+        } ?: return null
+        if (rawPdus.isEmpty()) return null
+        return rawPdus.joinToString(separator = "_") {
+            it.contentHashCode().toString(EVENT_ID_HASH_RADIX)
+        }
     }
 
     private fun Intent.firstNonBlankStringExtra(vararg names: String): String? {
