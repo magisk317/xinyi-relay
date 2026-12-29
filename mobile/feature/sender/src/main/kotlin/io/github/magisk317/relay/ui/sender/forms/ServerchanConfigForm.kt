@@ -9,6 +9,7 @@ private val ServerchanVisibleFields = listOf(
     SchemaSenderFormFieldSpec(
         name = "sendKey",
         labelRes = R.string.sender_form_label_send_key,
+        supportingTextRes = R.string.sender_form_send_key_supporting_text,
     ),
     SchemaSenderFormFieldSpec(
         name = "channel",

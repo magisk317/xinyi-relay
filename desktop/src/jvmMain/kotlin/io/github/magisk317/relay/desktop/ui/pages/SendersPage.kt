@@ -79,7 +79,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import io.github.magisk317.relay.desktop.platform.DesktopLog
 
 /** Sender types the webUI offers in the new-sender picker, in webUI order. */
-private val SENDER_TYPE_OPTIONS = listOf(3, 4, 5, 9, 13, 7, 16, 18, 19, 11, 10, 0, 12, 1, 2, 6, 8, 14, 15)
+private val SENDER_TYPE_OPTIONS = listOf(3, 4, 5, 9, 13, 7, 16, 18, 19, 20, 21, 22, 23, 11, 10, 0, 12, 1, 2, 6, 8, 14, 15)
 
 private val SENDER_TYPE_TRANSLATION_KEYS = mapOf(
     0 to "senders.type.dingtalkGroup",
@@ -104,6 +104,8 @@ private val SENDER_TYPE_TRANSLATION_KEYS = mapOf(
     19 to "senders.type.matrix",
     20 to "senders.type.qqBot",
     21 to "senders.type.wechatClawBot",
+    22 to "senders.type.wpush",
+    23 to "senders.type.wxpusher",
 )
 
 /** Same translation table the webUI's translateSenderType uses. */

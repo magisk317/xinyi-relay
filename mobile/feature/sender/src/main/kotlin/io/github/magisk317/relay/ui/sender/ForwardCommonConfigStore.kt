@@ -13,6 +13,7 @@ import android.os.Build
 import io.github.magisk317.forward.contract.constant.MessageType
 import io.github.magisk317.relay.android.platform.icon.AppIconEncoder
 import io.github.magisk317.forward.engine.model.CallTypeLabelFormatter
+import io.github.magisk317.forward.engine.service.TemplateSyntax
 import io.github.magisk317.xposed.contract.sim.SimSlotLabelFormatter
 import io.github.magisk317.forward.contract.model.ForwardCommonConfig
 import io.github.magisk317.forward.engine.model.MsgInfo
@@ -176,10 +177,7 @@ IP地址列表：{{IP_LIST}}
             "APP_ICON" to renderedMsgInfo.appIcon,
         )
 
-        var rendered = template
-        variables.forEach { (name, value) ->
-            rendered = rendered.replace("{{$name}}", value)
-        }
+        var rendered = TemplateSyntax.renderTags(template, variables)
         rendered = adaptTemplateForMessageType(rendered, messageType)
         val cleaned = removeEmptyValueLines(rendered)
         return renderedMsgInfo.copy(content = cleaned)

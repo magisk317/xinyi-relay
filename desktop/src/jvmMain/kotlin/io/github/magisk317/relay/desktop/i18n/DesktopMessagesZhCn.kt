@@ -264,6 +264,8 @@ internal val zhCn: Map<String, String> = mapOf(
     "senders.type.yunhu" to "云湖",
     "senders.type.qqBot" to "QQ机器人",
     "senders.type.wechatClawBot" to "微信ClawBot",
+    "senders.type.wpush" to "WPUSH",
+    "senders.type.wxpusher" to "WxPusher",
     "settings.title" to "设置",
     "settings.description" to "设置分类处理方式，并查看来源和通道概况。",
     "settings.loadingTitle" to "正在加载设置",

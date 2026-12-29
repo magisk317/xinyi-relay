@@ -126,6 +126,28 @@ class RuntimeRecordFacadeTest {
     }
 
     @Test
+    fun persistSmsForwardResult_allSenderFailures_arePersistedAsFailed() = runBlocking {
+        val context = relaxedContext()
+        val forwardFixture = forwardDatabaseFixture()
+        val forwardEventDao = forwardFixture.forwardEventDao
+        val database = smsMsgDatabaseFixture().database
+        val existing = runtimeForwardEvent(id = 10L, sender = "1068", body = "code 123456", date = 100L)
+        coEvery { forwardEventDao.getByFingerprint("1068", "code 123456", 100L, ForwardEventEntity.MSG_TYPE_SMS) } returns existing
+        var updatedArg: ForwardEventEntity? = null
+        coEvery { forwardEventDao.update(any()) } coAnswers { updatedArg = firstArg() }
+
+        val facade = RuntimeRecordFacade(context = context, db = database, forwardDb = forwardFixture.database)
+        facade.persistSmsForwardResult(
+            smsMsg = runtimeSmsMsg(id = 10L, sender = "1068", body = "code 123456", date = 100L),
+            success = false,
+            target = "Webhook",
+            message = "all senders failed",
+        )
+
+        assertEquals(ForwardEventEntity.FORWARD_STATUS_FAILED, requireNotNull(updatedArg).forwardStatus)
+    }
+
+    @Test
     fun persistSmsHookDispatchFailure_usesDefaultTargetAndFailedStatus() = runBlocking {
         val context = relaxedContext()
         val forwardFixture = forwardDatabaseFixture()
