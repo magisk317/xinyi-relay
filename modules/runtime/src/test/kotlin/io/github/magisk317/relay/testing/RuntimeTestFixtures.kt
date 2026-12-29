@@ -18,7 +18,12 @@ data class RuntimeDatabaseFixture(
     val smsBlacklistHitDao: SmsBlacklistHitDao,
 )
 
-fun relaxedContext(): Context = mockk(relaxed = true)
+fun relaxedContext(): Context {
+    lateinit var context: Context
+    context = mockk(relaxed = true)
+    every { context.applicationContext } returns context
+    return context
+}
 
 fun strictContext(): Context = mockk()
 

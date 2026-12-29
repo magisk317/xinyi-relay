@@ -82,7 +82,7 @@ class ConfigMutationsTest {
             listOf(SenderSubscription.SMS_CODE, SenderSubscription.SMS_PLAIN, SenderSubscription.CALL_NOTIFY),
             root.senders.single().subscriptions,
         )
-        assertEquals(listOf(SenderSubscription.SMS_PLAIN), root.rules.single().senderList?.single()?.subscriptions)
+        assertEquals(listOf(SenderSubscription.SMS_PLAIN), root.rules.single().senderList.single().subscriptions)
         assertEquals(
             listOf("ENABLED", "DISABLED", "UNCONFIGURED"),
             root.deviceAppInfos.getValue("7").map { it.sourceMode.name },

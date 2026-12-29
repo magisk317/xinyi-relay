@@ -4,6 +4,7 @@ import io.github.magisk317.forward.db.ForwardDatabase
 import io.github.magisk317.forward.db.ForwardEventDao
 import io.github.magisk317.forward.db.ForwardMetaDao
 import io.github.magisk317.forward.db.ForwardMetaEntity
+import io.github.magisk317.forward.db.SenderDispatchLogDao
 import io.github.magisk317.relay.android.data.db.ForwardLegacyImporter
 import io.github.magisk317.relay.android.data.db.entity.SenderDispatchLog
 import io.github.magisk317.relay.android.data.db.legacy.LegacyConfigRows
@@ -13,23 +14,23 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.mockkObject
-import io.mockk.unmockkAll
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
-import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.parallel.Execution
+import org.junit.jupiter.api.parallel.ExecutionMode
 
 /**
  * The readiness gate must fail closed: a parity or I/O failure has to record the stage
  * that broke and rethrow, so readers never see a half-populated forward store. On full
  * success the legacy source is marked drained and its tables are dropped.
  */
+@Execution(ExecutionMode.SAME_THREAD)
 class ForwardDatabaseBootstrapperTest {
 
     private class FakeLegacySource : LegacyMigrationSource {
@@ -54,6 +55,7 @@ class ForwardDatabaseBootstrapperTest {
     private lateinit var target: ForwardDatabase
     private lateinit var eventDao: ForwardEventDao
     private lateinit var metaDao: ForwardMetaDao
+    private lateinit var dispatchLogDao: SenderDispatchLogDao
 
     @BeforeEach
     fun setUp() {
@@ -61,13 +63,10 @@ class ForwardDatabaseBootstrapperTest {
         target = mockk(relaxed = true)
         eventDao = mockk(relaxed = true)
         metaDao = mockk(relaxed = true)
+        dispatchLogDao = mockk(relaxed = true)
         every { target.forwardEventDao() } returns eventDao
         every { target.forwardMetaDao() } returns metaDao
-    }
-
-    @AfterEach
-    fun tearDown() {
-        unmockkAll()
+        every { target.senderDispatchLogDao() } returns dispatchLogDao
     }
 
     /**
@@ -122,18 +121,8 @@ class ForwardDatabaseBootstrapperTest {
     fun `import fails closed and records the failing stage when event parity breaks`() = runBlocking {
         source.smsMsgs = listOf(SmsMsg(id = 1, sender = "1068", body = "code 123456", date = 100L))
         coEvery { eventDao.count() } returns 0
-        mockkObject(ForwardLegacyImporter)
-        coEvery {
-            ForwardLegacyImporter.importAll(any(), any(), target)
-        } returns ForwardLegacyImporter.ImportReport(
-            eventsImported = 0,
-            dispatchLogsImported = 0,
-            parity = ForwardLegacyImporter.ParityReport(
-                eventCountMatches = false,
-                dispatchLogCountMatches = false,
-                firstEventMismatch = "missing event for legacy id=1",
-            ),
-        )
+        coEvery { eventDao.insertAll(any()) } returns emptyList()
+        coEvery { dispatchLogDao.insertAll(any()) } returns emptyList()
 
         val error = assertThrows(IllegalStateException::class.java) {
             runBlocking { ForwardDatabaseBootstrapper.importLegacyData(source, target) }
