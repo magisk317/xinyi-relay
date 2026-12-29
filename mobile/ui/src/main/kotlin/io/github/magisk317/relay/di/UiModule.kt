@@ -1,12 +1,11 @@
 package io.github.magisk317.relay.di
 
 import io.github.magisk317.relay.mobileui.BuildConfig
-import io.github.magisk317.forward.security.CiUpdateGateVault
 import io.github.magisk317.relay.ui.backup.CloudBackupViewModel
 import io.github.magisk317.relay.ui.record.CodeRecordViewModel
 import io.github.magisk317.relay.ui.rule.RuleViewModel
 import io.github.magisk317.relay.ui.home.forward.ForwardFilterViewModel
-import io.github.magisk317.relay.ui.home.overview.OverviewViewModel
+import io.github.magisk317.relay.ui.home.overview.overviewKoinModule
 import io.github.magisk317.relay.ui.home.scheduled.ScheduledReminderViewModel
 import io.github.magisk317.relay.ui.scheduled.ScheduledTaskViewModel
 import io.github.magisk317.relay.ui.sender.SenderViewModel
@@ -29,7 +28,7 @@ import io.github.magisk317.relay.ui.setup.SetupViewModel
 
 val uiModule = module {
     viewModelOf(::AppConfigViewModel)
-    viewModelOf(::OverviewViewModel)
+    includes(overviewKoinModule)
     viewModelOf(::SettingsViewModel)
     viewModelOf(::CodeRecordViewModel)
     viewModelOf(::RuleViewModel)
@@ -83,10 +82,6 @@ val uiModule = module {
             checker = checker,
             downloader = downloader,
             fileProviderAuthority = "${context.packageName}.files",
-            // Seal the activation on the way into an install. An upgrade is the one
-            // moment the next build may not be able to re-activate itself, and that
-            // risk is the same on every track, so this is not gated on provenance.
-            onBackupBeforeInstall = { CiUpdateGateVault.backup(context) },
             // 规则在 kit，值在本仓：未设置即 kit 默认（开/不限 Wi-Fi），商店包整条通道交给商店。
             startupCheckFacts = {
                 val dataSource = get<PreferenceDataSource>()

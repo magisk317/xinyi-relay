@@ -42,6 +42,12 @@ private val WebhookVisibleFields = listOf(
         minLines = 2,
     ),
     SchemaSenderFormFieldSpec(
+        name = "channelRegex",
+        labelRes = R.string.sender_form_label_channel_regex_optional,
+        supportingTextRes = R.string.sender_form_channel_regex_hint,
+        minLines = 3,
+    ),
+    SchemaSenderFormFieldSpec(
         name = "clientCert",
         labelRes = R.string.sender_form_label_client_cert_optional,
         supportingTextRes = R.string.sender_form_client_cert_example,

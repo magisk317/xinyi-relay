@@ -62,12 +62,10 @@ import io.github.magisk317.relay.ui.home.relayconfig.InterceptScreen
 import io.github.magisk317.relay.ui.home.relayconfig.RelayConfigScreen
 import io.github.magisk317.relay.ui.home.relayconfig.RemoteAgentScreen
 import io.github.magisk317.relay.ui.home.scheduled.ScheduledReminderScreen
-import io.github.magisk317.relay.ui.home.settings.AdvancedScreen
 import io.github.magisk317.relay.ui.home.settings.DeviceControlScreen
 import io.github.magisk317.relay.ui.home.settings.DiagnosticsScreen
 import io.github.magisk317.relay.ui.home.settings.SettingsHomeScreen
 import io.github.magisk317.relay.ui.home.verification.VerificationSettingsScreen
-import io.github.magisk317.relay.ui.nav.AdvancedRoute
 import io.github.magisk317.relay.ui.nav.AppConfigDetailRoute
 import io.github.magisk317.relay.ui.nav.AppForwardFilterRoute
 import io.github.magisk317.relay.ui.nav.AppNotifySenderBindingRoute
@@ -75,14 +73,14 @@ import io.github.magisk317.relay.ui.nav.AppRoutingRoute
 import io.github.magisk317.relay.ui.nav.AppsManageRoute
 import io.github.magisk317.relay.ui.nav.AppsRoute
 import io.github.magisk317.relay.ui.nav.BlacklistHitsRoute
-import io.github.magisk317.relay.ui.nav.CloudBackupRoute
+import io.github.magisk317.relay.ui.nav.BackgroundTasksRoute
+import io.github.magisk317.relay.ui.nav.BackupRestoreRoute
 import io.github.magisk317.relay.ui.nav.DeviceControlRoute
 import io.github.magisk317.relay.ui.nav.DiagnosticsRoute
 import io.github.magisk317.relay.ui.nav.ForwardKeepAliveRoute
 import io.github.magisk317.relay.ui.nav.GlobalForwardFilterRoute
 import io.github.magisk317.relay.ui.nav.InterceptRoute
 import io.github.magisk317.relay.ui.nav.OverviewRoute
-import io.github.magisk317.relay.ui.nav.ROUTE_ORIGIN_ADVANCED
 import io.github.magisk317.relay.ui.nav.ROUTE_ORIGIN_APPS
 import io.github.magisk317.relay.ui.nav.ROUTE_ORIGIN_SETTINGS
 import io.github.magisk317.relay.ui.nav.RecordsRoute
@@ -133,27 +131,25 @@ internal enum class NavigationSection {
     OVERVIEW,
     APPS,
     RECORDS,
-    ADVANCED,
     SETTINGS,
 }
 
 internal const val BENCHMARK_TAB_OVERVIEW = "xinyi_benchmark_tab_overview"
 internal const val BENCHMARK_TAB_APPS = "xinyi_benchmark_tab_apps"
 internal const val BENCHMARK_TAB_RECORDS = "xinyi_benchmark_tab_records"
-internal const val BENCHMARK_TAB_ADVANCED = "xinyi_benchmark_tab_advanced"
 internal const val BENCHMARK_TAB_SETTINGS = "xinyi_benchmark_tab_settings"
 internal const val BENCHMARK_RECORDS_SWIPE_ZONE = "xinyi_benchmark_records_swipe_zone"
 internal const val BENCHMARK_NAV_OVERVIEW = "xinyi_benchmark_nav_overview"
 internal const val BENCHMARK_NAV_APPS = "xinyi_benchmark_nav_apps"
 internal const val BENCHMARK_NAV_RECORDS = "xinyi_benchmark_nav_records"
-internal const val BENCHMARK_NAV_ADVANCED = "xinyi_benchmark_nav_advanced"
 internal const val BENCHMARK_NAV_SETTINGS = "xinyi_benchmark_nav_settings"
 
 internal fun sectionFromOrigin(origin: String): NavigationSection {
+    // Legacy "advanced" origins restored from a saved back stack land on the settings
+    // tab, which now owns the former advanced entries.
     return when (origin) {
-        ROUTE_ORIGIN_SETTINGS -> NavigationSection.SETTINGS
         ROUTE_ORIGIN_APPS -> NavigationSection.APPS
-        else -> NavigationSection.ADVANCED
+        else -> NavigationSection.SETTINGS
     }
 }
 
@@ -164,19 +160,20 @@ internal fun resolveSection(entry: NavBackStackEntry?): NavigationSection {
         destination.hasRoute(AppsRoute::class) -> NavigationSection.APPS
         destination.hasRoute(AppsManageRoute::class) -> NavigationSection.APPS
         destination.hasRoute(RecordsRoute::class) -> NavigationSection.RECORDS
-        destination.hasRoute(AdvancedRoute::class) -> NavigationSection.ADVANCED
         destination.hasRoute(SettingsRoute::class) -> NavigationSection.SETTINGS
         destination.hasRoute(ThemeSettingsRoute::class) -> NavigationSection.SETTINGS
         destination.hasRoute(VerificationSettingsRoute::class) -> NavigationSection.SETTINGS
         destination.hasRoute(RemoteAgentRoute::class) -> NavigationSection.SETTINGS
         destination.hasRoute(DeviceControlRoute::class) -> NavigationSection.SETTINGS
+        destination.hasRoute(BackgroundTasksRoute::class) -> NavigationSection.SETTINGS
+        destination.hasRoute(BackupRestoreRoute::class) -> NavigationSection.SETTINGS
         destination.hasRoute(DiagnosticsRoute::class) -> NavigationSection.SETTINGS
-        destination.hasRoute(InterceptRoute::class) -> NavigationSection.ADVANCED
-        destination.hasRoute(BlacklistHitsRoute::class) -> NavigationSection.ADVANCED
-        destination.hasRoute(ScheduledReminderRoute::class) -> NavigationSection.ADVANCED
-        destination.hasRoute(ScheduledTasksRoute::class) -> NavigationSection.ADVANCED
-        destination.hasRoute(ScheduledTaskConfigRoute::class) -> NavigationSection.ADVANCED
-        destination.hasRoute(ForwardKeepAliveRoute::class) -> NavigationSection.ADVANCED
+        destination.hasRoute(InterceptRoute::class) -> NavigationSection.SETTINGS
+        destination.hasRoute(BlacklistHitsRoute::class) -> NavigationSection.SETTINGS
+        destination.hasRoute(ScheduledReminderRoute::class) -> NavigationSection.SETTINGS
+        destination.hasRoute(ScheduledTasksRoute::class) -> NavigationSection.SETTINGS
+        destination.hasRoute(ScheduledTaskConfigRoute::class) -> NavigationSection.SETTINGS
+        destination.hasRoute(ForwardKeepAliveRoute::class) -> NavigationSection.SETTINGS
         destination.hasRoute(RelayConfigRoute::class) ->
             sectionFromOrigin(entry.toRoute<RelayConfigRoute>().origin)
         destination.hasRoute(SendersRoute::class) ->
@@ -205,7 +202,6 @@ internal fun resolveSection(entry: NavBackStackEntry?): NavigationSection {
             sectionFromOrigin(entry.toRoute<SmsCodeRuleEditorRoute>().origin)
         destination.hasRoute(SmsCodeRuleSourceRoute::class) ->
             sectionFromOrigin(entry.toRoute<SmsCodeRuleSourceRoute>().origin)
-        destination.hasRoute(CloudBackupRoute::class) -> NavigationSection.SETTINGS
         destination.hasRoute(GlobalForwardFilterRoute::class) ->
             sectionFromOrigin(entry.toRoute<GlobalForwardFilterRoute>().origin)
         destination.hasRoute(SenderTypeRoute::class) ->
@@ -219,8 +215,7 @@ internal fun resolveTabIndex(entry: NavBackStackEntry?): Int {
         NavigationSection.OVERVIEW -> 0
         NavigationSection.APPS -> 1
         NavigationSection.RECORDS -> 2
-        NavigationSection.ADVANCED -> 3
-        NavigationSection.SETTINGS -> 4
+        NavigationSection.SETTINGS -> 3
     }
 }
 
@@ -229,7 +224,6 @@ internal fun shouldShowCompactBottomBar(destination: NavDestination?): Boolean {
     return destination.hasRoute(OverviewRoute::class) ||
         destination.hasRoute(AppsRoute::class) ||
         destination.hasRoute(RecordsRoute::class) ||
-        destination.hasRoute(AdvancedRoute::class) ||
         destination.hasRoute(SettingsRoute::class)
 }
 

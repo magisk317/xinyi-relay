@@ -65,7 +65,6 @@ class XinyiMacrobenchmark {
     ) {
         openTopLevelTab(BENCHMARK_NAV_APPS, BENCHMARK_TAB_APPS)
         openTopLevelTab(BENCHMARK_NAV_RECORDS, BENCHMARK_TAB_RECORDS)
-        openTopLevelTab(BENCHMARK_NAV_ADVANCED, BENCHMARK_TAB_ADVANCED)
         openTopLevelTab(BENCHMARK_NAV_SETTINGS, BENCHMARK_TAB_SETTINGS)
         openTopLevelTab(BENCHMARK_NAV_OVERVIEW, BENCHMARK_TAB_OVERVIEW)
     }
@@ -87,11 +86,9 @@ class XinyiMacrobenchmark {
         // horizontal dismiss gesture while the surrounding page remains pager-owned.
         device.swipeTopLevel(
             left = true,
-            expectedPageResource = BENCHMARK_TAB_ADVANCED,
+            expectedPageResource = BENCHMARK_TAB_SETTINGS,
             swipeZoneResource = BENCHMARK_RECORDS_SWIPE_ZONE,
         )
-        device.swipeTopLevel(left = true, expectedPageResource = BENCHMARK_TAB_SETTINGS)
-        device.swipeTopLevel(left = false, expectedPageResource = BENCHMARK_TAB_ADVANCED)
         device.swipeTopLevel(left = false, expectedPageResource = BENCHMARK_TAB_RECORDS)
         device.swipeTopLevel(
             left = false,
@@ -139,7 +136,8 @@ class XinyiMacrobenchmark {
         iterations = ITERATIONS,
         setupBlock = {
             startActivityAndWait()
-            openTopLevelTab(BENCHMARK_NAV_ADVANCED, BENCHMARK_TAB_ADVANCED)
+            openTopLevelTab(BENCHMARK_NAV_SETTINGS, BENCHMARK_TAB_SETTINGS)
+            device.clickResource(BENCHMARK_SETTINGS_FEATURES_CARD)
         },
     ) {
         device.clickResource(BENCHMARK_ADVANCED_RELAY_CONFIG)
@@ -211,17 +209,16 @@ class XinyiMacrobenchmark {
         const val BENCHMARK_NAV_OVERVIEW = "xinyi_benchmark_nav_overview"
         const val BENCHMARK_NAV_APPS = "xinyi_benchmark_nav_apps"
         const val BENCHMARK_NAV_RECORDS = "xinyi_benchmark_nav_records"
-        const val BENCHMARK_NAV_ADVANCED = "xinyi_benchmark_nav_advanced"
         const val BENCHMARK_NAV_SETTINGS = "xinyi_benchmark_nav_settings"
         const val BENCHMARK_TAB_OVERVIEW = "xinyi_benchmark_tab_overview"
         const val BENCHMARK_TAB_APPS = "xinyi_benchmark_tab_apps"
         const val BENCHMARK_TAB_RECORDS = "xinyi_benchmark_tab_records"
-        const val BENCHMARK_TAB_ADVANCED = "xinyi_benchmark_tab_advanced"
         const val BENCHMARK_TAB_SETTINGS = "xinyi_benchmark_tab_settings"
         const val BENCHMARK_RECORDS_SWIPE_ZONE = "xinyi_benchmark_records_swipe_zone"
         const val BENCHMARK_APPS_LIST = "xinyi_benchmark_apps_list"
         const val BENCHMARK_RECORDS_LIST = "xinyi_benchmark_records_list"
         const val BENCHMARK_ADVANCED_RELAY_CONFIG = "xinyi_benchmark_advanced_relay_config"
+        const val BENCHMARK_SETTINGS_FEATURES_CARD = "xinyi_benchmark_settings_features_card"
         const val BENCHMARK_RELAY_SENDERS = "xinyi_benchmark_relay_senders"
         const val BENCHMARK_SENDERS_LIST = "xinyi_benchmark_senders_list"
     }

@@ -31,14 +31,6 @@ class SettingsPageWorkPolicyTest {
     }
 
     @Test
-    fun advancedPage_exposesBenchmarkTagsOnlyWhileActiveAndEnabled() {
-        assertTrue(advancedPageWorkPolicy(isActive = true, benchmarkTagsEnabled = true).exposeBenchmarkTags)
-        assertFalse(advancedPageWorkPolicy(isActive = true, benchmarkTagsEnabled = false).exposeBenchmarkTags)
-        assertFalse(advancedPageWorkPolicy(isActive = false, benchmarkTagsEnabled = true).exposeBenchmarkTags)
-        assertFalse(advancedPageWorkPolicy(isActive = false, benchmarkTagsEnabled = true).enableScrolling)
-    }
-
-    @Test
     fun backupEventQueue_retainsOrderedResultsUntilCollectionResumes() {
         val queue = SettingsBackupEventQueue()
         val first = SettingsBackupEvent.BackupResult(success = false)

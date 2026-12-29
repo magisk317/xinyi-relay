@@ -28,13 +28,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material3.ExperimentalMaterial3Api
 import io.github.magisk317.uikit.common.AppSnackbarDuration
 import io.github.magisk317.uikit.common.AppSnackbarHostState
 import io.github.magisk317.uikit.common.AppSnackbarResult
-import androidx.compose.material3.SwipeToDismissBox
-import androidx.compose.material3.SwipeToDismissBoxValue
-import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -81,6 +77,9 @@ import java.util.Date
 import io.github.magisk317.uikit.text.AppText
 import io.github.magisk317.uikit.text.AppTextRole
 import io.github.magisk317.uikit.surface.AppIcon
+import io.github.magisk317.uikit.surface.AppSwipeToDismissBox
+import io.github.magisk317.uikit.surface.AppSwipeToDismissValue
+import io.github.magisk317.uikit.surface.rememberAppSwipeToDismissState
 import io.github.magisk317.uikit.surface.AppPrimaryButton
 import io.github.magisk317.uikit.surface.AppSecondaryButton
 import io.github.magisk317.uikit.surface.AppSurface
@@ -91,7 +90,6 @@ import io.github.magisk317.uikit.theme.appColor
 import io.github.magisk317.uikit.theme.AppShapeRole
 import io.github.magisk317.uikit.theme.appShape
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BlacklistHitListScreen(
     onBack: () -> Unit,
@@ -373,19 +371,19 @@ private fun BlacklistHitSwipeItem(
     onDelete: (ReadSmsBlacklistHitData) -> Unit,
     onClick: () -> Unit,
 ) {
-    val dismissState = rememberSwipeToDismissBoxState()
+    val dismissState = rememberAppSwipeToDismissState()
     LaunchedEffect(dismissState.currentValue) {
-        if (dismissState.currentValue == SwipeToDismissBoxValue.Settled) return@LaunchedEffect
+        if (dismissState.currentValue == AppSwipeToDismissValue.Settled) return@LaunchedEffect
         onDelete(hit)
-        dismissState.reset()
+        dismissState.snapTo(AppSwipeToDismissValue.Settled)
     }
 
-    SwipeToDismissBox(
+    AppSwipeToDismissBox(
         state = dismissState,
         enableDismissFromStartToEnd = true,
         enableDismissFromEndToStart = true,
-        backgroundContent = {
-            val fromStart = dismissState.dismissDirection == SwipeToDismissBoxValue.StartToEnd
+        backgroundContent = { dismissDirection ->
+            val fromStart = dismissDirection == AppSwipeToDismissValue.StartToEnd
             Box(
                 modifier = Modifier
                     .fillMaxSize()

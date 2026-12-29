@@ -274,8 +274,6 @@ class LocalConfigRepositoryImpl(
             settingsRepository.saveCallNotifyTemplate(payload.callNotifyTemplate)
             settingsRepository.updateOverviewSettings(
                 OverviewSettingsUpdate(
-                    cardOrder = payload.overview.cardOrder,
-                    enabledCardIds = payload.overview.enabledCardIds,
                     chartType = payload.overview.chartType,
                     chartWindow = payload.overview.chartWindow,
                 ),

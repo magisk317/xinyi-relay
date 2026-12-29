@@ -12,7 +12,6 @@ import io.github.magisk317.relay.contract.constant.RelayAppConst as Const
 import io.github.magisk317.relay.contract.constant.RelayPrefConst as PrefConst
 import io.github.magisk317.relay.contract.constant.PrefRestoreTypeRegistry
 import io.github.magisk317.relay.contract.constant.PrefValueType
-import io.github.magisk317.smscode.runtime.common.utils.StorageUtils
 import io.github.magisk317.smscode.runtime.common.utils.BrowserUtils
 import io.github.magisk317.xposed.logging.XLog
 import androidx.core.content.pm.ShortcutInfoCompat
@@ -60,7 +59,7 @@ sealed class SettingsEvent {
     data class ShowSnackbar(val message: String) : SettingsEvent()
 }
 
-internal sealed class SettingsBackupEvent {
+sealed class SettingsBackupEvent {
     data class BackupResult(
         val success: Boolean,
         val inspection: RelayBackupManager.BackupInspection? = null,
@@ -70,7 +69,7 @@ internal sealed class SettingsBackupEvent {
     data class ImportDialogConfirm(val uri: String) : SettingsBackupEvent()
 }
 
-internal data class PendingSettingsBackupEvent(
+data class PendingSettingsBackupEvent(
     val id: Long,
     val event: SettingsBackupEvent,
 )
@@ -147,9 +146,9 @@ class SettingsViewModel(
     )
     val eventsFlow = _eventsFlow.asSharedFlow()
     private val backupEventQueue = SettingsBackupEventQueue()
-    internal val backupEventsFlow = backupEventQueue.events
+    val backupEventsFlow = backupEventQueue.events
 
-    internal fun acknowledgeBackupEvent(id: Long) {
+    fun acknowledgeBackupEvent(id: Long) {
         backupEventQueue.acknowledge(id)
     }
 
@@ -411,10 +410,8 @@ class SettingsViewModel(
         }
     }
 
-    fun setInternalFilesWritable() {
-        // Older releases widened Android/data/<package> to 0777. Hook runtime
-        // state now goes through DBProvider, so only normalize the legacy tree.
-        StorageUtils.repairExternalAppDataPermissions(getApplication())
+    fun publishHookPreferences() {
+        // Publish hook preferences through the app-owned provider.
         viewModelScope.launch {
             HookPreferenceMirror.publish(getApplication())
         }
@@ -668,12 +665,6 @@ class SettingsViewModel(
     private suspend fun restorePreferences(context: Context, prefsMap: Map<String, String?>) {
         if (prefsMap.isEmpty()) return
         for ((k, v) in prefsMap) {
-            if (k == io.github.magisk317.relay.contract.constant.RelayPrefConst.KEY_MOBILE_ENTITLEMENT_TOKEN ||
-                k == io.github.magisk317.relay.contract.constant.RelayPrefConst.KEY_MOBILE_ENTITLEMENT_AUTOMATION_ALLOWED
-            ) {
-                XLog.w("Restore preference skipped: entitlement state is runtime-derived")
-                continue
-            }
             if (v == null) continue
             val strV = v
             val coerced = coerceRestoreValue(k, strV)
