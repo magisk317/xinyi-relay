@@ -32,6 +32,6 @@ val billingModule = module {
     single { AutoCloudBackupCoordinator(get(), get()) }
     single<AutoBackupTrigger> { CloudAutoBackupTrigger(get()) }
 
-    single<GoogleSignInHelper> { NoOpGoogleSignInHelper(get()) }
+    single<GoogleSignInHelper> { NoOpGoogleSignInHelper() }
     single<AuthManager> { NoOpAuthManager() }
 }

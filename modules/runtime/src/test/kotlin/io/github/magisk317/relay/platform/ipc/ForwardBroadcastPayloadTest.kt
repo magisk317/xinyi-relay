@@ -6,6 +6,7 @@ import io.github.magisk317.relay.testing.stubSimRouting
 import io.github.magisk317.relay.testing.stubStringExtra
 import io.github.magisk317.forward.contract.constant.MessageType
 import io.mockk.every
+import io.mockk.verify
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
@@ -50,6 +51,24 @@ class ForwardBroadcastPayloadTest {
             ),
             restored,
         )
+    }
+
+    @Test
+    fun putIpcToken_writesTokenWhenProvided() {
+        val intent = relaxedIntent()
+
+        ForwardBroadcastContract.putIpcToken(intent, "opaque-token")
+
+        verify(exactly = 1) { intent.putExtra(ForwardBroadcastContract.EXTRA_IPC_TOKEN, "opaque-token") }
+    }
+
+    @Test
+    fun putIpcToken_omitsTokenWhenMissing() {
+        val intent = relaxedIntent()
+
+        ForwardBroadcastContract.putIpcToken(intent, null)
+
+        verify(exactly = 0) { intent.putExtra(ForwardBroadcastContract.EXTRA_IPC_TOKEN, any<String>()) }
     }
 
     @Test

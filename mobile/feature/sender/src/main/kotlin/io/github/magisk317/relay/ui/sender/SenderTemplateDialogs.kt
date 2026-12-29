@@ -38,6 +38,7 @@ import io.github.magisk317.uikit.text.AppTextRole
 import kotlinx.coroutines.delay
 
 private const val DIALOG_WIDTH_FRACTION = 0.92f
+private const val FULL_TEMPLATE_LONG_PRESS_MS = 10_000L
 
 @Composable
 internal fun ForwardCommonConfigDialog(
@@ -65,10 +66,9 @@ internal fun ForwardCommonConfigDialog(
         ).content
     }
 
-    @Suppress("MagicNumber")
     LaunchedEffect(isFillTemplatePressed) {
         if (isFillTemplatePressed) {
-            delay(10_000)
+            delay(FULL_TEMPLATE_LONG_PRESS_MS)
             if (isFillTemplatePressed) {
                 suppressNextClick = true
                 val fullTemplate = ForwardCommonConfigStore.fullInfoTemplate()
@@ -199,10 +199,9 @@ internal fun AppNotifyTemplateDialog(
         ).content
     }
 
-    @Suppress("MagicNumber")
     LaunchedEffect(isFillTemplatePressed) {
         if (isFillTemplatePressed) {
-            delay(10_000)
+            delay(FULL_TEMPLATE_LONG_PRESS_MS)
             if (isFillTemplatePressed) {
                 suppressNextClick = true
                 val fullTemplate = appNotifyFullTemplate()
@@ -327,10 +326,9 @@ internal fun CallNotifyTemplateDialog(
         ).content
     }
 
-    @Suppress("MagicNumber")
     LaunchedEffect(isFillTemplatePressed) {
         if (isFillTemplatePressed) {
-            delay(10_000)
+            delay(FULL_TEMPLATE_LONG_PRESS_MS)
             if (isFillTemplatePressed) {
                 suppressNextClick = true
                 val fullTemplate = callNotifyFullTemplate()
