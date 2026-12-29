@@ -23,6 +23,7 @@ SOURCES = [
     ),
     resolve_source("modules/relay/contract", CONTRACT_REMOTE, "ConsoleApiContracts.kt"),
     resolve_source("modules/relay/contract", CONTRACT_REMOTE, "ConsoleReadModelContracts.kt"),
+    resolve_source("modules/relay/contract", CONTRACT_REMOTE, "MessagePlaneApiContracts.kt"),
     resolve_source("modules/relay/contract", CONTRACT_REMOTE, "RealtimeApiContracts.kt"),
 ]
 OUTPUT = ROOT / "backend/api/internal/http/openapi_schemas.generated.json"
@@ -70,6 +71,17 @@ ROOT_SCHEMAS = {
     "RealtimeEvent": "RealtimeEvent",
     "RelayRecordsBatchRequest": "RelayRecordsBatchRequest",
     "RelayRecordsBatchResponse": "RelayRecordsBatchResponse",
+    "MessagePublishRequest": "MessagePublishRequest",
+    "MessageItem": "MessageItem",
+    "MessagesResponse": "MessagesResponse",
+    "TopicItem": "TopicItem",
+    "TopicsResponse": "TopicsResponse",
+    "SubscriptionAckRequest": "SubscriptionAckRequest",
+    "SubscriptionAckResponse": "SubscriptionAckResponse",
+    "ApiTokenCreateRequest": "ApiTokenCreateRequest",
+    "ApiTokenItem": "ApiTokenItem",
+    "ApiTokenCreatedResponse": "ApiTokenCreatedResponse",
+    "ApiTokensResponse": "ApiTokensResponse",
 }
 
 REF_ALIASES = {
@@ -203,6 +215,53 @@ REQUIRED_FIELD_OVERRIDES: dict[str, set[str]] = {
     },
     "RelayRecordsBatchResponse": {
         "inserted",
+    },
+    "MessagePublishRequest": {
+        "topic",
+        "payload",
+    },
+    "MessageItem": {
+        "id",
+        "topic",
+        "seq",
+        "createdAt",
+    },
+    "MessagesResponse": {
+        "topic",
+        "messages",
+        "nextSeq",
+    },
+    "TopicItem": {
+        "name",
+        "latestSeq",
+        "createdAt",
+    },
+    "TopicsResponse": {
+        "topics",
+    },
+    "SubscriptionAckRequest": {
+        "topic",
+        "subscriber",
+        "cursorSeq",
+    },
+    "SubscriptionAckResponse": {
+        "topic",
+        "subscriber",
+        "cursorSeq",
+    },
+    "ApiTokenItem": {
+        "id",
+        "name",
+        "createdAt",
+    },
+    "ApiTokenCreatedResponse": {
+        "id",
+        "name",
+        "token",
+        "createdAt",
+    },
+    "ApiTokensResponse": {
+        "tokens",
     },
     "RelayRecord": {
         "id",

@@ -388,6 +388,8 @@ fun RemoteAgentScreen(
             title = stringResource(id = R.string.pref_remote_agent_pending_mutations_title),
             value = (current?.pendingLocalChanges ?: 0).toString(),
         )
+
+        MessagePlanePluginCard(snackbarHostState = snackbarHostState)
     }
     }
 

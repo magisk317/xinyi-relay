@@ -27,6 +27,7 @@ import io.github.magisk317.relay.android.platform.ipc.ProviderCallerPolicy
 import io.github.magisk317.smscode.common.utils.ProviderIpcTokenCodec
 import io.github.magisk317.smscode.runtime.common.provider.HookFingerprintQuery
 import io.github.magisk317.relay.contract.constant.RelayPrefConst
+import io.github.magisk317.relay.contract.messageplane.MessagePlaneRecord
 import io.github.magisk317.xposed.runtime.state.RuntimeStateStore
 import io.github.magisk317.smscode.runtime.common.diagnostics.RuntimeLogStore
 import io.github.magisk317.xposed.runtime.RuntimeStateProviderAddress
@@ -35,7 +36,6 @@ import io.github.magisk317.relay.android.BuildConfig
 import io.github.magisk317.smscode.runtime.contract.record.SmsMsgCursorContract
 import io.github.magisk317.smscode.runtime.common.utils.SharedRuntimeGate
 import io.github.magisk317.smscode.runtime.common.utils.RuntimeStateCallHandlers
-import io.github.magisk317.smscode.runtime.common.utils.StorageUtils
 import io.github.magisk317.xposed.contract.util.CodeRecordSimilarityUtils
 import kotlinx.coroutines.runBlocking
 
@@ -49,7 +49,6 @@ class DBProvider : ContentProvider() {
         context?.let {
             mDatabase = AppDatabase.getInstance(it)
             mForwardDatabase = ForwardDatabase.build(it)
-            StorageUtils.repairExternalAppDataPermissions(it)
             ProviderCallerPolicy.updateLiveScope(readCachedXposedScope(it))
             providerAuthority = authority()
             uriMatcher = UriMatcher(UriMatcher.NO_MATCH).apply {
@@ -796,6 +795,10 @@ class DBProvider : ContentProvider() {
     }
 
     private suspend fun trimOldRecordsIfNeeded(ctx: Context, dao: ForwardEventDao, msg: ForwardEventEntity) {
+        if (msg.msgType == MessagePlaneRecord.MSG_TYPE) {
+            trimMessagePlaneRecordsIfNeeded(ctx, dao)
+            return
+        }
         val channel = channelOf(msg)
         val limit = CodeRecordTrimPolicy.resolveLimit(
             readString = { key, default -> AppPreferencesDataStore.getString(ctx, key, default) },
@@ -803,13 +806,34 @@ class DBProvider : ContentProvider() {
             defaultLimitKey = RelayPrefConst.KEY_HISTORY_LIMIT,
         )
         val outdated = CodeRecordTrimPolicy.selectOutdated(
-            records = dao.getAll(),
+            // Message-plane rows must not join a kit channel bucket: the kit
+            // enum is frozen at four channels and [channelOf]'s else arm would
+            // otherwise trim them on the SMS_CODE limit.
+            records = dao.getAll().filterNot { it.msgType == MessagePlaneRecord.MSG_TYPE },
             incomingChannel = channel,
             limit = limit,
             channelOf = ::channelOf,
             dateOf = { it.date },
         )
         if (outdated.isNotEmpty()) dao.deleteInTx(outdated)
+    }
+
+    /**
+     * Host-local trim bucket for [MessagePlaneRecord.MSG_TYPE] rows, keeping
+     * the same "reserve newest N" semantics as [CodeRecordTrimPolicy].
+     */
+    private suspend fun trimMessagePlaneRecordsIfNeeded(ctx: Context, dao: ForwardEventDao) {
+        val limit = CodeRecordTrimPolicy.resolveLimit(
+            readString = { key, default -> AppPreferencesDataStore.getString(ctx, key, default) },
+            limitKey = RelayPrefConst.KEY_HISTORY_LIMIT_MESSAGE_PLANE,
+            defaultLimitKey = RelayPrefConst.KEY_HISTORY_LIMIT,
+        )
+        if (limit <= 0) return
+        val matching = dao.getAll()
+            .filter { it.msgType == MessagePlaneRecord.MSG_TYPE }
+            .sortedBy { it.date }
+        if (matching.size < limit) return
+        dao.deleteInTx(matching.take(matching.size - limit + 1))
     }
 
     private fun channelOf(record: ForwardEventEntity): CodeRecordChannel = when (record.msgType) {

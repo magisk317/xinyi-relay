@@ -181,10 +181,12 @@ data class RecordSettingsSnapshot(
     val plainSmsRecordEnabled: Boolean,
     val appNotifyRecordEnabled: Boolean,
     val callNotifyRecordEnabled: Boolean,
+    val messagePlaneRecordEnabled: Boolean = true,
     val codeHistoryLimit: String,
     val plainSmsHistoryLimit: String,
     val appNotifyHistoryLimit: String,
     val callNotifyHistoryLimit: String,
+    val messagePlaneHistoryLimit: String = "0",
     val smsBlacklistHitRecordEnabled: Boolean = true,
     val smsBlacklistHitHistoryLimit: String = "200",
 )
@@ -195,10 +197,12 @@ data class RecordSettingsUpdate(
     val plainSmsRecordEnabled: Boolean? = null,
     val appNotifyRecordEnabled: Boolean? = null,
     val callNotifyRecordEnabled: Boolean? = null,
+    val messagePlaneRecordEnabled: Boolean? = null,
     val codeHistoryLimit: String? = null,
     val plainSmsHistoryLimit: String? = null,
     val appNotifyHistoryLimit: String? = null,
     val callNotifyHistoryLimit: String? = null,
+    val messagePlaneHistoryLimit: String? = null,
     val smsBlacklistHitRecordEnabled: Boolean? = null,
     val smsBlacklistHitHistoryLimit: String? = null,
 )
@@ -322,16 +326,12 @@ data class UserSettingsUpdate(
 
 @Serializable
 data class OverviewSettingsSnapshot(
-    val cardOrder: String,
-    val enabledCardIds: String,
     val chartType: String,
     val chartWindow: String,
 )
 
 @Serializable
 data class OverviewSettingsUpdate(
-    val cardOrder: String? = null,
-    val enabledCardIds: String? = null,
     val chartType: String? = null,
     val chartWindow: String? = null,
 )

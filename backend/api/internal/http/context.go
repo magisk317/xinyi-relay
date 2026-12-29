@@ -9,9 +9,10 @@ import (
 type authKind string
 
 const (
-	authKindSession authKind = "session"
-	authKindDesktop authKind = "desktop_session"
-	authKindDevice  authKind = "device"
+	authKindSession  authKind = "session"
+	authKindDesktop  authKind = "desktop_session"
+	authKindDevice   authKind = "device"
+	authKindAPIToken authKind = "api_token"
 )
 
 type authContext struct {
@@ -20,6 +21,7 @@ type authContext struct {
 	Session        store.Session
 	DesktopSession store.DesktopSession
 	Device         store.Device
+	APIToken       store.APIToken
 }
 
 type contextKey string

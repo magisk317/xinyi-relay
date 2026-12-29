@@ -12,6 +12,7 @@ object RealtimeEventTypes {
         "device.config.updated",
         "device.config.command.updated",
         "records.ingested",
+        "message.delivered",
     )
 }
 

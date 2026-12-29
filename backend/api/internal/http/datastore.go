@@ -81,6 +81,26 @@ type recordStore interface {
 	PruneRelayRecords(ctx context.Context, userID int64, retention store.RecordsRetention) (int64, error)
 }
 
+// apiTokenStore covers long-lived machine-token persistence for the message
+// plane (UnifiedPush receivers, third-party distributors).
+type apiTokenStore interface {
+	CreateAPIToken(ctx context.Context, userID int64, name string, tokenHash string) (store.APIToken, error)
+	ListAPITokens(ctx context.Context, userID int64) ([]store.APIToken, error)
+	CountActiveAPITokens(ctx context.Context, userID int64) (int64, error)
+	DeleteAPIToken(ctx context.Context, userID int64, tokenID int64) error
+	GetAPITokenByHash(ctx context.Context, tokenHash string) (store.APIToken, error)
+	TouchAPIToken(ctx context.Context, tokenID int64) error
+}
+
+// messageStore covers the topic-addressed message plane: publish with
+// per-topic monotonic seq, cursor pulls, topic listing and subscription acks.
+type messageStore interface {
+	PublishMessage(ctx context.Context, userID int64, topicName string, payload json.RawMessage, source string) (store.MsgMessage, error)
+	PullMessages(ctx context.Context, userID int64, topicName string, afterSeq int64, limit int32) ([]store.MsgMessage, error)
+	ListTopics(ctx context.Context, userID int64) ([]store.MsgTopic, error)
+	AdvanceSubscription(ctx context.Context, userID int64, topicName string, subscriber string, cursorSeq int64) (int64, error)
+}
+
 // dataStore is the aggregate persistence interface the HTTP server depends on.
 type dataStore interface {
 	userStore
@@ -90,6 +110,8 @@ type dataStore interface {
 	configStore
 	deviceActionStore
 	recordStore
+	apiTokenStore
+	messageStore
 }
 
 // Compile-time assertion that the concrete store satisfies the aggregate

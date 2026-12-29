@@ -5,6 +5,7 @@ import android.content.Context
 import android.os.Build
 import android.telephony.SubscriptionManager
 import io.github.magisk317.relay.contract.xpbridge.XpSmsBlacklistHitRecord
+import io.github.magisk317.relay.contract.messageplane.MessagePlaneRecord
 import io.github.magisk317.relay.android.data.db.AppDatabase
 import io.github.magisk317.forward.db.ForwardDatabase
 import io.github.magisk317.forward.db.ForwardEventEntity
@@ -242,6 +243,68 @@ class RuntimeRecordFacade(
         id
     }
 
+    /**
+     * Record-plane row for one message-plane (B leg) push delivery. These
+     * rows have no forwarding pipeline and no SIM provenance, so they bypass
+     * [insertSmsRecord] and its SMS-specific telemetry.
+     */
+    suspend fun insertMessagePlaneRecord(
+        instance: String,
+        bodyText: String,
+        sender: String?,
+        receivedAtMs: Long = System.currentTimeMillis(),
+    ): Long? = withContext(Dispatchers.IO) {
+        // Content dedup: message-plane rows carry no upstream event id at the
+        // record layer, so deliveries from the same sender holding an identical
+        // body inside a short window count as one message. Reuses the exact
+        // sender+body+type window query the code-record path already relies on.
+        val senderColumn = sender?.takeIf { it.isNotBlank() } ?: instance
+        val duplicate = forwardDb.forwardEventDao().getByFingerprintInRange(
+            sender = senderColumn,
+            body = bodyText,
+            msgType = MessagePlaneRecord.MSG_TYPE,
+            dateFrom = (receivedAtMs - MESSAGE_PLANE_DEDUP_WINDOW_MS).coerceAtLeast(0L),
+            dateTo = receivedAtMs + MESSAGE_PLANE_DEDUP_WINDOW_MS,
+        ) != null
+        if (duplicate) {
+            MagiskOtel.event(
+                name = "message_plane.record",
+                attributes = mapOf(
+                    "result" to "duplicate",
+                    "duration_ms" to "0",
+                    "process" to "main",
+                    "stage" to "dedup",
+                    "reason" to "message_plane",
+                    "code_present" to "false",
+                ),
+                statusOk = true,
+            )
+            return@withContext null
+        }
+        val id = (relayRecordRepository as ForwardRoomRecordRepository).insertRecord(
+            smsMsg = ForwardEventEntity(
+                msgType = MessagePlaneRecord.MSG_TYPE,
+                sender = senderColumn,
+                body = bodyText,
+                date = receivedAtMs,
+            ),
+            isCodeSms = false,
+        )
+        MagiskOtel.event(
+            name = "message_plane.record",
+            attributes = mapOf(
+                "result" to if (id != null) "ok" else "error",
+                "duration_ms" to "0",
+                "process" to "main",
+                "stage" to "insert",
+                "reason" to "message_plane",
+                "code_present" to "false",
+            ),
+            statusOk = id != null,
+        )
+        id
+    }
+
     suspend fun insertSmsBlacklistHit(hit: XpSmsBlacklistHitRecord): Long? = withContext(Dispatchers.IO) {
         val runtimeHit = hit.toRuntimeHit()
         smsBlacklistHitInserter?.invoke(runtimeHit)
@@ -319,6 +382,7 @@ class RuntimeRecordFacade(
         private const val SMS_HOOK_TARGET = "SmsCode Engine"
         private const val SMS_HOOK_MAX_MESSAGE_LENGTH = 300
         private const val ROUTING_BACKFILL_WINDOW_MS = 30 * 60 * 1000L
+        private const val MESSAGE_PLANE_DEDUP_WINDOW_MS = 10 * 60 * 1000L
         private const val MAX_OTEL_REASON_LENGTH = 48
     }
 }

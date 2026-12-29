@@ -2,6 +2,7 @@ package io.github.magisk317.relay.ui.record
 
 import io.github.magisk317.forward.engine.model.ReadRecordData
 import io.github.magisk317.forward.engine.model.ReadRecordDataImpl
+import io.github.magisk317.relay.contract.messageplane.MessagePlaneRecord
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
@@ -15,6 +16,7 @@ class RecordQueryStateTest {
                 record(id = 2, msgType = ReadRecordData.MSG_TYPE_SMS, smsCode = ""),
                 record(id = 3, msgType = ReadRecordData.MSG_TYPE_APP_NOTIFY, packageName = "com.example.app"),
                 record(id = 4, msgType = ReadRecordData.MSG_TYPE_CALL_NOTIFY),
+                record(id = 5, msgType = MessagePlaneRecord.MSG_TYPE),
             ),
         )
 
@@ -22,7 +24,9 @@ class RecordQueryStateTest {
         assertEquals(listOf(2L), state.plainSmsRecords.map { it.id })
         assertEquals(listOf(3L), state.appNotifyRecords.map { it.id })
         assertEquals(listOf(4L), state.callNotifyRecords.map { it.id })
+        assertEquals(listOf(5L), state.messagePlaneRecords.map { it.id })
         assertEquals(state.appNotifyRecords, state.recordsForTab(2))
+        assertEquals(state.messagePlaneRecords, state.recordsForTab(4))
     }
 
     @Test

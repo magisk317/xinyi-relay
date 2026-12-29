@@ -2,7 +2,6 @@ package io.github.magisk317.relay.ui.record
 
 import android.app.Application
 import android.content.Context
-import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.compose.runtime.Immutable
@@ -10,6 +9,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.magisk317.relay.contract.constant.RelayAppConst as Const
 import io.github.magisk317.relay.contract.constant.RelayPrefConst as PrefConst
+import io.github.magisk317.relay.contract.messageplane.MessagePlaneRecord
 import io.github.magisk317.relay.contract.repository.SettingsPreferencesRepository
 import io.github.magisk317.relay.contract.settings.OverviewSettingsUpdate
 import io.github.magisk317.forward.engine.service.RuntimeAnalyticsProvider
@@ -24,6 +24,10 @@ import io.github.magisk317.smscode.runtime.contract.record.SmsMsgRecordData
 import io.github.magisk317.forward.engine.service.MessageRecordRepository
 import io.github.magisk317.relay.android.platform.icon.AppIconEncoder
 import io.github.magisk317.relay.ui.common.AppIconCache
+import io.github.magisk317.forward.runtime.ingress.ForwardBroadcastContract
+import io.github.magisk317.forward.runtime.ingress.ForwardBroadcastPayload
+import io.github.magisk317.relay.platform.ipc.ForwardBroadcastAck
+import io.github.magisk317.relay.platform.ipc.ForwardBroadcastDispatcher
 import kotlinx.serialization.Serializable
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -68,12 +72,14 @@ data class RecordQueryState(
     val plainSmsRecords: ImmutableList<ReadRecordData> = persistentListOf(),
     val appNotifyRecords: ImmutableList<ReadRecordData> = persistentListOf(),
     val callNotifyRecords: ImmutableList<ReadRecordData> = persistentListOf(),
+    val messagePlaneRecords: ImmutableList<ReadRecordData> = persistentListOf(),
 ) {
     fun recordsForTab(tab: Int): ImmutableList<ReadRecordData> = when (tab) {
         0 -> codeRecords
         1 -> plainSmsRecords
         2 -> appNotifyRecords
-        else -> callNotifyRecords
+        3 -> callNotifyRecords
+        else -> messagePlaneRecords
     }
 }
 
@@ -102,6 +108,7 @@ private data class RecordExportPayload(
     val plainSmsRecords: List<SmsMsgRecordData>,
     val appNotifyRecords: List<SmsMsgRecordData>,
     val callNotifyRecords: List<SmsMsgRecordData>,
+    val messagePlaneRecords: List<SmsMsgRecordData> = emptyList(),
 )
 
 private const val CODE_RECORD_DEDUP_WINDOW_MS = CodeRecordSimilarityUtils.DEFAULT_WINDOW_MS
@@ -128,6 +135,9 @@ internal fun buildRecordQueryState(records: List<ReadRecordData>): RecordQuerySt
         }.toImmutableList(),
         callNotifyRecords = records.filter {
             it.msgType == ReadRecordData.MSG_TYPE_CALL_NOTIFY
+        }.toImmutableList(),
+        messagePlaneRecords = records.filter {
+            it.msgType == MessagePlaneRecord.MSG_TYPE
         }.toImmutableList(),
     )
 }
@@ -350,32 +360,55 @@ class CodeRecordViewModel(
         }
     }
 
-    fun refund(context: Context, smsMsg: ReadRecordData) {
+    fun refund(
+        context: Context,
+        smsMsg: ReadRecordData,
+        onResult: (accepted: Boolean, detail: String?) -> Unit = { _, _ -> },
+    ) {
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.IO) {
-                    val intent = Intent(PrefConst.ACTION_FORWARD_SMS).apply {
-                        setClassName(context.packageName, "io.github.magisk317.relay.platform.ipc.ForwardReceiver")
-                        putExtra("sender", smsMsg.sender ?: "")
-                        putExtra("body", smsMsg.body ?: "")
-                        putExtra("date", smsMsg.date)
-                        putExtra("company", smsMsg.company ?: "")
-                        putExtra("smsCode", smsMsg.smsCode ?: "")
-                        putExtra("packageName", smsMsg.packageName ?: "")
-                        putExtra("notify_channel_id", smsMsg.notifyChannelId)
-                        putExtra("msgType", when (smsMsg.msgType) {
+                    val payload = ForwardBroadcastPayload(
+                        sender = smsMsg.sender,
+                        body = smsMsg.body,
+                        date = smsMsg.date,
+                        company = smsMsg.company,
+                        smsCode = smsMsg.smsCode,
+                        packageName = smsMsg.packageName,
+                        notifyChannelId = smsMsg.notifyChannelId,
+                        msgType = when (smsMsg.msgType) {
                             ReadRecordData.MSG_TYPE_APP_NOTIFY -> "app_notify"
                             ReadRecordData.MSG_TYPE_CALL_NOTIFY -> "call_notify"
                             else -> "sms"
-                        })
-                        putExtra("forward_source", "manual_refund")
-                        putExtra("call_type", smsMsg.callType)
+                        },
+                        forwardSource = "manual_refund",
+                        eventId = ForwardBroadcastContract.buildEventId("manual_refund", smsMsg.id.toString()),
+                        callType = smsMsg.callType,
+                    )
+                    ForwardBroadcastDispatcher.dispatchFromHost(
+                        context = context,
+                        payload = payload,
+                    ) { ack: ForwardBroadcastAck ->
+                        val accepted = ack.resultCode == 0
+                        if (accepted) {
+                            XLog.i(
+                                "Re-forward accepted record id=${smsMsg.id} event_id=${payload.eventId} result=${ack.resultData}",
+                            )
+                        } else {
+                            XLog.w(
+                                "Re-forward rejected record id=${smsMsg.id} event_id=${payload.eventId} " +
+                                    "resultCode=${ack.resultCode} result=${ack.resultData}",
+                            )
+                        }
+                        viewModelScope.launch(Dispatchers.Main.immediate) {
+                            onResult(accepted, ack.resultData)
+                        }
                     }
-                    context.sendBroadcast(intent)
                 }
-                XLog.i("Re-forward triggered for record id=${smsMsg.id}")
+                XLog.i("Re-forward requested record id=${smsMsg.id}")
             } catch (e: Throwable) {
                 XLog.e("Re-forward failed", e)
+                onResult(false, e.message ?: e.javaClass.simpleName)
             }
         }
     }
@@ -397,6 +430,9 @@ class CodeRecordViewModel(
                 val callNotifyRecords = allRecords.filter {
                     it.msgType == ReadRecordData.MSG_TYPE_CALL_NOTIFY
                 }
+                val messagePlaneRecords = allRecords.filter {
+                    it.msgType == MessagePlaneRecord.MSG_TYPE
+                }
                 withContext(Dispatchers.IO) {
                     context.contentResolver.openOutputStream(uri)?.use { os ->
                         OutputStreamWriter(os, StandardCharsets.UTF_8).use { osw ->
@@ -407,6 +443,7 @@ class CodeRecordViewModel(
                                         plainSmsRecords = plainSmsRecords.map { it.toRecordFileData() },
                                         appNotifyRecords = appNotifyRecords.map { it.toRecordFileData() },
                                         callNotifyRecords = callNotifyRecords.map { it.toRecordFileData() },
+                                        messagePlaneRecords = messagePlaneRecords.map { it.toRecordFileData() },
                                     ),
                                     osw,
                                 )
@@ -415,7 +452,8 @@ class CodeRecordViewModel(
                                     0 -> codeRecords
                                     1 -> plainSmsRecords
                                     2 -> appNotifyRecords
-                                    else -> callNotifyRecords
+                                    3 -> callNotifyRecords
+                                    else -> messagePlaneRecords
                                 }
                                 JsonUtils.toJson(currentRecords.map { it.toRecordFileData() }, osw)
                             }

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!--
+      Headless plugin APK: no launcher activity, no components. The host app
+      downloads this APK from the GitLab generic package registry, verifies its
+      signature against its own, then loads it through DexClassLoader and
+      invokes PluginEntry.install(context). The UnifiedPush receiver itself is
+      manifest-registered in the HOST APK (plugin components are never
+      installed and therefore invisible to distributor discovery).
+    -->
+    <application
+        android:label="Xinyi Relay Message Plane Plugin"
+        android:hasCode="true" />
+
+</manifest>

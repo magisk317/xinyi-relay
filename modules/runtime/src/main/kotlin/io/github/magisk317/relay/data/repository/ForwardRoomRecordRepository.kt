@@ -4,6 +4,7 @@ import io.github.magisk317.forward.runtime.ingress.CallSessionTracker
 import android.content.Context
 import io.github.magisk317.relay.bootstrap.RuntimeDependencies
 import io.github.magisk317.relay.contract.constant.RelayPrefConst as PrefConst
+import io.github.magisk317.relay.contract.messageplane.MessagePlaneRecord
 import io.github.magisk317.relay.android.data.datasource.PreferenceDataSource
 import io.github.magisk317.relay.android.data.db.AppDatabase
 import io.github.magisk317.relay.android.data.db.entity.SmsBlacklistHit
@@ -360,6 +361,7 @@ class ForwardRoomRecordRepository(
             forceFailed -> ForwardEventEntity.FORWARD_STATUS_FAILED
             successResults.isNotEmpty() && failedResults.isNotEmpty() -> ForwardEventEntity.FORWARD_STATUS_PARTIAL
             successResults.isNotEmpty() -> ForwardEventEntity.FORWARD_STATUS_SUCCESS
+            failedResults.isNotEmpty() -> ForwardEventEntity.FORWARD_STATUS_FAILED
             else -> ForwardEventEntity.FORWARD_STATUS_NONE
         }
         val normalizedResults = results.map { result ->
@@ -411,6 +413,9 @@ class ForwardRoomRecordRepository(
             ForwardEventEntity.MSG_TYPE_APP_NOTIFY -> PrefConst.KEY_HISTORY_LIMIT_APP_NOTIFY
             ForwardEventEntity.MSG_TYPE_CALL_NOTIFY -> PrefConst.KEY_HISTORY_LIMIT_CALL_NOTIFY
             ForwardEventEntity.MSG_TYPE_SMS -> if (isCodeSms) PrefConst.KEY_HISTORY_LIMIT_CODE else PrefConst.KEY_HISTORY_LIMIT_PLAIN_SMS
+            // Message-plane rows keep their own bucket: falling into the
+            // else arm would trim them on the code-SMS limit.
+            MessagePlaneRecord.MSG_TYPE -> PrefConst.KEY_HISTORY_LIMIT_MESSAGE_PLANE
             else -> PrefConst.KEY_HISTORY_LIMIT_CODE
         }
         val previousLimit = preferenceDataSource.getString(PrefConst.KEY_HISTORY_LIMIT, "0")

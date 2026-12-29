@@ -26,6 +26,26 @@ type Config struct {
 	LogFile              string
 	LogLevel             string
 
+	// Message-plane write-path rate limit (publish). Zero/negative disables
+	// limiting, mirroring the login limiter semantics. The IP dimension of
+	// the same path gets its own, much larger budget (MessageRateLimitIPMax):
+	// an IP key is shared by everyone behind a corporate NAT or a
+	// misconfigured proxy, so it must only stop burst abuse from one source,
+	// never throttle honest co-located users.
+	MessageRateLimitMax    int
+	MessageRateLimitIPMax  int
+	MessageRateLimitWindow time.Duration
+
+	// Machine-token creation guard (see maxAPITokensPerUser in the handler).
+	// The limiter throttles minting bursts; the per-user cap is a fixed
+	// constant in the handler. Zero/negative disables limiting, mirroring
+	// the login/message limiter semantics. As with the message path, the IP
+	// key gets a wider shared budget so one user minting tokens cannot 429
+	// every other user behind the same exit IP.
+	TokenCreateRateLimitMax    int
+	TokenCreateRateLimitIPMax  int
+	TokenCreateRateLimitWindow time.Duration
+
 	// Relay record retention. Pruning runs after each ingest batch.
 	// RecordsFollowDeviceLimits applies the per-type history limits the device
 	// already syncs in its config snapshot. RecordsMaxPerUser and
@@ -37,20 +57,26 @@ type Config struct {
 
 func Load() Config {
 	return Config{
-		AppEnv:               getEnv("RELAY_APP_ENV", "development"),
-		HTTPAddr:             getEnv("RELAY_HTTP_ADDR", ":8080"),
-		LocalBaseURL:         getEnv("RELAY_LOCAL_BASE_URL", "http://localhost:8080"),
-		PublicBaseURL:        getEnv("RELAY_PUBLIC_BASE_URL", ""),
-		CORSOrigin:           getEnv("RELAY_CORS_ORIGIN", "http://localhost:8080"),
-		DatabaseURL:          getEnv("RELAY_DATABASE_URL", ""),
-		AdminUsername:        getEnv("RELAY_ADMIN_USERNAME", ""),
-		AdminPassword:        getEnv("RELAY_ADMIN_PASSWORD", ""),
-		AllowInsecure:        getEnvBool("RELAY_ALLOW_INSECURE", false),
-		LoginRateLimitMax:    getEnvInt("RELAY_LOGIN_RATE_LIMIT", 10),
-		LoginRateLimitWindow: getEnvDuration("RELAY_LOGIN_RATE_WINDOW", 5*time.Minute),
-		TrustProxyHeaders:    getEnvBool("RELAY_TRUST_PROXY_HEADERS", true),
-		LogFile:              getEnv("RELAY_LOG_FILE", ""),
-		LogLevel:             getEnv("RELAY_LOG_LEVEL", "info"),
+		AppEnv:                     getEnv("RELAY_APP_ENV", "development"),
+		HTTPAddr:                   getEnv("RELAY_HTTP_ADDR", ":8080"),
+		LocalBaseURL:               getEnv("RELAY_LOCAL_BASE_URL", "http://localhost:8080"),
+		PublicBaseURL:              getEnv("RELAY_PUBLIC_BASE_URL", ""),
+		CORSOrigin:                 getEnv("RELAY_CORS_ORIGIN", "http://localhost:8080"),
+		DatabaseURL:                getEnv("RELAY_DATABASE_URL", ""),
+		AdminUsername:              getEnv("RELAY_ADMIN_USERNAME", ""),
+		AdminPassword:              getEnv("RELAY_ADMIN_PASSWORD", ""),
+		AllowInsecure:              getEnvBool("RELAY_ALLOW_INSECURE", false),
+		LoginRateLimitMax:          getEnvInt("RELAY_LOGIN_RATE_LIMIT", 10),
+		LoginRateLimitWindow:       getEnvDuration("RELAY_LOGIN_RATE_WINDOW", 5*time.Minute),
+		TrustProxyHeaders:          getEnvBool("RELAY_TRUST_PROXY_HEADERS", true),
+		LogFile:                    getEnv("RELAY_LOG_FILE", ""),
+		LogLevel:                   getEnv("RELAY_LOG_LEVEL", "info"),
+		MessageRateLimitMax:        getEnvInt("RELAY_MESSAGE_RATE_LIMIT", 120),
+		MessageRateLimitIPMax:      getEnvInt("RELAY_MESSAGE_RATE_LIMIT_IP", 600),
+		MessageRateLimitWindow:     getEnvDuration("RELAY_MESSAGE_RATE_WINDOW", time.Minute),
+		TokenCreateRateLimitMax:    getEnvInt("RELAY_TOKEN_CREATE_RATE_LIMIT", 5),
+		TokenCreateRateLimitIPMax:  getEnvInt("RELAY_TOKEN_CREATE_RATE_LIMIT_IP", 30),
+		TokenCreateRateLimitWindow: getEnvDuration("RELAY_TOKEN_CREATE_RATE_WINDOW", 10*time.Minute),
 
 		RecordsFollowDeviceLimits: getEnvBool("RELAY_RECORDS_FOLLOW_DEVICE_LIMITS", true),
 		RecordsMaxPerUser:         getEnvInt("RELAY_RECORDS_MAX_PER_USER", 0),

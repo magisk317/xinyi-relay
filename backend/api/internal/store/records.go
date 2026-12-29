@@ -203,8 +203,8 @@ func (s *Store) GetRelayRecord(ctx context.Context, userID int64, recordID int64
 // user. All limits are independent and each is skipped when non-positive.
 type RecordsRetention struct {
 	// PerType maps a record_type ("sms_code", "sms_plain", "app_notify",
-	// "call") to the maximum number of rows to keep for that type. A
-	// non-positive value means "unlimited" for that type.
+	// "call", "message_plane") to the maximum number of rows to keep for
+	// that type. A non-positive value means "unlimited" for that type.
 	PerType map[string]int
 	// MaxPerUser caps the total number of rows kept for the user across all
 	// record types. Non-positive means disabled.

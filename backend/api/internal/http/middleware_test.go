@@ -25,6 +25,9 @@ type authFakeStore struct {
 
 	device    store.Device
 	deviceErr error
+
+	apiToken    store.APIToken
+	apiTokenErr error
 }
 
 func (f authFakeStore) GetSessionByTokenHash(context.Context, string) (store.Session, error) {
@@ -44,6 +47,10 @@ func (f authFakeStore) TouchDesktopSession(context.Context, int64) error { retur
 func (f authFakeStore) GetDeviceByTokenHash(context.Context, string) (store.Device, error) {
 	return f.device, f.deviceErr
 }
+func (f authFakeStore) GetAPITokenByHash(context.Context, string) (store.APIToken, error) {
+	return f.apiToken, f.apiTokenErr
+}
+func (f authFakeStore) TouchAPIToken(context.Context, int64) error { return nil }
 
 func withCookie(r *http.Request) *http.Request {
 	r.AddCookie(&http.Cookie{Name: "relay_session", Value: "cookie-token"})
@@ -170,6 +177,124 @@ func TestWithDeviceUnknownToken(t *testing.T) {
 	}
 	if rec.Code != http.StatusUnauthorized {
 		t.Fatalf("expected 401, got %d", rec.Code)
+	}
+}
+
+func TestWithMessageAuthAPITokenWinsFirst(t *testing.T) {
+	// A valid API token must win on the message surface since attemptAPIToken
+	// is tried first; the desktop lookup must not even be consulted. The fake
+	// answers every lookup, so a plain ErrNotFound would let a reordered
+	// chain miss desktop and still land on api-token. The sentinel error
+	// turns any desktop consultation into a hard 500 instead.
+	s := &Server{store: authFakeStore{
+		apiToken:   store.APIToken{ID: 3, UserID: 9, Name: "receiver"},
+		user:       store.User{ID: 9, Username: "alice"},
+		desktopErr: errors.New("desktop must not be consulted before the api token"),
+	}}
+	got, rec := spyAuth(s.withMessageAuth, withBearer(httptest.NewRequest(http.MethodPost, "/x", nil)))
+	if rec.Code != http.StatusNoContent {
+		t.Fatalf("expected 204, got %d", rec.Code)
+	}
+	if got == nil || got.Kind != authKindAPIToken || got.APIToken.ID != 3 || got.User.ID != 9 {
+		t.Fatalf("expected api_token auth for user 9, got %+v", got)
+	}
+}
+
+func TestWithMessageAuthFallsBackToSession(t *testing.T) {
+	s := &Server{store: authFakeStore{
+		apiTokenErr: store.ErrNotFound,
+		session:     store.Session{ID: 1, Username: "alice"},
+		user:        store.User{ID: 9, Username: "alice"},
+	}}
+	got, rec := spyAuth(s.withMessageAuth, withCookie(httptest.NewRequest(http.MethodGet, "/x", nil)))
+	if rec.Code != http.StatusNoContent {
+		t.Fatalf("expected 204, got %d", rec.Code)
+	}
+	if got == nil || got.Kind != authKindSession || got.User.ID != 9 {
+		t.Fatalf("expected session fallback, got %+v", got)
+	}
+}
+
+func TestWithMessageAuthAcceptsDeviceToken(t *testing.T) {
+	// The phone receiver leg publishes and pulls with the device token it
+	// already holds; api/desktop/session misses must not mask it.
+	s := &Server{store: authFakeStore{
+		apiTokenErr: store.ErrNotFound,
+		desktopErr:  store.ErrNotFound,
+		device:      store.Device{ID: 7, UserID: 9},
+	}}
+	got, rec := spyAuth(s.withMessageAuth, withBearer(httptest.NewRequest(http.MethodGet, "/x", nil)))
+	if rec.Code != http.StatusNoContent {
+		t.Fatalf("expected 204, got %d", rec.Code)
+	}
+	if got == nil || got.Kind != authKindDevice || got.Device.ID != 7 || got.User.ID != 9 {
+		t.Fatalf("expected device auth for user 9 on message surface, got %+v", got)
+	}
+}
+
+func TestWithMessageAuthPrefersAPITokenOverDevice(t *testing.T) {
+	// When both credentials hash-hit (a machine token and a device share the
+	// Bearer namespace), the machine identity wins the chain order.
+	s := &Server{store: authFakeStore{
+		apiToken:   store.APIToken{ID: 3, UserID: 9},
+		desktopErr: store.ErrNotFound,
+		device:     store.Device{ID: 7, UserID: 9},
+	}}
+	got, rec := spyAuth(s.withMessageAuth, withBearer(httptest.NewRequest(http.MethodGet, "/x", nil)))
+	if rec.Code != http.StatusNoContent {
+		t.Fatalf("expected 204, got %d", rec.Code)
+	}
+	if got == nil || got.Kind != authKindAPIToken || got.APIToken.ID != 3 {
+		t.Fatalf("expected api-token auth to win the chain, got %+v", got)
+	}
+}
+
+func TestWithMessageAuthRejectsUnknownCredentials(t *testing.T) {
+	// Negative anchor for the whole message-plane chain: every credential
+	// misses, so the chain must end in 401 instead of reaching the handler
+	// with a zero-valued identity (e.g. if an attempt treated a miss as a
+	// hit).
+	s := &Server{store: authFakeStore{
+		apiTokenErr: store.ErrNotFound,
+		deviceErr:   store.ErrNotFound,
+		desktopErr:  store.ErrNotFound,
+		sessionErr:  store.ErrNotFound,
+	}}
+	req := withBearer(withCookie(httptest.NewRequest(http.MethodGet, "/x", nil)))
+	got, rec := spyAuth(s.withMessageAuth, req)
+	if got != nil {
+		t.Fatalf("handler must not be reached when every credential misses")
+	}
+	if rec.Code != http.StatusUnauthorized {
+		t.Fatalf("expected 401, got %d", rec.Code)
+	}
+}
+
+func TestWithRealtimeAuthAcceptsDeviceToken(t *testing.T) {
+	s := &Server{store: authFakeStore{
+		desktopErr: store.ErrNotFound,
+		device:     store.Device{ID: 7, UserID: 9},
+	}}
+	got, rec := spyAuth(s.withRealtimeAuth, withBearer(httptest.NewRequest(http.MethodGet, "/api/v1/realtime/ws", nil)))
+	if rec.Code != http.StatusNoContent {
+		t.Fatalf("expected 204, got %d", rec.Code)
+	}
+	if got == nil || got.Kind != authKindDevice || got.Device.ID != 7 || got.User.ID != 9 {
+		t.Fatalf("expected device auth for user 9 on realtime, got %+v", got)
+	}
+}
+
+func TestWithRealtimeAuthStillAcceptsSession(t *testing.T) {
+	s := &Server{store: authFakeStore{
+		session: store.Session{ID: 1, Username: "alice"},
+		user:    store.User{ID: 9, Username: "alice"},
+	}}
+	got, rec := spyAuth(s.withRealtimeAuth, withCookie(httptest.NewRequest(http.MethodGet, "/api/v1/realtime/ws", nil)))
+	if rec.Code != http.StatusNoContent {
+		t.Fatalf("expected 204, got %d", rec.Code)
+	}
+	if got == nil || got.Kind != authKindSession {
+		t.Fatalf("expected session auth to survive the realtime chain change, got %+v", got)
 	}
 }
 

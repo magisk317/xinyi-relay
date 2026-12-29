@@ -94,6 +94,34 @@ func (s *Server) attemptDevice(r *http.Request) (authContext, error) {
 	}, nil
 }
 
+// attemptAPIToken authenticates long-lived machine tokens (message-plane
+// publishers/consumers). Like desktop and device credentials they live in the
+// Bearer namespace, so resolveAuth's ErrNotFound skip makes the three
+// coexist on routes that accept more than one of them.
+func (s *Server) attemptAPIToken(r *http.Request) (authContext, error) {
+	tokenHash := hashBearerToken(r)
+	if tokenHash == "" {
+		return authContext{}, errNoCredential
+	}
+
+	apiToken, err := s.store.GetAPITokenByHash(r.Context(), tokenHash)
+	if err != nil {
+		return authContext{}, err
+	}
+	_ = s.store.TouchAPIToken(r.Context(), apiToken.ID)
+
+	user, err := s.store.GetUserByID(r.Context(), apiToken.UserID)
+	if err != nil {
+		return authContext{}, err
+	}
+
+	return authContext{
+		Kind:     authKindAPIToken,
+		User:     user,
+		APIToken: apiToken,
+	}, nil
+}
+
 // resolveAuth runs the attempts in order and returns the first successful
 // authentication. Attempts whose credential is absent (errNoCredential) or
 // present-but-invalid (store.ErrNotFound) are skipped; an infrastructure error
@@ -151,4 +179,33 @@ func (s *Server) withConsoleAuth(next authHandler) http.HandlerFunc {
 
 func (s *Server) withDevice(next authHandler) http.HandlerFunc {
 	return s.requireAuth("device token required", s.attemptDevice)(next)
+}
+
+func (s *Server) withAPIToken(next authHandler) http.HandlerFunc {
+	return s.requireAuth("api token required", s.attemptAPIToken)(next)
+}
+
+// withMessageAuth gates the message-plane data surface: machine tokens first,
+// then the phone device token (the receiver leg authenticates with the token
+// it already holds, same credential the realtime leg uses), then the console
+// credentials. API tokens mint nothing; token management stays console-only.
+func (s *Server) withMessageAuth(next authHandler) http.HandlerFunc {
+	return s.requireAuth(
+		"authentication required",
+		s.attemptAPIToken,
+		s.attemptDevice,
+		s.attemptDesktopSession,
+		s.attemptSession,
+	)(next)
+}
+
+// withRealtimeAuth gates the WebSocket fan-out: console credentials plus the
+// device token, so the phone agent subscribes with the token it already has.
+func (s *Server) withRealtimeAuth(next authHandler) http.HandlerFunc {
+	return s.requireAuth(
+		"authentication required",
+		s.attemptDesktopSession,
+		s.attemptSession,
+		s.attemptDevice,
+	)(next)
 }

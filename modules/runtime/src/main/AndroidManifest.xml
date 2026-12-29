@@ -1,6 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Message-plane UnifiedPush distributor discovery must resolve
+         distributor callbacks; declared explicitly so it never relies on
+         QUERY_ALL_PACKAGES visibility. -->
+    <queries>
+        <intent>
+            <action android:name="org.unifiedpush.android.distributor.REGISTER" />
+        </intent>
+        <!-- sendUnregister resolves ACTION_UNREGISTER receivers before
+             broadcasting; without this visibility entry the query comes back
+             empty on Android 11+ and unregistration fails silently. -->
+        <intent>
+            <action android:name="org.unifiedpush.android.distributor.UNREGISTER" />
+        </intent>
+    </queries>
+
     <application>
         <!-- IPC: receives forwarded message payloads from trusted relay ingress bridges.
              Must be exported=true because ingress can run under another UID. Explicit targeting
@@ -32,6 +47,20 @@
                 <action android:name="android.intent.action.TIME_CHANGED" />
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />
                 <action android:name="io.github.magisk317.relay.action.SCHEDULED_TASK" />
+            </intent-filter>
+        </receiver>
+
+        <!-- UnifiedPush callback shell: distributors deliver MESSAGE /
+             REGISTRATION_ID / UNREGISTERED from another UID, so exported=true.
+             The class KDoc documents the self-client-token attribution that
+             compensates; all real logic lives behind MessagePlaneBridge. -->
+        <receiver
+            android:name="io.github.magisk317.relay.platform.messageplane.MessagePlaneReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="org.unifiedpush.android.connector.MESSAGE" />
+                <action android:name="org.unifiedpush.android.connector.REGISTRATION_ID" />
+                <action android:name="org.unifiedpush.android.connector.UNREGISTERED" />
             </intent-filter>
         </receiver>
     </application>

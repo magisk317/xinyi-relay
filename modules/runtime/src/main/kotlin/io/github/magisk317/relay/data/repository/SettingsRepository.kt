@@ -372,10 +372,15 @@ class SettingsRepository(
             plainSmsRecordEnabled = preferenceDataSource.getBoolean(PrefConst.KEY_ENABLE_CODE_RECORDS_PLAIN_SMS, previousRecordEnabled),
             appNotifyRecordEnabled = preferenceDataSource.getBoolean(PrefConst.KEY_ENABLE_CODE_RECORDS_APP_NOTIFY, previousRecordEnabled),
             callNotifyRecordEnabled = preferenceDataSource.getBoolean(PrefConst.KEY_ENABLE_CODE_RECORDS_CALL_NOTIFY, previousRecordEnabled),
+            messagePlaneRecordEnabled = preferenceDataSource.getBoolean(
+                PrefConst.KEY_ENABLE_CODE_RECORDS_MESSAGE_PLANE,
+                true,
+            ),
             codeHistoryLimit = preferenceDataSource.getString(PrefConst.KEY_HISTORY_LIMIT_CODE, previousLimit),
             plainSmsHistoryLimit = preferenceDataSource.getString(PrefConst.KEY_HISTORY_LIMIT_PLAIN_SMS, previousLimit),
             appNotifyHistoryLimit = preferenceDataSource.getString(PrefConst.KEY_HISTORY_LIMIT_APP_NOTIFY, previousLimit),
             callNotifyHistoryLimit = preferenceDataSource.getString(PrefConst.KEY_HISTORY_LIMIT_CALL_NOTIFY, "20"),
+            messagePlaneHistoryLimit = preferenceDataSource.getString(PrefConst.KEY_HISTORY_LIMIT_MESSAGE_PLANE, "0"),
             smsBlacklistHitRecordEnabled = preferenceDataSource.getBoolean(
                 PrefConst.KEY_ENABLE_SMS_BLACKLIST_HIT_RECORDS,
                 true,
@@ -392,10 +397,14 @@ class SettingsRepository(
         update.plainSmsRecordEnabled?.let { preferenceDataSource.setBoolean(PrefConst.KEY_ENABLE_CODE_RECORDS_PLAIN_SMS, it) }
         update.appNotifyRecordEnabled?.let { preferenceDataSource.setBoolean(PrefConst.KEY_ENABLE_CODE_RECORDS_APP_NOTIFY, it) }
         update.callNotifyRecordEnabled?.let { preferenceDataSource.setBoolean(PrefConst.KEY_ENABLE_CODE_RECORDS_CALL_NOTIFY, it) }
+        update.messagePlaneRecordEnabled?.let {
+            preferenceDataSource.setBoolean(PrefConst.KEY_ENABLE_CODE_RECORDS_MESSAGE_PLANE, it)
+        }
         update.codeHistoryLimit?.let { preferenceDataSource.setString(PrefConst.KEY_HISTORY_LIMIT_CODE, it) }
         update.plainSmsHistoryLimit?.let { preferenceDataSource.setString(PrefConst.KEY_HISTORY_LIMIT_PLAIN_SMS, it) }
         update.appNotifyHistoryLimit?.let { preferenceDataSource.setString(PrefConst.KEY_HISTORY_LIMIT_APP_NOTIFY, it) }
         update.callNotifyHistoryLimit?.let { preferenceDataSource.setString(PrefConst.KEY_HISTORY_LIMIT_CALL_NOTIFY, it) }
+        update.messagePlaneHistoryLimit?.let { preferenceDataSource.setString(PrefConst.KEY_HISTORY_LIMIT_MESSAGE_PLANE, it) }
         update.smsBlacklistHitRecordEnabled?.let {
             preferenceDataSource.setBoolean(PrefConst.KEY_ENABLE_SMS_BLACKLIST_HIT_RECORDS, it)
         }
@@ -644,16 +653,12 @@ class SettingsRepository(
 
     override suspend fun getOverviewSettings(): OverviewSettingsSnapshot {
         return OverviewSettingsSnapshot(
-            cardOrder = preferenceDataSource.getString(PrefConst.KEY_HOME_CARD_ORDER, ""),
-            enabledCardIds = preferenceDataSource.getString(PrefConst.KEY_HOME_CARD_ENABLED, ""),
             chartType = preferenceDataSource.getString(PrefConst.KEY_HOME_CHART_TYPE, ""),
             chartWindow = preferenceDataSource.getString(PrefConst.KEY_HOME_CHART_WINDOW, ""),
         )
     }
 
     override suspend fun updateOverviewSettings(update: OverviewSettingsUpdate): OverviewSettingsSnapshot {
-        update.cardOrder?.let { preferenceDataSource.setString(PrefConst.KEY_HOME_CARD_ORDER, it) }
-        update.enabledCardIds?.let { preferenceDataSource.setString(PrefConst.KEY_HOME_CARD_ENABLED, it) }
         update.chartType?.let { preferenceDataSource.setString(PrefConst.KEY_HOME_CHART_TYPE, it) }
         update.chartWindow?.let { preferenceDataSource.setString(PrefConst.KEY_HOME_CHART_WINDOW, it) }
         publishHookPrefsAndNoteLocalMutation("settings.overview")

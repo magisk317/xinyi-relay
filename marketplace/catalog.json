@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "generatedAt": "2026-12-29T00:00:00Z",
+  "plugins": [
+    {
+      "id": "message_plane",
+      "version": "0.0.1",
+      "fileUrl": "https://gitlab.com/api/v4/projects/84113188/packages/generic/xinyi-message-plane-plugin/0.0.1/xinyi-message-plane-plugin_v0.0.1.apk",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "sizeBytes": 0,
+      "minHostVersionCode": 0,
+      "badge": "official"
+    }
+  ]
+}

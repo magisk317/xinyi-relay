@@ -22,13 +22,17 @@ import (
 )
 
 type Server struct {
-	cfg          config.Config
-	db           *database.Database
-	store        dataStore
-	hub          *realtime.Hub
-	server       *http.Server
-	loginLimiter *rateLimiter
-	wsUpgrader   websocket.Upgrader
+	cfg                  config.Config
+	db                   *database.Database
+	store                dataStore
+	hub                  *realtime.Hub
+	server               *http.Server
+	loginLimiter         *rateLimiter
+	messageLimiter       *rateLimiter
+	ipMessageLimiter     *rateLimiter
+	tokenCreateLimiter   *rateLimiter
+	ipTokenCreateLimiter *rateLimiter
+	wsUpgrader           websocket.Upgrader
 }
 
 type systemInfoResponse struct {
@@ -48,11 +52,15 @@ func NewServer(ctx context.Context, cfg config.Config) (*Server, error) {
 	}
 
 	s := &Server{
-		cfg:          cfg,
-		db:           db,
-		store:        store.New(db),
-		hub:          realtime.NewHub(),
-		loginLimiter: newRateLimiter(cfg.LoginRateLimitMax, cfg.LoginRateLimitWindow),
+		cfg:                  cfg,
+		db:                   db,
+		store:                store.New(db),
+		hub:                  realtime.NewHub(),
+		loginLimiter:         newRateLimiter(cfg.LoginRateLimitMax, cfg.LoginRateLimitWindow),
+		messageLimiter:       newRateLimiter(cfg.MessageRateLimitMax, cfg.MessageRateLimitWindow),
+		ipMessageLimiter:     newRateLimiter(cfg.MessageRateLimitIPMax, cfg.MessageRateLimitWindow),
+		tokenCreateLimiter:   newRateLimiter(cfg.TokenCreateRateLimitMax, cfg.TokenCreateRateLimitWindow),
+		ipTokenCreateLimiter: newRateLimiter(cfg.TokenCreateRateLimitIPMax, cfg.TokenCreateRateLimitWindow),
 	}
 	s.wsUpgrader = websocket.Upgrader{CheckOrigin: s.checkWSOrigin}
 	s.warnInvalidAllowedOrigins()
@@ -81,7 +89,12 @@ func NewServer(ctx context.Context, cfg config.Config) (*Server, error) {
 	mux.HandleFunc("/api/v1/devices/", s.withConsoleAuth(s.handleDeviceByID))
 	mux.HandleFunc("/api/v1/records", s.withConsoleAuth(s.handleRecords))
 	mux.HandleFunc("/api/v1/records/", s.withConsoleAuth(s.handleRecordByID))
-	mux.HandleFunc("/api/v1/realtime/ws", s.withConsoleAuth(s.handleRealtimeWS))
+	mux.HandleFunc("/api/v1/messages", s.withMessageAuth(s.handleMessages))
+	mux.HandleFunc("/api/v1/messages:ack", s.withMessageAuth(s.handleMessageAck))
+	mux.HandleFunc("/api/v1/topics", s.withMessageAuth(s.handleTopics))
+	mux.HandleFunc("/api/v1/account/api-tokens", s.withConsoleAuth(s.handleAPITokens))
+	mux.HandleFunc("/api/v1/account/api-tokens/", s.withConsoleAuth(s.handleAPITokenByID))
+	mux.HandleFunc("/api/v1/realtime/ws", s.withRealtimeAuth(s.handleRealtimeWS))
 	mux.HandleFunc("/", s.handleWebUI)
 
 	handler := s.withCORS(mux)

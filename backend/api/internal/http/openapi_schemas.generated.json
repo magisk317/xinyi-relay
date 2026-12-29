@@ -156,6 +156,85 @@
     ],
     "type": "object"
   },
+  "ApiTokenCreateRequest": {
+    "additionalProperties": false,
+    "properties": {
+      "name": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "name"
+    ],
+    "type": "object"
+  },
+  "ApiTokenCreatedResponse": {
+    "additionalProperties": false,
+    "properties": {
+      "createdAt": {
+        "type": "string"
+      },
+      "id": {
+        "format": "int64",
+        "type": "integer"
+      },
+      "name": {
+        "type": "string"
+      },
+      "token": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "createdAt",
+      "id",
+      "name",
+      "token"
+    ],
+    "type": "object"
+  },
+  "ApiTokenItem": {
+    "additionalProperties": false,
+    "properties": {
+      "createdAt": {
+        "type": "string"
+      },
+      "id": {
+        "format": "int64",
+        "type": "integer"
+      },
+      "lastUsedAt": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "name": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "createdAt",
+      "id",
+      "name"
+    ],
+    "type": "object"
+  },
+  "ApiTokensResponse": {
+    "additionalProperties": false,
+    "properties": {
+      "tokens": {
+        "items": {
+          "$ref": "#/components/schemas/ApiTokenItem"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "tokens"
+    ],
+    "type": "object"
+  },
   "BindCodeResponse": {
     "additionalProperties": false,
     "properties": {
@@ -836,6 +915,91 @@
     },
     "type": "object"
   },
+  "MessageItem": {
+    "additionalProperties": false,
+    "properties": {
+      "createdAt": {
+        "type": "string"
+      },
+      "id": {
+        "format": "int64",
+        "type": "integer"
+      },
+      "payload": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/JsonObject"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "seq": {
+        "format": "int64",
+        "type": "integer"
+      },
+      "source": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "topic": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "createdAt",
+      "id",
+      "seq",
+      "topic"
+    ],
+    "type": "object"
+  },
+  "MessagePublishRequest": {
+    "additionalProperties": false,
+    "properties": {
+      "payload": {
+        "$ref": "#/components/schemas/JsonObject"
+      },
+      "source": {
+        "type": "string"
+      },
+      "topic": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "payload",
+      "topic"
+    ],
+    "type": "object"
+  },
+  "MessagesResponse": {
+    "additionalProperties": false,
+    "properties": {
+      "messages": {
+        "items": {
+          "$ref": "#/components/schemas/MessageItem"
+        },
+        "type": "array"
+      },
+      "nextSeq": {
+        "format": "int64",
+        "type": "integer"
+      },
+      "topic": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "messages",
+      "nextSeq",
+      "topic"
+    ],
+    "type": "object"
+  },
   "PatchDeviceRequest": {
     "additionalProperties": false,
     "properties": {
@@ -878,7 +1042,8 @@
           "device.heartbeat",
           "device.config.updated",
           "device.config.command.updated",
-          "records.ingested"
+          "records.ingested",
+          "message.delivered"
         ],
         "type": "string"
       }
@@ -1082,6 +1247,48 @@
     ],
     "type": "object"
   },
+  "SubscriptionAckRequest": {
+    "additionalProperties": false,
+    "properties": {
+      "cursorSeq": {
+        "format": "int64",
+        "type": "integer"
+      },
+      "subscriber": {
+        "type": "string"
+      },
+      "topic": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "cursorSeq",
+      "subscriber",
+      "topic"
+    ],
+    "type": "object"
+  },
+  "SubscriptionAckResponse": {
+    "additionalProperties": false,
+    "properties": {
+      "cursorSeq": {
+        "format": "int64",
+        "type": "integer"
+      },
+      "subscriber": {
+        "type": "string"
+      },
+      "topic": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "cursorSeq",
+      "subscriber",
+      "topic"
+    ],
+    "type": "object"
+  },
   "SystemInfoResponse": {
     "additionalProperties": false,
     "properties": {
@@ -1116,6 +1323,42 @@
       "service",
       "time",
       "userCount"
+    ],
+    "type": "object"
+  },
+  "TopicItem": {
+    "additionalProperties": false,
+    "properties": {
+      "createdAt": {
+        "type": "string"
+      },
+      "latestSeq": {
+        "format": "int64",
+        "type": "integer"
+      },
+      "name": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "createdAt",
+      "latestSeq",
+      "name"
+    ],
+    "type": "object"
+  },
+  "TopicsResponse": {
+    "additionalProperties": false,
+    "properties": {
+      "topics": {
+        "items": {
+          "$ref": "#/components/schemas/TopicItem"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "topics"
     ],
     "type": "object"
   }

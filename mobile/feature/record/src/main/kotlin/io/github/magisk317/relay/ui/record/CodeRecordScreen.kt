@@ -21,12 +21,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.toClipEntry
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.magisk317.relay.mobile.core.R
+import io.github.magisk317.uikit.R as UiKitR
 import io.github.magisk317.relay.contract.constant.RelayPrefConst as PrefConst
+import io.github.magisk317.relay.contract.messageplane.MessagePlaneRecord
 import io.github.magisk317.relay.contract.repository.SettingsPreferencesRepository
 import io.github.magisk317.forward.engine.model.ReadRecordData
 import io.github.magisk317.relay.ui.common.rememberPrefBoolean
@@ -41,6 +44,7 @@ import io.github.magisk317.uikit.surface.AppPullToRefresh
 import io.github.magisk317.uikit.surface.WorkspaceEmptyState
 import io.github.magisk317.uikit.theme.AppColorRole
 import io.github.magisk317.uikit.theme.appColor
+import top.yukonga.miuix.kmp.glass.GlassPopupItem
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
@@ -153,7 +157,7 @@ fun CodeRecordScreen(
     var showChartSheet by remember { mutableStateOf(false) }
     var showExportDialog by remember { mutableStateOf(false) }
     var showClearDialog by remember { mutableStateOf(false) }
-    var selectedRecordTab by rememberSaveable { mutableIntStateOf(0) } // 0: code, 1: plain, 2: app_notify, 3: call_notify
+    var selectedRecordTab by rememberSaveable { mutableIntStateOf(0) } // 0: code, 1: plain, 2: app_notify, 3: call_notify, 4: message_plane
     var exportScope by remember { mutableStateOf(RecordExportScope.CURRENT_TAB) }
     var pendingExportScope by remember { mutableStateOf(RecordExportScope.CURRENT_TAB) }
     var pendingExportTab by remember { mutableIntStateOf(0) }
@@ -162,10 +166,12 @@ fun CodeRecordScreen(
     var historyLimitPlain by remember { mutableStateOf("0") }
     var historyLimitAppNotify by remember { mutableStateOf("0") }
     var historyLimitCallNotify by remember { mutableStateOf("20") }
+    var historyLimitMessagePlane by remember { mutableStateOf("0") }
     var codeRecordEnabled by remember { mutableStateOf(true) }
     var plainRecordEnabled by remember { mutableStateOf(true) }
     var appNotifyRecordEnabled by remember { mutableStateOf(true) }
     var callNotifyRecordEnabled by remember { mutableStateOf(true) }
+    var messagePlaneRecordEnabled by remember { mutableStateOf(true) }
     var showHistoryLimitDialog by remember { mutableStateOf(false) }
     var showHistoryLimitInput by remember { mutableStateOf(false) }
 
@@ -176,10 +182,12 @@ fun CodeRecordScreen(
         plainRecordEnabled = settings.plainSmsRecordEnabled
         appNotifyRecordEnabled = settings.appNotifyRecordEnabled
         callNotifyRecordEnabled = settings.callNotifyRecordEnabled
+        messagePlaneRecordEnabled = settings.messagePlaneRecordEnabled
         historyLimitCode = settings.codeHistoryLimit
         historyLimitPlain = settings.plainSmsHistoryLimit
         historyLimitAppNotify = settings.appNotifyHistoryLimit
         historyLimitCallNotify = settings.callNotifyHistoryLimit
+        historyLimitMessagePlane = settings.messagePlaneHistoryLimit
     }
 
     // Detail Dialog State
@@ -228,13 +236,15 @@ fun CodeRecordScreen(
         0 -> codeRecordEnabled
         1 -> plainRecordEnabled
         2 -> appNotifyRecordEnabled
-        else -> callNotifyRecordEnabled
+        3 -> callNotifyRecordEnabled
+        else -> messagePlaneRecordEnabled
     }
     val currentHistoryLimit = when (selectedRecordTab) {
         0 -> historyLimitCode
         1 -> historyLimitPlain
         2 -> historyLimitAppNotify
-        else -> historyLimitCallNotify
+        3 -> historyLimitCallNotify
+        else -> historyLimitMessagePlane
     }
     val chartState by viewModel.chartState.collectAsStateWithLifecycle()
     val analyticsEnabled = rememberPrefBoolean(PrefConst.KEY_ENABLE_ANALYTICS, true, isActive = isActive)
@@ -248,13 +258,30 @@ fun CodeRecordScreen(
             0 -> historyLimitCode = value
             1 -> historyLimitPlain = value
             2 -> historyLimitAppNotify = value
-            else -> historyLimitCallNotify = value
+            3 -> historyLimitCallNotify = value
+            else -> historyLimitMessagePlane = value
         }
     }
 
     fun persistHistoryLimit(value: String) {
         scope.launch {
             settingsRepository.updateRecordSettings(recordLimitUpdate(selectedRecordTab, value))
+        }
+    }
+
+    // The record-enable row lives in the Expressive sheet and in the Miuix anchored menu;
+    // assigning the tab state and persisting it stay here so both surfaces share one path.
+    fun setRecordEnabledForTab(enabled: Boolean) {
+        when (selectedRecordTab) {
+            0 -> codeRecordEnabled = enabled
+            1 -> plainRecordEnabled = enabled
+            2 -> appNotifyRecordEnabled = enabled
+            3 -> callNotifyRecordEnabled = enabled
+            else -> messagePlaneRecordEnabled = enabled
+        }
+        scope.launch {
+            settingsRepository.updateRecordSettings(recordEnabledUpdate(selectedRecordTab, enabled))
+            snackbarHostState.showLatestSnackbar(savedSnackbarText)
         }
     }
 
@@ -266,18 +293,7 @@ fun CodeRecordScreen(
         currentTabName = currentTabName,
         currentHistoryLimit = currentHistoryLimit,
         hasRecordsForTab = queryState.recordsForTab(selectedRecordTab).isNotEmpty(),
-        savedSnackbarText = savedSnackbarText,
-        settingsRepository = settingsRepository,
-        scope = scope,
-        snackbarHostState = snackbarHostState,
-        onRecordEnabledChange = { enabled ->
-            when (selectedRecordTab) {
-                0 -> codeRecordEnabled = enabled
-                1 -> plainRecordEnabled = enabled
-                2 -> appNotifyRecordEnabled = enabled
-                else -> callNotifyRecordEnabled = enabled
-            }
-        },
+        onRecordEnabledChange = ::setRecordEnabledForTab,
         onShowHistoryLimitDialog = { showHistoryLimitDialog = true },
         onShowClearDialog = { showClearDialog = true },
         onShowExportDialog = {
@@ -349,6 +365,7 @@ fun CodeRecordScreen(
     val plainSmsList = queryState.plainSmsRecords
     val appNotifyList = queryState.appNotifyRecords
     val callNotifyList = queryState.callNotifyRecords
+    val messagePlaneList = queryState.messagePlaneRecords
     val activeSmsList = queryState.recordsForTab(selectedRecordTab)
 
     LaunchedEffect(
@@ -382,7 +399,8 @@ fun CodeRecordScreen(
         0 -> context.getString(R.string.records_column_code_empty)
         1 -> context.getString(R.string.records_column_plain_empty)
         2 -> context.getString(R.string.records_column_app_notify_empty)
-        else -> context.getString(R.string.records_column_call_notify_empty)
+        3 -> context.getString(R.string.records_column_call_notify_empty)
+        else -> context.getString(R.string.records_column_message_plane_empty)
     }
 
     if (showClearDialog) {
@@ -415,6 +433,7 @@ fun CodeRecordScreen(
                     plainSmsList.size,
                     appNotifyList.size,
                     callNotifyList.size,
+                    messagePlaneList.size,
                 ),
                 selectedRecordTab = selectedRecordTab,
                 onSelectTab = { selectedRecordTab = it },
@@ -533,6 +552,60 @@ fun CodeRecordScreen(
             },
             onDeleteSelected = { deleteSelected() },
             onOpenSettings = { showSettingsSheet = true },
+            settingsMenu = { dismiss ->
+                // The Miuix counterpart of RecordSettingsSheet (reference anchored-menu form).
+                GlassPopupItem(
+                    text = stringResource(recordEnableTitleRes(selectedRecordTab)),
+                    selected = currentRecordEnabled,
+                    onClick = {
+                        setRecordEnabledForTab(!currentRecordEnabled)
+                        dismiss()
+                    },
+                )
+                GlassPopupItem(
+                    text = stringResource(
+                        id = UiKitR.string.pref_history_limit_title_with_target,
+                        currentTabName,
+                    ),
+                    summary = run {
+                        val entries = stringArrayResource(id = R.array.history_limit_entry_list)
+                        val values = stringArrayResource(id = R.array.history_limit_value_list)
+                        val index = values.indexOf(currentHistoryLimit)
+                        if (index >= 0) {
+                            entries[index]
+                        } else {
+                            "$currentHistoryLimit $currentTabName"
+                        }
+                    },
+                    onClick = {
+                        showHistoryLimitDialog = true
+                        dismiss()
+                    },
+                )
+                GlassPopupItem(
+                    text = stringResource(id = R.string.record_settings_clear_current_tab),
+                    summary = currentTabName,
+                    onClick = {
+                        showClearDialog = true
+                        dismiss()
+                    },
+                )
+                GlassPopupItem(
+                    text = stringResource(id = R.string.record_export_dialog_title),
+                    onClick = {
+                        exportScope = RecordExportScope.CURRENT_TAB
+                        showExportDialog = true
+                        dismiss()
+                    },
+                )
+                GlassPopupItem(
+                    text = stringResource(id = R.string.record_chart_entry_title),
+                    onClick = {
+                        showChartSheet = true
+                        dismiss()
+                    },
+                )
+            },
             tabRow = recordTabRow,
             scrollChromeState = scrollChromeState,
             listState = recordListState,
@@ -553,13 +626,21 @@ fun CodeRecordScreen(
                     deleteAndUndo(sms)
                 },
                 onRefund = {
-                    viewModel.refund(context, sms)
-                    val message = if (sms.msgType == ReadRecordData.MSG_TYPE_APP_NOTIFY) {
-                        context.getString(R.string.prompt_notification_refunded)
-                    } else {
-                        context.getString(R.string.prompt_sms_refunded)
+                    viewModel.refund(context, sms) { accepted, detail ->
+                        val message = if (accepted) {
+                            if (sms.msgType == ReadRecordData.MSG_TYPE_APP_NOTIFY) {
+                                context.getString(R.string.prompt_notification_refunded)
+                            } else {
+                                context.getString(R.string.prompt_sms_refunded)
+                            }
+                        } else {
+                            context.getString(
+                                R.string.forward_result_failed,
+                                detail ?: context.getString(R.string.forward_status_failed),
+                            )
+                        }
+                        scope.launch { snackbarHostState.showLatestSnackbar(message) }
                     }
-                    scope.launch { snackbarHostState.showLatestSnackbar(message) }
                 },
             )
         }

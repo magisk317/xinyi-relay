@@ -1,4 +1,74 @@
 {
+  "/api/v1/account/api-tokens": {
+    "get": {
+      "operationId": "listApiTokens",
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApiTokensResponse"
+              }
+            }
+          },
+          "description": "OK"
+        }
+      }
+    },
+    "post": {
+      "operationId": "createApiToken",
+      "requestBody": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApiTokenCreateRequest"
+            }
+          }
+        },
+        "required": true
+      },
+      "responses": {
+        "201": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApiTokenCreatedResponse"
+              }
+            }
+          },
+          "description": "Created"
+        }
+      }
+    }
+  },
+  "/api/v1/account/api-tokens/{id}": {
+    "delete": {
+      "operationId": "deleteApiToken",
+      "parameters": [
+        {
+          "in": "path",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "format": "int64",
+            "type": "integer"
+          }
+        }
+      ],
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimpleOKResponse"
+              }
+            }
+          },
+          "description": "OK"
+        }
+      }
+    }
+  },
   "/api/v1/agent/actions:ack": {
     "post": {
       "operationId": "ackDeviceAction",
@@ -739,6 +809,103 @@
       }
     }
   },
+  "/api/v1/messages": {
+    "get": {
+      "operationId": "pullMessages",
+      "parameters": [
+        {
+          "in": "query",
+          "name": "topic",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "in": "query",
+          "name": "after",
+          "required": false,
+          "schema": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        {
+          "in": "query",
+          "name": "limit",
+          "required": false,
+          "schema": {
+            "format": "int64",
+            "type": "integer"
+          }
+        }
+      ],
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MessagesResponse"
+              }
+            }
+          },
+          "description": "OK"
+        }
+      }
+    },
+    "post": {
+      "operationId": "publishMessage",
+      "requestBody": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/MessagePublishRequest"
+            }
+          }
+        },
+        "required": true
+      },
+      "responses": {
+        "201": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MessageItem"
+              }
+            }
+          },
+          "description": "Created"
+        }
+      }
+    }
+  },
+  "/api/v1/messages:ack": {
+    "post": {
+      "operationId": "ackMessages",
+      "requestBody": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/SubscriptionAckRequest"
+            }
+          }
+        },
+        "required": true
+      },
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubscriptionAckResponse"
+              }
+            }
+          },
+          "description": "OK"
+        }
+      }
+    }
+  },
   "/api/v1/realtime/ws": {
     "get": {
       "operationId": "connectRealtime",
@@ -832,6 +999,23 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/SystemInfoResponse"
+              }
+            }
+          },
+          "description": "OK"
+        }
+      }
+    }
+  },
+  "/api/v1/topics": {
+    "get": {
+      "operationId": "listTopics",
+      "responses": {
+        "200": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TopicsResponse"
               }
             }
           },

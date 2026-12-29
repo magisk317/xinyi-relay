@@ -227,3 +227,68 @@ type desktopSessionResponse struct {
 type simpleOKResponse struct {
 	OK bool `json:"ok"`
 }
+
+type messagePublishRequest struct {
+	Topic   string          `json:"topic"`
+	Source  string          `json:"source,omitempty"`
+	Payload json.RawMessage `json:"payload"`
+}
+
+type messageItem struct {
+	ID        int64           `json:"id"`
+	Topic     string          `json:"topic"`
+	Seq       int64           `json:"seq"`
+	Source    *string         `json:"source,omitempty"`
+	Payload   json.RawMessage `json:"payload"`
+	CreatedAt time.Time       `json:"createdAt"`
+}
+
+type messagesResponse struct {
+	Topic    string        `json:"topic"`
+	Messages []messageItem `json:"messages"`
+	NextSeq  int64         `json:"nextSeq"`
+}
+
+type topicItem struct {
+	Name      string    `json:"name"`
+	LatestSeq int64     `json:"latestSeq"`
+	CreatedAt time.Time `json:"createdAt"`
+}
+
+type topicsResponse struct {
+	Topics []topicItem `json:"topics"`
+}
+
+type subscriptionAckRequest struct {
+	Topic      string `json:"topic"`
+	Subscriber string `json:"subscriber"`
+	CursorSeq  int64  `json:"cursorSeq"`
+}
+
+type subscriptionAckResponse struct {
+	Topic      string `json:"topic"`
+	Subscriber string `json:"subscriber"`
+	CursorSeq  int64  `json:"cursorSeq"`
+}
+
+type apiTokenCreateRequest struct {
+	Name string `json:"name"`
+}
+
+type apiTokenItem struct {
+	ID         int64      `json:"id"`
+	Name       string     `json:"name"`
+	CreatedAt  time.Time  `json:"createdAt"`
+	LastUsedAt *time.Time `json:"lastUsedAt,omitempty"`
+}
+
+type apiTokenCreatedResponse struct {
+	ID        int64     `json:"id"`
+	Name      string    `json:"name"`
+	Token     string    `json:"token"`
+	CreatedAt time.Time `json:"createdAt"`
+}
+
+type apiTokensResponse struct {
+	Tokens []apiTokenItem `json:"tokens"`
+}

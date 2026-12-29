@@ -58,6 +58,11 @@ func TestOpenAPIContractDeclaresBackendRoutes(t *testing.T) {
 		"/api/v1/agent/records:batch":          {"post"},
 		"/api/v1/records":                      {"get"},
 		"/api/v1/records/{id}":                 {"get"},
+		"/api/v1/messages":                     {"get", "post"},
+		"/api/v1/messages:ack":                 {"post"},
+		"/api/v1/topics":                       {"get"},
+		"/api/v1/account/api-tokens":           {"get", "post"},
+		"/api/v1/account/api-tokens/{id}":      {"delete"},
 		"/api/v1/realtime/ws":                  {"get"},
 	}
 
@@ -198,6 +203,17 @@ func TestOpenAPIContractSchemaFieldsMatchBackendDTOs(t *testing.T) {
 		{"RelayRecordsBatchRequest", relayRecordsBatchRequest{}},
 		{"RelayRecordsBatchResponse", relayRecordsBatchResponse{}},
 		{"RelayRecord", store.RelayRecord{}},
+		{"MessagePublishRequest", messagePublishRequest{}},
+		{"MessageItem", messageItem{}},
+		{"MessagesResponse", messagesResponse{}},
+		{"TopicItem", topicItem{}},
+		{"TopicsResponse", topicsResponse{}},
+		{"SubscriptionAckRequest", subscriptionAckRequest{}},
+		{"SubscriptionAckResponse", subscriptionAckResponse{}},
+		{"ApiTokenCreateRequest", apiTokenCreateRequest{}},
+		{"ApiTokenItem", apiTokenItem{}},
+		{"ApiTokenCreatedResponse", apiTokenCreatedResponse{}},
+		{"ApiTokensResponse", apiTokensResponse{}},
 	}
 
 	for _, tc := range cases {

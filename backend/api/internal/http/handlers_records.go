@@ -105,10 +105,11 @@ func (s *Server) deviceHistoryLimits(ctx context.Context, userID int64, deviceID
 
 	var parsed struct {
 		Records struct {
-			CodeHistoryLimit       string `json:"codeHistoryLimit"`
-			PlainSmsHistoryLimit   string `json:"plainSmsHistoryLimit"`
-			AppNotifyHistoryLimit  string `json:"appNotifyHistoryLimit"`
-			CallNotifyHistoryLimit string `json:"callNotifyHistoryLimit"`
+			CodeHistoryLimit         string `json:"codeHistoryLimit"`
+			PlainSmsHistoryLimit     string `json:"plainSmsHistoryLimit"`
+			AppNotifyHistoryLimit    string `json:"appNotifyHistoryLimit"`
+			CallNotifyHistoryLimit   string `json:"callNotifyHistoryLimit"`
+			MessagePlaneHistoryLimit string `json:"messagePlaneHistoryLimit"`
 		} `json:"records"`
 	}
 	if err := json.Unmarshal(state.Snapshot, &parsed); err != nil {
@@ -119,11 +120,14 @@ func (s *Server) deviceHistoryLimits(ctx context.Context, userID int64, deviceID
 		return nil
 	}
 
-	limits := make(map[string]int, 4)
+	limits := make(map[string]int, 5)
 	addHistoryLimit(limits, "sms_code", parsed.Records.CodeHistoryLimit)
 	addHistoryLimit(limits, "sms_plain", parsed.Records.PlainSmsHistoryLimit)
 	addHistoryLimit(limits, "app_notify", parsed.Records.AppNotifyHistoryLimit)
 	addHistoryLimit(limits, "call", parsed.Records.CallNotifyHistoryLimit)
+	// The device syncs "0" (unlimited) by default for message-plane rows, so
+	// this entry only appears when the user configured a finite limit.
+	addHistoryLimit(limits, "message_plane", parsed.Records.MessagePlaneHistoryLimit)
 	if len(limits) == 0 {
 		return nil
 	}

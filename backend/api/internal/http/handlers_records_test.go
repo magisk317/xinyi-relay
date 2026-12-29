@@ -118,3 +118,33 @@ func TestRecordsSnapshotOverLimitIsRejectedBeforeStoreMutation(t *testing.T) {
 		t.Fatalf("oversized replacement reached the store %d times", fake.calls)
 	}
 }
+
+// recordConfigSnapshotStore serves one canned config snapshot so
+// deviceHistoryLimits can be exercised without a database.
+type recordConfigSnapshotStore struct {
+	panicStore
+	state store.DeviceConfigState
+}
+
+func (s *recordConfigSnapshotStore) GetDeviceConfigState(context.Context, int64, int64) (store.DeviceConfigState, error) {
+	return s.state, nil
+}
+
+func TestDeviceHistoryLimitsIncludesMessagePlane(t *testing.T) {
+	fake := &recordConfigSnapshotStore{state: store.DeviceConfigState{
+		Snapshot: json.RawMessage(`{"records":{"codeHistoryLimit":"0","plainSmsHistoryLimit":"500","appNotifyHistoryLimit":"0","callNotifyHistoryLimit":"0","messagePlaneHistoryLimit":"300"}}`),
+	}}
+	s := &Server{store: fake}
+
+	limits := s.deviceHistoryLimits(context.Background(), 1, 1)
+
+	if got := limits["message_plane"]; got != 300 {
+		t.Fatalf("expected message_plane 300, got %d (map %v)", got, limits)
+	}
+	if got := limits["sms_plain"]; got != 500 {
+		t.Fatalf("expected sms_plain 500, got %d (map %v)", got, limits)
+	}
+	if _, ok := limits["sms_code"]; ok {
+		t.Fatalf("zero limits mean unlimited and must not appear, got %v", limits)
+	}
+}

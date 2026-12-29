@@ -135,6 +135,36 @@ func (panicStore) GetRelayRecord(context.Context, int64, int64) (store.RelayReco
 func (panicStore) PruneRelayRecords(context.Context, int64, store.RecordsRetention) (int64, error) {
 	panic("unimplemented: PruneRelayRecords")
 }
+func (panicStore) CreateAPIToken(context.Context, int64, string, string) (store.APIToken, error) {
+	panic("unimplemented: CreateAPIToken")
+}
+func (panicStore) ListAPITokens(context.Context, int64) ([]store.APIToken, error) {
+	panic("unimplemented: ListAPITokens")
+}
+func (panicStore) CountActiveAPITokens(context.Context, int64) (int64, error) {
+	panic("unimplemented: CountActiveAPITokens")
+}
+func (panicStore) DeleteAPIToken(context.Context, int64, int64) error {
+	panic("unimplemented: DeleteAPIToken")
+}
+func (panicStore) GetAPITokenByHash(context.Context, string) (store.APIToken, error) {
+	panic("unimplemented: GetAPITokenByHash")
+}
+func (panicStore) TouchAPIToken(context.Context, int64) error {
+	panic("unimplemented: TouchAPIToken")
+}
+func (panicStore) PublishMessage(context.Context, int64, string, json.RawMessage, string) (store.MsgMessage, error) {
+	panic("unimplemented: PublishMessage")
+}
+func (panicStore) PullMessages(context.Context, int64, string, int64, int32) ([]store.MsgMessage, error) {
+	panic("unimplemented: PullMessages")
+}
+func (panicStore) ListTopics(context.Context, int64) ([]store.MsgTopic, error) {
+	panic("unimplemented: ListTopics")
+}
+func (panicStore) AdvanceSubscription(context.Context, int64, string, string, int64) (int64, error) {
+	panic("unimplemented: AdvanceSubscription")
+}
 
 // fakeDataStore stubs only the methods a test exercises; all other dataStore
 // methods inherit panicStore's actionable panics. This demonstrates the server

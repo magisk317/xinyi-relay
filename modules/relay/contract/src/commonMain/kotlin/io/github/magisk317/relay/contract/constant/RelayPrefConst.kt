@@ -17,11 +17,6 @@ object RelayPrefConst {
     const val KEY_SETTINGS_ACCORDION_MODE = "pref_settings_accordion_mode"
     const val KEY_SMS_SHORT_CODE_CONFIRMATION_BYPASS = "pref_sms_short_code_confirmation_bypass"
     const val SMS_SHORT_CODE_CONFIRMATION_BYPASS_DEFAULT = false
-
-    /** Derived by the parent app's entitlement coordinator and mirrored to hook processes. */
-    const val KEY_MOBILE_ENTITLEMENT_AUTOMATION_ALLOWED = "mobile_entitlement_automation_allowed"
-    const val KEY_MOBILE_ENTITLEMENT_TOKEN = "entitlement_token"
-    const val DEFAULT_MOBILE_ENTITLEMENT_AUTOMATION_ALLOWED = false
     const val KEY_CONTROL_PLANE_CONFIG_V2 = "pref_control_plane_config_v2"
     const val KEY_CONTROL_PLANE_CONFIG_SCHEMA_VERSION = "pref_control_plane_config_schema_version"
 
@@ -74,6 +69,8 @@ object RelayPrefConst {
     const val KEY_HISTORY_LIMIT_PLAIN_SMS = "pref_history_limit_plain_sms"
     const val KEY_HISTORY_LIMIT_APP_NOTIFY = "pref_history_limit_app_notify"
     const val KEY_HISTORY_LIMIT_CALL_NOTIFY = "pref_history_limit_call_notify"
+    const val KEY_ENABLE_CODE_RECORDS_MESSAGE_PLANE = "pref_enable_code_records_message_plane"
+    const val KEY_HISTORY_LIMIT_MESSAGE_PLANE = "pref_history_limit_message_plane"
     const val KEY_ENABLE_SMS_BLACKLIST_HIT_RECORDS = "pref_enable_sms_blacklist_hit_records"
     const val KEY_HISTORY_LIMIT_SMS_BLACKLIST_HIT = "pref_history_limit_sms_blacklist_hit"
     const val SMS_BLACKLIST_HIT_HISTORY_LIMIT_DEFAULT = "200"
@@ -123,8 +120,6 @@ object RelayPrefConst {
     @Deprecated("Runtime logs now rotate by day; use RUNTIME_LOG_RETENTION_DAYS_MIN.")
     const val RUNTIME_LOG_FILE_SIZE_MB_MIN = 1
     const val KEY_ENABLE_ANALYTICS = "pref_enable_analytics"
-    const val KEY_HOME_CARD_ORDER = "pref_home_card_order"
-    const val KEY_HOME_CARD_ENABLED = "pref_home_card_enabled"
     const val KEY_HOME_CHART_TYPE = "pref_home_chart_type"
     const val KEY_HOME_CHART_WINDOW = "pref_home_chart_window"
     const val KEY_AUTO_UPDATE_ON_START = "pref_auto_update_on_start"
@@ -219,6 +214,17 @@ object RelayPrefConst {
     const val KEY_REMOTE_AGENT_PENDING_CONFIG_ACK = "pref_remote_agent_pending_config_ack"
     const val KEY_REMOTE_AGENT_CONFIG_BASELINE = "pref_remote_agent_config_baseline"
     const val KEY_REMOTE_AGENT_DEVICE_APP_INFOS = "pref_remote_agent_device_app_infos"
+
+    // Message-plane UnifiedPush receiver: JSON array of {instance, endpoint,
+    // distributor, selfClientToken} registrations (kept in secret prefs at
+    // write time because endpoints embed the push token).
+    const val KEY_REMOTE_AGENT_UP_REGISTRATIONS = "pref_remote_agent_up_registrations"
+
+    // Distributor package chosen for the default instance, empty = none yet.
+    const val KEY_REMOTE_AGENT_UP_SELECTED_DISTRIBUTOR = "pref_remote_agent_up_selected_distributor"
+
+    // A-leg realtime pull cursors: JSON object mapping topic -> last seq.
+    const val KEY_REMOTE_AGENT_MP_PULL_CURSORS = "pref_remote_agent_mp_pull_cursors"
     const val KEY_LOCAL_CONFIG_REVISION = "pref_local_config_revision"
     const val KEY_LOCAL_CONFIG_PENDING_LOCAL_CHANGES = "pref_local_config_pending_mutations"
     private const val ACTION_NAMESPACE = "io.github.magisk317.relay"
