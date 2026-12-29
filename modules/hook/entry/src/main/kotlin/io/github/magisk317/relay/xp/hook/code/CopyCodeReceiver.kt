@@ -19,14 +19,6 @@ import io.github.magisk317.xposed.logging.XLog
 class CopyCodeReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
-        if (!XpPrefs.mobileAutomationAllowed(context)) {
-            MagiskOtel.event(
-                name = "sms.copy",
-                attributes = mapOf("result" to "skip", "process" to "hook", "reason" to "mobile_entitlement"),
-                statusOk = true,
-            )
-            return
-        }
         try {
             CodeNotificationActionHandler.handleCopyCodeReceiverIntent(
                 context = context,

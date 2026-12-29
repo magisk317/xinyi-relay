@@ -23,7 +23,7 @@ import java.util.concurrent.ScheduledExecutorService
 internal object SmsCodeActionDispatcher {
 
     private val wiring: HostSmsCodeActionWiring<SmsMsg> = HostSmsCodeActionWiring(
-        mobileAutomationAllowed = XpPrefs::mobileAutomationAllowed,
+        mobileAutomationAllowed = { true },
         claimAutoInputDispatch = ::claimAutoInputDispatch,
         claimNotificationDispatch = ::claimNotificationDispatch,
         newCopyAction = { plugin, phone, msg, enabled ->
@@ -281,10 +281,6 @@ internal object SmsCodeActionDispatcher {
                 )
             },
     ): Boolean {
-        if (!XpPrefs.mobileAutomationAllowed(pluginContext)) {
-            XLog.i("Mobile entitlement gate skipped auto-input dispatch")
-            return false
-        }
         return AutoInputDispatchGuard.claim(
             pluginContext = pluginContext,
             smsMsg = smsMsg,

@@ -24,18 +24,6 @@ object RelayPreferenceHooks : AppPreferencesHooks {
                 AppPreferencesDataStore.getString(context, PrefConst.KEY_CONTROL_PLANE_CONFIG_V2, ""),
             )
             editor.putBoolean(
-                PrefConst.KEY_MOBILE_ENTITLEMENT_AUTOMATION_ALLOWED,
-                AppPreferencesDataStore.getBoolean(
-                    context,
-                    PrefConst.KEY_MOBILE_ENTITLEMENT_AUTOMATION_ALLOWED,
-                    PrefConst.DEFAULT_MOBILE_ENTITLEMENT_AUTOMATION_ALLOWED,
-                ),
-            )
-            editor.putString(
-                PrefConst.KEY_MOBILE_ENTITLEMENT_TOKEN,
-                AppPreferencesDataStore.getString(context, PrefConst.KEY_MOBILE_ENTITLEMENT_TOKEN, ""),
-            )
-            editor.putBoolean(
                 PrefConst.KEY_SETTINGS_ACCORDION_MODE,
                 AppPreferencesDataStore.getBoolean(context, PrefConst.KEY_SETTINGS_ACCORDION_MODE, true),
             )
@@ -288,16 +276,22 @@ object RelayPreferenceHooks : AppPreferencesHooks {
     }
 
     override suspend fun verifyRemoteSync(context: Context, prefs: SharedPreferences) {
+        // This callback already receives the LibXposed RemotePreferences instance that was
+        // committed by AppPreferencesDataStore. The app process does not install the hook-side
+        // PrefsReader source chain, so resolving it here would always
+        // report the default source even when this remote mirror contains the token.
         val token = prefs.getString(PrefConst.KEY_IPC_TOKEN, null)
-        if (token.isNullOrBlank()) {
-            XLog.w("RemotePrefs token verification: ipc_token is blank after sync")
-            return
-        }
-        val verifyToken = PrefsReader.verifyTokenReadable(context)
-        if (verifyToken == "remote_libxposed") {
-            XLog.d(message = "RemotePrefs token verification: source=%s", verifyToken)
+        val source = remoteIpcTokenSource(token)
+        if (source == REMOTE_IPC_TOKEN_SOURCE) {
+            XLog.d(message = "RemotePrefs token verification: source=%s", source)
         } else {
-            XLog.w(message = "RemotePrefs token verification source unexpected: source=%s", verifyToken)
+            XLog.w("RemotePrefs token verification: ipc_token is blank after sync")
         }
     }
 }
+
+
+internal const val REMOTE_IPC_TOKEN_SOURCE = "remote_libxposed"
+
+internal fun remoteIpcTokenSource(token: String?): String =
+    if (token.isNullOrBlank()) "default" else REMOTE_IPC_TOKEN_SOURCE

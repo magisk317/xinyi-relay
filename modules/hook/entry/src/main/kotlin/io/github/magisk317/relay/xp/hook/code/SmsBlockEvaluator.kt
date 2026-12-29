@@ -29,7 +29,6 @@ internal object SmsBlockEvaluator {
         },
         blockSmsEnabledReader = XpPrefs::blockSmsEnabled,
         smsCodeParser = { context, body -> XpSmsCodeParser.parseSmsCodeIfExists(context, body) },
-        entitlementReader = XpPrefs::mobileAutomationAllowed,
     )
 
     fun evaluate(
@@ -44,8 +43,6 @@ internal object SmsBlockEvaluator {
             eventId = eventId,
             source = source,
         ) ?: return null
-        // The entitlement gate lives in the shared evaluator now; its outcome is already
-        // reflected in the withheld block reason and delete-only flag.
         return Result(
             smsMsg = result.smsMsg,
             blockReason = result.blockReasonWireValue,

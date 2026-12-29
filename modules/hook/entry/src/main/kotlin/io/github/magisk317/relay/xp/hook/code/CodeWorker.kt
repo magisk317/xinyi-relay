@@ -68,7 +68,7 @@ class CodeWorker(
 
     private fun buildParseResult(blockSms: Boolean): ParseResult {
         return ParseResult().apply {
-            isBlockSms = blockSms && XpPrefs.mobileAutomationAllowed(mPluginContext)
+            isBlockSms = blockSms
         }
     }
 }
