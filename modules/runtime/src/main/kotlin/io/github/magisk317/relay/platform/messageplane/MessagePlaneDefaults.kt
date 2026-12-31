@@ -25,7 +25,6 @@ import io.github.magisk317.relay.contract.messageplane.UnifiedPushSpec
 import io.github.magisk317.relay.contract.remote.MessageItem
 import io.github.magisk317.relay.contract.remote.MessagePublishRequest
 import io.github.magisk317.relay.contract.repository.ConfigSyncCoordinator
-import io.github.magisk317.xposed.logging.MagiskOtel
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -355,15 +354,4 @@ internal class DefaultNotifier(context: Context) : MessagePlaneNotifier {
 }
 
 private fun report(reason: String, error: Throwable?) {
-    MagiskOtel.event(
-        name = "app.monitor",
-        attributes = buildMap {
-            put("result", "error")
-            put("reason", reason)
-            put("stage", "message_plane_up")
-            put("process", "app")
-            error?.let { put("error_class", it.javaClass.simpleName.ifBlank { "unknown" }) }
-        },
-        statusOk = false,
-    )
 }

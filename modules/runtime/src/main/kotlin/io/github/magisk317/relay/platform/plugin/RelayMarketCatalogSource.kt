@@ -2,7 +2,6 @@ package io.github.magisk317.relay.platform.plugin
 
 import io.github.magisk317.relay.contract.plugin.RelayMarketBridge
 import io.github.magisk317.relay.contract.plugin.RelayMarketCatalogContract
-import io.github.magisk317.xposed.logging.MagiskOtel
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -93,16 +92,6 @@ object RelayMarketCatalogSource {
         .build()
 
     private fun report(reason: String, error: Throwable?) {
-        MagiskOtel.event(
-            name = "app.monitor",
-            attributes = buildMap {
-                put("result", if (reason.contains("failed")) "error" else "info")
-                put("reason", "message_plane_$reason")
-                put("process", "app")
-                error?.let { put("error_class", it.javaClass.simpleName.ifBlank { "unknown" }) }
-            },
-            statusOk = !reason.contains("failed"),
-        )
     }
 
     private const val SYNC_COOLDOWN_MS = 60_000L

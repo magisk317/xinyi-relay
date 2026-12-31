@@ -24,7 +24,6 @@ import io.github.magisk317.forward.engine.pipeline.SenderSelector
 import io.github.magisk317.forward.engine.schedule.ForwardSilentPeriodEvaluator
 import android.content.Context
 import io.github.magisk317.forward.contract.constant.EventOrigin
-import io.github.magisk317.xposed.logging.MagiskOtel
 
 data class EventPipelineResult(
     val dispatched: Boolean,
@@ -64,19 +63,6 @@ class EventPipeline(
         preferredRecordId: Long? = null,
         traceId: String? = null,
     ): EventPipelineResult {
-        val startedAt = System.nanoTime()
-        fun emit(result: String, statusOk: Boolean = true, reason: String? = null, errorClass: String? = null) {
-            val durationMs = ((System.nanoTime() - startedAt) / 1_000_000L).coerceAtLeast(0L)
-            val attrs = mutableMapOf(
-                "result" to result,
-                "duration_ms" to durationMs.toString(),
-                "process" to "main",
-                "msg_type" to event.messageType.name,
-            )
-            if (reason != null) attrs["reason"] = reason
-            if (!errorClass.isNullOrBlank()) attrs["error_class"] = errorClass
-            MagiskOtel.event(name = "sms.event", attributes = attrs, statusOk = statusOk)
-        }
         try {
             XLog.i(
                 message = "Battery/event pipeline entered: trace=${traceId.orEmpty()} " +
@@ -95,7 +81,6 @@ class EventPipeline(
                     defaultMessage = gateDecision.reason,
                     msgTypeForAnalytics = recordContext.smsMsgType,
                 )
-                emit(result = "skip", reason = "gate_blocked")
                 return EventPipelineResult(dispatched = false, blockedReason = gateDecision.reason)
             }
 
@@ -107,7 +92,6 @@ class EventPipeline(
                     defaultMessage = gateDecision.reason,
                     msgTypeForAnalytics = recordContext.smsMsgType,
                 )
-                emit(result = "skip", reason = gateDecision.reason)
                 return EventPipelineResult(dispatched = false, blockedReason = gateDecision.reason)
             }
 
@@ -128,7 +112,6 @@ class EventPipeline(
                     forcedStatus = SmsMsg.FORWARD_STATUS_BLOCKED,
                     msgTypeForAnalytics = recordContext.smsMsgType,
                 )
-                emit(result = "skip", reason = "pre_route_blocked")
                 return EventPipelineResult(dispatched = false, blockedReason = preRouteDecision.reason)
             }
 
@@ -144,7 +127,6 @@ class EventPipeline(
                         msgTypeForAnalytics = recordContext.smsMsgType,
                     )
                     ForwardFlowLog.i(traceId, "Silent period blocked sender dispatch type=${event.messageType}")
-                    emit(result = "skip", reason = "silent_period")
                     return EventPipelineResult(dispatched = false, blockedReason = "silent_period")
                 }
 
@@ -165,7 +147,6 @@ class EventPipeline(
                         msgTypeForAnalytics = recordContext.smsMsgType,
                     )
                     ForwardFlowLog.w(traceId, "No eligible senders: $reason")
-                    emit(result = "skip", reason = "no_senders")
                     return EventPipelineResult(dispatched = false, blockedReason = reason)
                 }
 
@@ -219,7 +200,6 @@ class EventPipeline(
                     message = "Battery/event pipeline dispatch complete: trace=${traceId.orEmpty()} " +
                         "results=${dispatchResults.map { "${it.senderId}:${it.success}:${it.message}" }}",
                 )
-                emit(result = "ok", reason = "dispatched")
                 EventPipelineResult(dispatched = true)
             }.getOrElse { error ->
                 XLog.e(message = "Event pipeline failed", error)
@@ -229,12 +209,6 @@ class EventPipeline(
                     defaultMessage = "转发异常: ${error.message ?: error.javaClass.simpleName}",
                     forceFailed = true,
                     msgTypeForAnalytics = recordContext.smsMsgType,
-                )
-                emit(
-                    result = "error",
-                    statusOk = false,
-                    reason = "pipeline_failed",
-                    errorClass = error.javaClass.simpleName,
                 )
                 EventPipelineResult(dispatched = false, dispatchError = error)
             }

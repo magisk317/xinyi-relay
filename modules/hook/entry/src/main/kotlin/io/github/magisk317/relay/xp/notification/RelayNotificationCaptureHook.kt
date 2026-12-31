@@ -16,7 +16,6 @@ import io.github.magisk317.smscode.xposed.hook.telephony.SmsHookCapabilities
 import java.util.Locale
 import io.github.magisk317.xposed.capture.CapturedNotification
 import io.github.magisk317.xposed.capture.DefaultNotificationCapturePolicy
-import io.github.magisk317.xposed.capture.NotificationCaptureEmit
 import io.github.magisk317.xposed.capture.NotificationCaptureHook
 import io.github.magisk317.xposed.capture.NotificationCapturePolicy
 import io.github.magisk317.xposed.capture.NotificationContentResolver
@@ -50,16 +49,13 @@ class RelayNotificationCaptureHook(
     override fun onNotificationCaptured(
         capture: CapturedNotification,
         systemContext: Context,
-        emit: NotificationCaptureEmit,
     ) {
         val endpoint = RelayForwardDispatchConfig.endpointResolver.resolve(systemContext) ?: run {
             XLog.w(TAG + ": failed to resolve module endpoint")
-            emit.skip(reason = "no_endpoint", targetPackage = capture.packageName)
             return
         }
         if (capture.packageName == endpoint.packageName) {
             XLog.d(TAG + ": skip self notification. pkg=" + capture.packageName)
-            emit.skip(reason = "self", targetPackage = capture.packageName)
             return
         }
 
@@ -90,7 +86,6 @@ class RelayNotificationCaptureHook(
                 msgType = route.messageType,
                 skipReason = skipReason,
             )
-            emit.skip(reason = skipReason, targetPackage = capture.packageName, msgType = route.messageType)
             return
         }
 
@@ -172,7 +167,6 @@ class RelayNotificationCaptureHook(
             eventId = eventId,
             endpoint = endpoint,
         )
-        emit.forwarded(targetPackage = capture.packageName, msgType = route.messageType)
     }
 
     private fun resolveRoute(

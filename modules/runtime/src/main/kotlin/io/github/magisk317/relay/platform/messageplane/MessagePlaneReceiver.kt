@@ -8,7 +8,6 @@ import io.github.magisk317.relay.contract.messageplane.MessagePlaneBridge
 import io.github.magisk317.relay.contract.messageplane.MessagePlaneEvent
 import io.github.magisk317.relay.contract.messageplane.MessagePlaneRegistration
 import io.github.magisk317.relay.contract.messageplane.UnifiedPushSpec
-import io.github.magisk317.xposed.logging.MagiskOtel
 import java.nio.charset.StandardCharsets
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -68,7 +67,7 @@ class MessagePlaneReceiver : BroadcastReceiver() {
  *
  * The receiver is exported and its intent surface is unauthenticated, so any
  * local app can hammer it with forged callbacks and would otherwise drive
- * unbounded [MagiskOtel] event generation and export (log/network amplification).
+ * unbounded log and network amplification from failure paths.
  * Each (reason, action) pair gets a small fixed budget per window; excess
  * events are dropped silently — the first few already carry the diagnosis.
  */
@@ -85,17 +84,6 @@ internal object UpCallbackTelemetry {
 
     fun dropped(reason: String, action: String?) {
         if (!acquire(reason + '|' + (action ?: "unknown"))) return
-        MagiskOtel.event(
-            name = "app.monitor",
-            attributes = mapOf(
-                "result" to "error",
-                "reason" to reason,
-                "stage" to "message_plane_up",
-                "source" to (action ?: "unknown"),
-                "process" to "app",
-            ),
-            statusOk = false,
-        )
     }
 
     private fun acquire(key: String): Boolean {

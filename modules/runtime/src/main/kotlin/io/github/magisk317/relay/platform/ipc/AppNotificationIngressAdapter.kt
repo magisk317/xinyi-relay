@@ -11,12 +11,9 @@ import io.github.magisk317.xposed.logging.XLog
 import io.github.magisk317.relay.android.sms.SmsCodeUtils
 import io.github.magisk317.smscode.rule.model.SmsCodeParseSource
 import io.github.magisk317.smscode.rule.model.SmsCodeParseSourceKind
-import io.github.magisk317.xposed.logging.MagiskOtel
 import io.github.magisk317.forward.runtime.ingress.ForwardBroadcastPayload
 
 object AppNotificationIngressAdapter {
-    private const val NANOS_PER_MILLI = 1_000_000L
-
     // Shared capture skip policy; xinyi adds no priority routes here, so every
     // notification goes through the non-priority guard set.
     private val capturePolicy = DefaultNotificationCapturePolicy()
@@ -25,23 +22,11 @@ object AppNotificationIngressAdapter {
         context: Context,
         sbn: StatusBarNotification,
     ): ForwardBroadcastPayload? {
-        val startedAt = System.nanoTime()
         val packageName = sbn.packageName.orEmpty()
         if (packageName.isBlank()) {
-            emitAppNotification(
-                result = "skip",
-                reason = "blank_package",
-                durationMs = elapsedMs(startedAt),
-            )
             return null
         }
         val notification = sbn.notification ?: run {
-            emitAppNotification(
-                result = "skip",
-                reason = "missing_notification",
-                durationMs = elapsedMs(startedAt),
-                targetPackage = packageName,
-            )
             return null
         }
         val title = notification.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
@@ -55,12 +40,6 @@ object AppNotificationIngressAdapter {
         )
         val notifyChannelId = notification.channelId.orEmpty()
         if (title.isBlank() && body.isBlank()) {
-            emitAppNotification(
-                result = "skip",
-                reason = "empty_content",
-                durationMs = elapsedMs(startedAt),
-                targetPackage = packageName,
-            )
             return null
         }
 
@@ -77,12 +56,6 @@ object AppNotificationIngressAdapter {
                 skipReason,
                 notifyChannelId.ifBlank { "<empty>" },
             )
-            emitAppNotification(
-                result = "skip",
-                reason = skipReason,
-                durationMs = elapsedMs(startedAt),
-                targetPackage = packageName,
-            )
             return null
         }
 
@@ -94,13 +67,6 @@ object AppNotificationIngressAdapter {
             packageName
         }
 
-        emitAppNotification(
-            result = "ok",
-            reason = "accepted",
-            durationMs = elapsedMs(startedAt),
-            targetPackage = packageName,
-            bodyLength = body.length,
-        )
         return ForwardPayloadFactory.appNotificationPayload(
             packageName = packageName,
             title = title,
@@ -241,30 +207,4 @@ object AppNotificationIngressAdapter {
         "com.google.android.apps.messaging",
         "com.samsung.android.messaging",
     )
-
-    private fun elapsedMs(startedAt: Long): Long =
-        ((System.nanoTime() - startedAt) / NANOS_PER_MILLI).coerceAtLeast(0L)
-
-    private fun emitAppNotification(
-        result: String,
-        reason: String,
-        durationMs: Long,
-        targetPackage: String = "",
-        bodyLength: Int? = null,
-    ) {
-        val attrs = mutableMapOf(
-            "result" to result,
-            "duration_ms" to durationMs.toString(),
-            "process" to "app",
-            "stage" to "app_notification",
-            "reason" to reason,
-        )
-        if (targetPackage.isNotBlank()) {
-            attrs["target_package"] = targetPackage
-        }
-        if (bodyLength != null) {
-            attrs["body_length"] = bodyLength.toString()
-        }
-        MagiskOtel.event(name = "sms.ingest", attributes = attrs, statusOk = true)
-    }
 }

@@ -7,12 +7,10 @@ import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import io.github.magisk317.relay.BuildConfig
-import io.github.magisk317.relay.android.otel.MagiskOtelBootstrap
 import io.github.magisk317.relay.feature.mode.NonRootRuntimeState
 import io.github.magisk317.relay.feature.mode.RuntimeSignalRefresher
 import io.github.magisk317.relay.feature.mode.XposedRuntimeState
 import io.github.magisk317.relay.service.AppNotificationListenerService
-import io.github.magisk317.xposed.logging.MagiskOtel
 import io.github.magisk317.xposed.logging.XLog
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CoroutineScope
@@ -26,8 +24,6 @@ class InfrastructureInitializer(
     private val runtimeSignals: RuntimeSignalRefresher,
 ) : AppInitializer {
     override fun init(application: Application) {
-        MagiskOtelBootstrap.install(application, serviceVersion = BuildConfig.VERSION_NAME)
-        MagiskOtel.event(name = "app.boot", attributes = mapOf("result" to "ok", "process" to "main"))
         FlavorXposedRuntimeInitializer.installPlatformBridges()
         NonRootRuntimeState.configure(BuildConfig.ENABLE_NONROOT_MODE)
         AppInfrastructureCoordinator.initialize(

@@ -35,8 +35,6 @@ import io.github.magisk317.xposed.HookEnv
 import io.github.magisk317.xposed.MethodHook
 import io.github.magisk317.xposed.LoadParam
 import io.github.magisk317.xposed.MethodHookParam
-import io.github.magisk317.xposed.logging.MagiskOtel
-import io.github.magisk317.xposed.logging.StageEventEmitter
 import io.github.magisk317.xposed.runtime.contract.logging.LogRoute
 import java.lang.reflect.Method
 import java.util.Collections
@@ -119,11 +117,6 @@ class SmsHandlerHook : BaseHook() {
                         android.os.Process.myPid(),
                         installClaim.ageMs,
                     )
-                    emitHandler(
-                        result = "skip",
-                        reason = "already_initialized",
-                        stage = "hook_install",
-                    )
                     return
                 }
                 HookInstallClaim.AlreadyInstalled -> {
@@ -131,11 +124,6 @@ class SmsHandlerHook : BaseHook() {
                         message = "SmsHandlerHook duplicate load skipped: pkg=%s process=%s",
                         lpparam.packageName,
                         lpparam.processName,
-                    )
-                    emitHandler(
-                        result = "skip",
-                        reason = "already_initialized",
-                        stage = "hook_install",
                     )
                     return
                 }
@@ -166,11 +154,6 @@ class SmsHandlerHook : BaseHook() {
                     },
                     verboseLogging = false,
                 )
-                emitHandler(
-                    result = "ok",
-                    reason = "installed",
-                    stage = "hook_install",
-                )
             } catch (e: Throwable) {
                 XLog.e(message = "Failed to hook SmsHandler", e)
                 XinyiHookHostCapabilities.recordHookInstall(
@@ -181,13 +164,6 @@ class SmsHandlerHook : BaseHook() {
                     processName = lpparam.processName.ifBlank { lpparam.packageName },
                     detail = e.javaClass.simpleName,
                     verboseLogging = false,
-                )
-                emitHandler(
-                    result = "error",
-                    reason = "install_failed",
-                    stage = "hook_install",
-                    statusOk = false,
-                    errorClass = e.javaClass.simpleName,
                 )
             }
             XLog.i("SmsCode initialize completely")
@@ -406,25 +382,10 @@ class SmsHandlerHook : BaseHook() {
                 pluginContext,
                 phoneContext,
             )
-            emitHandler(
-                result = if (parked) "skip" else "error",
-                reason = if (parked) "context_null_parked" else "context_null_parked_full",
-                stage = "sms_handler",
-                eventId = eventId,
-                eventIdPresent = true,
-                statusOk = false,
-            )
             return
         }
         replayPendingSms(pluginContext, phoneContext)
         if (shouldSkipDispatchBySharedDedup(pluginContext, eventId, action)) {
-            emitHandler(
-                result = "skip",
-                reason = "shared_store_dedupe",
-                stage = "dedupe_shared",
-                eventId = eventId,
-                eventIdPresent = true,
-            )
             return
         }
         if (SmsIntentHookSupport.markDispatchHandled(intent, action, DISPATCH_HANDLER_KEY)) {
@@ -432,13 +393,6 @@ class SmsHandlerHook : BaseHook() {
                 message = "SmsHandlerHook duplicate sms suppressed: event_id=%s action=%s source=intent_extra",
                 eventId,
                 action,
-            )
-            emitHandler(
-                result = "skip",
-                reason = "intent_extra_dedupe",
-                stage = "dedupe_intent",
-                eventId = eventId,
-                eventIdPresent = true,
             )
             return
         }
@@ -465,17 +419,6 @@ class SmsHandlerHook : BaseHook() {
         if (outcome.inboundBlocked) {
             param.result = null
         }
-        emitHandler(
-            result = if (outcome.shouldStopDispatch || outcome.inboundBlocked) "ok" else "ok",
-            reason = when {
-                outcome.inboundBlocked -> "inbound_blocked"
-                outcome.shouldStopDispatch -> "stop_dispatch"
-                else -> "handled"
-            },
-            stage = "sms_handler",
-            eventId = eventId,
-            eventIdPresent = true,
-        )
         if (outcome.shouldStopDispatch) {
             return
         }
@@ -503,18 +446,6 @@ class SmsHandlerHook : BaseHook() {
                     inboundSmsHandler = entry.inboundSmsHandler,
                     receiver = entry.receiver,
                     hookArgs = entry.hookArgs,
-                )
-                emitHandler(
-                    result = "ok",
-                    reason = if (outcome.inboundBlocked) {
-                        "replay_side_effects_only_block_too_late"
-                    } else {
-                        "replay_handled"
-                    },
-                    stage = "sms_handler_replay",
-                    eventId = entry.eventId,
-                    eventIdPresent = true,
-                    statusOk = !outcome.inboundBlocked,
                 )
             }.onFailure {
                 XLog.e(message = "Pending sms replay failed: event_id=%s %s", entry.eventId, it.message ?: "unknown")
@@ -769,34 +700,6 @@ class SmsHandlerHook : BaseHook() {
         runtimeSession.reset()
     }
 
-
-    private fun emitHandler(
-        result: String,
-        reason: String,
-        stage: String,
-        eventIdPresent: Boolean = false,
-        statusOk: Boolean = true,
-        errorClass: String? = null,
-        eventId: String? = null,
-    ) {
-        val extra = buildMap {
-            if (!errorClass.isNullOrBlank()) {
-                put("error_class", errorClass)
-            }
-        }
-        StageEventEmitter.emit(
-            name = "sms.process",
-            result = result,
-            stage = stage,
-            reason = reason,
-            source = "sms_handler",
-            msgType = "sms",
-            eventId = eventId,
-            eventIdPresent = eventIdPresent,
-            statusOk = statusOk,
-            extra = extra,
-        )
-    }
 
     companion object {
         private val hookClaim = InboundSmsHookClaim()

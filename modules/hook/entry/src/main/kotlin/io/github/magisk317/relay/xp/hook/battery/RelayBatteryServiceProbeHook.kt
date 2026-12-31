@@ -15,7 +15,6 @@ import io.github.magisk317.xposed.HookEnv
 import io.github.magisk317.xposed.LoadParam
 import io.github.magisk317.xposed.MethodHook
 import io.github.magisk317.xposed.MethodHookParam
-import io.github.magisk317.xposed.logging.MagiskOtel
 import io.github.magisk317.xposed.logging.XLog
 import java.io.File
 import java.lang.reflect.Field
@@ -319,19 +318,6 @@ class RelayBatteryServiceProbeHook : BaseHook() {
                 eventId,
                 plugged,
             )
-            MagiskOtel.event(
-                name = "battery_hook",
-                attributes = mapOf(
-                    "result" to "ok",
-                    "duration_ms" to "0",
-                    "process" to "system_server",
-                    "stage" to "event_forward",
-                    "reason" to action,
-                    "event_id" to eventId,
-                    "plugged" to plugged.toString(),
-                ),
-                statusOk = true,
-            )
         }.onFailure { error ->
             XLog.w(message = "BatteryService event forward failed: %s", error.javaClass.simpleName)
             emitInstall("dispatch_error", error.javaClass.simpleName)
@@ -370,18 +356,6 @@ class RelayBatteryServiceProbeHook : BaseHook() {
             message = "BatteryService event hook: result=%s detail=%s",
             reason,
             detail,
-        )
-        MagiskOtel.event(
-            name = "battery_hook",
-            attributes = mapOf(
-                "result" to if (reason == "installed") "ok" else "skip",
-                "duration_ms" to "0",
-                "process" to "system_server",
-                "stage" to "event_hook_install",
-                "reason" to reason,
-                "detail" to detail.take(MAX_DETAIL_LENGTH),
-            ),
-            statusOk = reason != "hook_error" && reason != "dispatch_error",
         )
     }
 
@@ -428,37 +402,10 @@ class RelayBatteryServiceProbeHook : BaseHook() {
             fieldSummary.ifBlank { "<none>" },
             errorClass ?: "<none>",
         )
-        MagiskOtel.event(
-            name = "battery_hook",
-            attributes = mapOf(
-                "result" to if (state == "found") "ok" else "skip",
-                "duration_ms" to "0",
-                "process" to "system_server",
-                "stage" to "descriptor_probe",
-                "reason" to state,
-                "source" to className,
-                "code_source" to codeSource,
-                "classloader" to classLoader,
-                "method_descriptors" to methodSummary,
-                "field_descriptors" to fieldSummary,
-                "candidate_methods" to candidateMethodSummary,
-                "candidate_field_tokens" to candidateFieldSummary,
-                "error_class" to errorClass.orEmpty(),
-                "api" to android.os.Build.VERSION.SDK_INT.toString(),
-                "build_fingerprint" to android.os.Build.FINGERPRINT.take(MAX_FINGERPRINT_LENGTH),
-                "rom_build" to android.os.Build.DISPLAY.take(MAX_FINGERPRINT_LENGTH),
-                "boot_id" to bootId(),
-            ),
-            statusOk = state != "reflection_error",
-        )
     }
 
     private fun classLoaderId(classLoader: ClassLoader): String =
         "${classLoader.javaClass.name}@${Integer.toHexString(System.identityHashCode(classLoader))}"
-
-    private fun bootId(): String = runCatching {
-        File("/proc/sys/kernel/random/boot_id").readText().trim().take(MAX_BOOT_ID_LENGTH)
-    }.getOrDefault("")
 
     private fun selinuxDomain(): String = runCatching {
         normalizeSelinuxDomain(File("/proc/self/attr/current").readText()).take(MAX_SELINUX_DOMAIN_LENGTH)
@@ -474,28 +421,10 @@ class RelayBatteryServiceProbeHook : BaseHook() {
             uid,
             domain.ifBlank { "unknown" },
         )
-        MagiskOtel.event(
-            name = "battery_hook",
-            attributes = mapOf(
-                "result" to "skip",
-                "duration_ms" to "0",
-                "process" to "system_server",
-                "process_name" to processName,
-                "stage" to "target_guard",
-                "reason" to "system_server_identity_mismatch",
-                "source" to packageName,
-                "uid" to uid.toString(),
-                "selinux_domain" to domain.ifBlank { "unknown" },
-                "api" to android.os.Build.VERSION.SDK_INT.toString(),
-                "build_fingerprint" to android.os.Build.FINGERPRINT.take(MAX_FINGERPRINT_LENGTH),
-            ),
-            statusOk = true,
-        )
     }
 
     companion object {
         const val MAX_DETAIL_LENGTH = 1_200
-        const val MAX_FINGERPRINT_LENGTH = 180
         const val GREEZE_QUEUE_IMPL_CLASS = "com.android.server.am.BroadcastQueueModernStubImpl"
         const val GREEZE_RESTRICTION_METHOD = "checkReceiverIfRestricted"
         const val GREEZE_INTERNAL_CLASS = "com.miui.server.greeze.GreezeManagerInternal"
@@ -541,7 +470,6 @@ class RelayBatteryServiceProbeHook : BaseHook() {
             "com.android.server.MiuiBatteryServiceImpl\$BatteryHandler",
             "com.android.server.MiuiBatteryServiceImpl\$BatteryHandler\$BatteryUEventObserver",
         )
-        private const val MAX_BOOT_ID_LENGTH = 64
         private const val MAX_SELINUX_DOMAIN_LENGTH = 120
         const val BATTERY_SERVICE_CLASS = "com.android.server.BatteryService"
         const val BATTERY_RECEIVER_CLASS = "io.github.magisk317.relay.receiver.BatteryPowerChangeReceiver"

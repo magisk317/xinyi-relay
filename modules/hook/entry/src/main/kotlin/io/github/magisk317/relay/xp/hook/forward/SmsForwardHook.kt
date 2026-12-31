@@ -31,8 +31,6 @@ import io.github.magisk317.smscode.xposed.hook.telephony.InboundSmsBlocker
 import io.github.magisk317.xposed.LoadParam
 import io.github.magisk317.xposed.MethodHook
 import io.github.magisk317.xposed.MethodHookParam
-import io.github.magisk317.xposed.logging.MagiskOtel
-import io.github.magisk317.xposed.logging.StageEventEmitter
 import io.github.magisk317.xposed.runtime.contract.logging.LogRoute
 import io.github.magisk317.xposed.logging.XLog
 import kotlinx.coroutines.runBlocking
@@ -125,11 +123,6 @@ class SmsForwardHook : BaseHook() {
                 },
                 verboseLogging = false,
             )
-            emitRelay(
-                result = "ok",
-                reason = "installed",
-                stage = "hook_install",
-            )
         } catch (t: Throwable) {
             XLog.e(message = "SmsForwardHook init failed", t)
             XinyiHookHostCapabilities.recordHookInstall(
@@ -140,13 +133,6 @@ class SmsForwardHook : BaseHook() {
                 processName = lpparam.processName.ifBlank { lpparam.packageName },
                 detail = t.javaClass.simpleName,
                 verboseLogging = false,
-            )
-            emitRelay(
-                result = "error",
-                reason = "install_failed",
-                stage = "hook_install",
-                statusOk = false,
-                errorClass = t.javaClass.simpleName,
             )
         }
     }
@@ -255,12 +241,6 @@ class SmsForwardHook : BaseHook() {
                 message = "SmsForwardHook: skip redundant action=%s (same SMS already handled via other action)",
                 action,
             )
-            emitRelay(
-                result = "skip",
-                reason = "redundant_action",
-                stage = "dedupe_action",
-                eventId = XpDispatchCoordinator.ensureIncomingEventId(intent),
-            )
             return null
         }
         val eventId = XpDispatchCoordinator.ensureIncomingEventId(intent)
@@ -269,13 +249,6 @@ class SmsForwardHook : BaseHook() {
                 message = "SmsForwardHook skipped: parsed sms forward already dispatched. event_id=%s",
                 eventId,
             )
-            emitRelay(
-                result = "skip",
-                reason = "parsed_forwarded",
-                stage = "forward_hook",
-                eventId = eventId,
-                eventIdPresent = true,
-            )
             return null
         }
         val runtime = runtimeSession.recordHeartbeat("sms_forward_dispatch") ?: run {
@@ -283,14 +256,6 @@ class SmsForwardHook : BaseHook() {
                 "SmsForwardHook: Context is null, skip. pluginContext=%s phoneContext=%s",
                 null,
                 null,
-            )
-            emitRelay(
-                result = "error",
-                reason = "context_null",
-                stage = "forward_hook",
-                eventId = eventId,
-                eventIdPresent = true,
-                statusOk = false,
             )
             return null
         }
@@ -336,13 +301,6 @@ class SmsForwardHook : BaseHook() {
                 dispatch.eventId,
                 dispatch.action,
             )
-            emitRelay(
-                result = "skip",
-                reason = "intent_extra_dedupe",
-                stage = "dedupe_intent",
-                eventId = dispatch.eventId,
-                eventIdPresent = true,
-            )
             return true
         }
 
@@ -359,25 +317,11 @@ class SmsForwardHook : BaseHook() {
         ) {
             SmsHookDispatchGate.BlockReason.MODULE_DISABLED -> {
                 XLog.w(message = "SmsForwardHook: module disabled, skip forward. event_id=%s", dispatch.eventId)
-                emitRelay(
-                    result = "skip",
-                    reason = "module_disabled",
-                    stage = "forward_hook",
-                    eventId = dispatch.eventId,
-                    eventIdPresent = true,
-                )
                 true
             }
 
             SmsHookDispatchGate.BlockReason.RELAY_DISABLED -> {
                 XLog.w(message = "SmsForwardHook: relay disabled, skip forward. event_id=%s", dispatch.eventId)
-                emitRelay(
-                    result = "skip",
-                    reason = "relay_disabled",
-                    stage = "forward_hook",
-                    eventId = dispatch.eventId,
-                    eventIdPresent = true,
-                )
                 true
             }
 
@@ -389,13 +333,6 @@ class SmsForwardHook : BaseHook() {
                     dispatch.eventId,
                     "SmsForwardHook#dispatchIntent",
                 )
-                emitRelay(
-                    result = "skip",
-                    reason = "conflict_suppressed",
-                    stage = "forward_hook",
-                    eventId = dispatch.eventId,
-                    eventIdPresent = true,
-                )
                 true
             }
 
@@ -406,24 +343,10 @@ class SmsForwardHook : BaseHook() {
     private fun prepareForwardDispatch(dispatch: IncomingSmsDispatch): PreparedForwardDispatch? {
         val smsMsg = XpDispatchCoordinator.parseIncomingSms(dispatch.intent) ?: run {
             XLog.w(message = "SmsForwardHook: parse sms failed, skip. event_id=%s", dispatch.eventId)
-            emitRelay(
-                result = "skip",
-                reason = "parse_failed",
-                stage = "forward_hook",
-                eventId = dispatch.eventId,
-                eventIdPresent = true,
-            )
             return null
         }
         if (smsMsg.sender.isNullOrBlank() || smsMsg.body.isNullOrBlank()) {
             XLog.w(message = "SmsForwardHook: empty sender/body, skip. event_id=%s", dispatch.eventId)
-            emitRelay(
-                result = "skip",
-                reason = "empty_sender_or_body",
-                stage = "forward_hook",
-                eventId = dispatch.eventId,
-                eventIdPresent = true,
-            )
             return null
         }
 
@@ -440,24 +363,10 @@ class SmsForwardHook : BaseHook() {
                 message = "SmsForwardHook: empty sender/body after ingress adapter, skip. event_id=%s",
                 dispatch.eventId,
             )
-            emitRelay(
-                result = "skip",
-                reason = "ingress_prepare_null",
-                stage = "forward_hook",
-                eventId = dispatch.eventId,
-                eventIdPresent = true,
-            )
             return null
         }
         val messageType = prepared.messageType ?: run {
             XLog.w(message = "SmsForwardHook: ingress message type missing, skip. event_id=%s", dispatch.eventId)
-            emitRelay(
-                result = "skip",
-                reason = "message_type_missing",
-                stage = "forward_hook",
-                eventId = dispatch.eventId,
-                eventIdPresent = true,
-            )
             return null
         }
         if (!XpPrefs.isMessageTypeEnabled(dispatch.pluginContext, messageType)) {
@@ -465,14 +374,6 @@ class SmsForwardHook : BaseHook() {
                 message = "SmsForwardHook: message type disabled, skip. event_id=%s type=%s",
                 dispatch.eventId,
                 messageType.name.lowercase(),
-            )
-            emitRelay(
-                result = "skip",
-                reason = "message_type_disabled",
-                stage = "forward_hook",
-                eventId = dispatch.eventId,
-                eventIdPresent = true,
-                msgType = messageType.name.lowercase(),
             )
             return null
         }
@@ -506,13 +407,6 @@ class SmsForwardHook : BaseHook() {
                 preparedDispatch.dedupKey,
                 sharedDedupClaim.ageMs ?: -1L,
             )
-            emitRelay(
-                result = "skip",
-                reason = "shared_store_dedupe",
-                stage = "dedupe_shared",
-                eventId = dispatch.eventId,
-                eventIdPresent = true,
-            )
             return true
         }
         if (recentSmsForward.shouldDrop(preparedDispatch.dedupKey)) {
@@ -521,13 +415,6 @@ class SmsForwardHook : BaseHook() {
                 dispatch.eventId,
                 dispatch.action,
                 preparedDispatch.dedupKey,
-            )
-            emitRelay(
-                result = "skip",
-                reason = "memory_dedupe",
-                stage = "dedupe_memory",
-                eventId = dispatch.eventId,
-                eventIdPresent = true,
             )
             return true
         }
@@ -547,15 +434,6 @@ class SmsForwardHook : BaseHook() {
                 message = "SmsForwardHook: IPC token empty, skip forward. event_id=%s",
                 dispatch.eventId,
             )
-            emitRelay(
-                result = "error",
-                reason = "ipc_token_empty",
-                stage = "forward_hook",
-                eventId = dispatch.eventId,
-                eventIdPresent = true,
-                codePresent = codePresent,
-                statusOk = false,
-            )
             return
         }
         if (dispatchResult.bypassUsed) {
@@ -570,14 +448,6 @@ class SmsForwardHook : BaseHook() {
             dispatch.eventId,
             codePresent,
             dispatchResult.tokenPresent,
-        )
-        emitRelay(
-            result = "ok",
-            reason = if (dispatchResult.bypassUsed) "dispatched_bypass" else "dispatched",
-            stage = "forward_hook",
-            eventId = dispatch.eventId,
-            eventIdPresent = true,
-            codePresent = codePresent,
         )
     }
 
@@ -621,52 +491,6 @@ class SmsForwardHook : BaseHook() {
         )
     }
 
-
-    private fun emitRelay(
-        result: String,
-        reason: String,
-        stage: String,
-        eventIdPresent: Boolean = false,
-        codePresent: Boolean? = null,
-        msgType: String? = null,
-        statusOk: Boolean = true,
-        errorClass: String? = null,
-        eventId: String? = null,
-    ) {
-        val attrs = mutableMapOf(
-            "result" to result,
-            "duration_ms" to "0",
-            "process" to "hook",
-            "stage" to stage,
-            "reason" to reason,
-            "source" to SMS_HOOK_SOURCE,
-            "msg_type" to SMS_MSG_TYPE,
-        )
-        if (eventIdPresent) {
-            attrs["event_id_present"] = "true"
-        }
-        if (codePresent != null) {
-            attrs["code_present"] = codePresent.toString()
-        }
-        if (!msgType.isNullOrBlank()) {
-            attrs["msg_type"] = msgType
-        }
-        if (!errorClass.isNullOrBlank()) {
-            attrs["error_class"] = errorClass
-        }
-        StageEventEmitter.emit(
-            name = "sms.relay",
-            result = attrs.getValue("result"),
-            stage = attrs.getValue("stage"),
-            reason = attrs.getValue("reason"),
-            source = attrs.getValue("source"),
-            msgType = attrs["msg_type"],
-            eventId = eventId,
-            eventIdPresent = eventIdPresent,
-            statusOk = statusOk,
-            extra = attrs.filterKeys { it !in setOf("result", "duration_ms", "process", "stage", "reason", "source", "msg_type", "event_id_present") },
-        )
-    }
 
     private fun logSuppressedOnce(stage: String) {
         if (suppressionLogged) return

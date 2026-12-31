@@ -4,7 +4,6 @@ import io.github.magisk317.relay.android.diagnostics.RuntimeDiagnosticsBridge
 import io.github.magisk317.relay.android.common.utils.SensitiveLogPolicy
 import android.app.Application
 import android.content.Context
-import io.github.magisk317.relay.analytics.AnalyticsTracker
 import io.github.magisk317.smscode.runtime.common.diagnostics.RuntimeLogStore
 import io.github.magisk317.xposed.logging.XLog
 import io.github.magisk317.xposed.logging.MagiskLogPolicy
@@ -33,7 +32,6 @@ object AppInfrastructureCoordinator {
         RuntimeDependencies.register(RuntimeDependenciesImpl(GlobalContext.get()))
         ForwardIngressEnvironment.register(RelayForwardIngressEnvironment(application))
         ForwardDatabaseBootstrapper.scheduleLegacyImport(application)
-        AnalyticsTracker.init(application)
         SenderRuntimeBridge.install(application)
         // Message-plane capability bundle: the manifest-registered UnifiedPush
         // receiver resolves everything through MessagePlaneBridge.

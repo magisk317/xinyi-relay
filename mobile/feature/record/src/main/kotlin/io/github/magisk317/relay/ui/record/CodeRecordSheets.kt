@@ -140,7 +140,6 @@ internal fun RecordChartSheet(
     show: Boolean,
     onDismiss: () -> Unit,
     chartState: RecordChartState,
-    analyticsAllowed: Boolean,
     onChartTypeChange: (AnalyticsChartType) -> Unit,
     onChartWindowChange: (AnalyticsChartWindow) -> Unit,
 ) {

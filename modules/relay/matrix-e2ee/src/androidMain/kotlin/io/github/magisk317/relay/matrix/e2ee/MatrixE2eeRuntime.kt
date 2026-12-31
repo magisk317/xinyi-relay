@@ -36,7 +36,6 @@ import org.matrix.rustcomponents.sdk.SyncSettingsV2
 import org.matrix.rustcomponents.sdk.TaskHandle
 import org.matrix.rustcomponents.sdk.TextMessageContent
 import org.matrix.rustcomponents.sdk.Timeline
-import io.github.magisk317.xposed.logging.MagiskOtel
 
 @Suppress("TooGenericExceptionCaught", "DEPRECATION")
 object MatrixE2eeRuntime : MatrixE2eeSender {
@@ -73,40 +72,14 @@ object MatrixE2eeRuntime : MatrixE2eeSender {
      * This maintains the same method signature as the noE2ee variant.
      */
 
-    private fun emitMatrixE2ee(
-        result: String,
-        reason: String,
-        durationMs: Long,
-        statusOk: Boolean = true,
-    ) {
-        MagiskOtel.event(
-            name = "sms.forward",
-            attributes = mapOf(
-                "result" to result,
-                "duration_ms" to durationMs.toString(),
-                "process" to "app",
-                "stage" to "matrix_e2ee",
-                "reason" to reason,
-                "sender_type" to "matrix",
-            ),
-            statusOk = statusOk,
-        )
-    }
-
     override suspend fun sendMsg(context: Context, setting: MatrixSetting, msgInfo: MsgInfo) {
         val safeSetting = SenderSettingSanitizer.sanitizeMatrixSetting(setting)
-        val startedAt = System.nanoTime()
 
         // Step 1: Check E2EE module availability
         val availability = MatrixE2eeAvailabilityProvider.get()
         if (!availability.isAvailable) {
             SLog.d(TAG, "E2EE module not available (status=${availability.status}), using plaintext")
             MatrixUtils.sendMsg(setting, msgInfo)
-            emitMatrixE2ee(
-                result = "ok",
-                reason = "plaintext_unavailable",
-                durationMs = ((System.nanoTime() - startedAt) / 1_000_000L).coerceAtLeast(0L),
-            )
             return
         }
 
@@ -130,11 +103,6 @@ object MatrixE2eeRuntime : MatrixE2eeSender {
         if (!roomEncrypted) {
             SLog.d(TAG, "Room ${safeSetting.roomId} is not encrypted, using plaintext")
             MatrixUtils.sendMsg(setting, msgInfo)
-            emitMatrixE2ee(
-                result = "ok",
-                reason = "plaintext_unencrypted",
-                durationMs = ((System.nanoTime() - startedAt) / 1_000_000L).coerceAtLeast(0L),
-            )
             return
         }
 
@@ -146,17 +114,12 @@ object MatrixE2eeRuntime : MatrixE2eeSender {
             // Step 3: Attempt E2EE send
             try {
                 sendEncrypted(context, safeSetting, msgInfo)
-                emitMatrixE2ee(
-                    result = "ok",
-                    reason = "e2ee_sent",
-                    durationMs = ((System.nanoTime() - startedAt) / 1_000_000L).coerceAtLeast(0L),
-                )
             } catch (e: TimeoutCancellationException) {
-                throw failEncryptedSend(e, safeSetting, startedAt)
+                throw failEncryptedSend(e, safeSetting)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                throw failEncryptedSend(e, safeSetting, startedAt)
+                throw failEncryptedSend(e, safeSetting)
             }
         }
     }
@@ -168,7 +131,6 @@ object MatrixE2eeRuntime : MatrixE2eeSender {
     private fun failEncryptedSend(
         error: Exception,
         setting: MatrixSetting,
-        startedAt: Long,
     ): IllegalStateException {
         val reason = categorizeFailureReason(error)
         SLog.e(
@@ -177,12 +139,6 @@ object MatrixE2eeRuntime : MatrixE2eeSender {
                 "(reason=$reason, roomId=${setting.roomId}): " +
                 "${error.javaClass.simpleName}: ${error.message}",
             error,
-        )
-        emitMatrixE2ee(
-            result = "error",
-            reason = "e2ee_failed_$reason",
-            durationMs = ((System.nanoTime() - startedAt) / 1_000_000L).coerceAtLeast(0L),
-            statusOk = false,
         )
         return IllegalStateException(
             "Matrix E2EE send failed (reason=$reason): " +
@@ -555,19 +511,8 @@ object MatrixE2eeRuntime : MatrixE2eeSender {
                     SLog.w(TAG, "Matrix client send queue room error: roomId=$roomId error=$summary")
                     // Room-level send queue errors are the wedge surface of the SDK send queue.
                     // Since matrix-sdk 0.19 a wedged request blocks everything queued behind it
-                    // in the same room (intentional: ordering over progress), so surface it as a
-                    // failed observable event instead of a log line only.
-                    MagiskOtel.event(
-                        name = "matrix.send_queue_room_error",
-                        attributes = mapOf(
-                            "process" to "app",
-                            "stage" to "matrix_e2ee",
-                            "sender_type" to "matrix",
-                            "room_id" to roomId,
-                            "error" to summary,
-                        ),
-                        statusOk = false,
-                    )
+                    // in the same room (intentional: ordering over progress), so the log line
+                    // above is the diagnostic surface for the wedge.
                 }
             })
         } catch (e: Exception) {

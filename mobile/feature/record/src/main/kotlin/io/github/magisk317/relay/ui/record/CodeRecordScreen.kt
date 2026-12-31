@@ -28,12 +28,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.magisk317.relay.mobile.core.R
 import io.github.magisk317.uikit.R as UiKitR
-import io.github.magisk317.relay.contract.constant.RelayPrefConst as PrefConst
 import io.github.magisk317.relay.contract.messageplane.MessagePlaneRecord
 import io.github.magisk317.relay.contract.repository.SettingsPreferencesRepository
 import io.github.magisk317.forward.engine.model.ReadRecordData
-import io.github.magisk317.relay.ui.common.rememberPrefBoolean
-import io.github.magisk317.relay.android.otel.MagiskOtelBootstrap
 import io.github.magisk317.uikit.foundation.LoadingIndicatorTokens
 import io.github.magisk317.uikit.foundation.PolygonMorphLoadingIndicator
 import io.github.magisk317.uikit.foundation.SessionLoadingRegistry
@@ -247,10 +244,8 @@ fun CodeRecordScreen(
         else -> historyLimitMessagePlane
     }
     val chartState by viewModel.chartState.collectAsStateWithLifecycle()
-    val analyticsEnabled = rememberPrefBoolean(PrefConst.KEY_ENABLE_ANALYTICS, true, isActive = isActive)
-    val analyticsAllowed = MagiskOtelBootstrap.isEffectivelyEnabled(analyticsEnabled.value)
-    LaunchedEffect(showChartSheet, analyticsAllowed) {
-        if (showChartSheet) viewModel.openChart(analyticsAllowed)
+    LaunchedEffect(showChartSheet) {
+        if (showChartSheet) viewModel.openChart()
     }
 
     fun assignHistoryLimit(value: String) {
@@ -310,9 +305,8 @@ fun CodeRecordScreen(
         show = showChartSheet,
         onDismiss = { showChartSheet = false },
         chartState = chartState,
-        analyticsAllowed = analyticsAllowed,
         onChartTypeChange = viewModel::selectChartType,
-        onChartWindowChange = { viewModel.selectChartWindow(it, analyticsAllowed) },
+        onChartWindowChange = { viewModel.selectChartWindow(it) },
     )
 
     if (showHistoryLimitDialog) {

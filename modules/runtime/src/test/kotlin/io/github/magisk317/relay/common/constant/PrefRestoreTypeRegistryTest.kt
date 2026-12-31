@@ -22,7 +22,6 @@ class PrefRestoreTypeRegistryTest {
 
     @Test
     fun typeOf_restoreAndRelayBooleanKeys_areBoolean() {
-        assertEquals(PrefValueType.BOOLEAN, PrefRestoreTypeRegistry.typeOf(PrefConst.KEY_ENABLE_ANALYTICS))
         assertEquals(PrefValueType.BOOLEAN, PrefRestoreTypeRegistry.typeOf(PrefConst.KEY_ENABLE_CALL_RELAY))
         assertEquals(PrefValueType.BOOLEAN, PrefRestoreTypeRegistry.typeOf(PrefConst.KEY_ENABLE_SMS_RELAY))
         assertEquals(PrefValueType.BOOLEAN, PrefRestoreTypeRegistry.typeOf(PrefConst.KEY_ENABLE_APP_RELAY))

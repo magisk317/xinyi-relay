@@ -20,7 +20,6 @@ import io.github.magisk317.smscode.runtime.common.prefs.PrefsSnapshot
 import io.github.magisk317.smscode.runtime.common.prefs.PrefsSnapshotHolder
 import io.github.magisk317.smscode.runtime.contract.prefs.PrefSources
 import java.util.concurrent.atomic.AtomicBoolean
-import io.github.magisk317.xposed.logging.AnonymousInstallationId
 import io.github.magisk317.xposed.logging.MagiskLogPolicy
 
 // Phase3 complete: PrefsReader is runtime/Xposed/跨进程只读 only.
@@ -339,19 +338,6 @@ object PrefsReader {
             defaultValue,
         )
         return trace.value
-    }
-
-    @JvmStatic
-    fun analyticsEnabled(context: Context): Boolean {
-        val defaultValue = true
-        return getBooleanViaProvider(context, PrefConst.KEY_ENABLE_ANALYTICS, defaultValue)
-    }
-
-    @JvmStatic
-    fun installationId(context: Context): String {
-        return AnonymousInstallationId.canonicalUuid(
-            getStringViaProvider(context, AnonymousInstallationId.PREFERENCE_KEY, ""),
-        ).orEmpty()
     }
 
     @JvmStatic

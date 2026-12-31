@@ -3,7 +3,6 @@ import { apiClient } from '../api/client'
 import { useDeviceConfig } from '../deviceConfig'
 import { useRealtimeFeed } from '../realtime'
 import type { BindCodeResponse } from '../types'
-import { trackEvent } from '../analytics'
 import { useI18n } from '../i18n'
 import { QRCodeSVG } from 'qrcode.react'
 import {
@@ -71,7 +70,6 @@ export function AdvancedPage() {
       </RelayBadge>
       <ActionButton
         onClick={() => {
-          trackEvent('refresh', { page: 'advanced' })
           void load()
         }}
       >

@@ -13,7 +13,6 @@ import io.github.magisk317.relay.contract.plugin.RelayMarketListing
 import io.github.magisk317.relay.contract.plugin.RelayPluginIds
 import io.github.magisk317.relay.contract.plugin.compareMarketVersions
 import io.github.magisk317.relay.runtime.BuildConfig
-import io.github.magisk317.xposed.logging.MagiskOtel
 import java.io.File
 import java.io.FileOutputStream
 import java.lang.reflect.Method
@@ -515,16 +514,6 @@ object MessagePluginLoader : MessagePlanePluginControl {
     }
 
     private fun report(reason: String, error: Throwable?) {
-        MagiskOtel.event(
-            name = "app.monitor",
-            attributes = buildMap {
-                put("result", if (reason.startsWith("download_http")) "error" else "info")
-                put("reason", "message_plane_plugin_$reason")
-                put("process", "app")
-                error?.let { put("error_class", it.javaClass.simpleName.ifBlank { "unknown" }) }
-            },
-            statusOk = !reason.startsWith("download_http"),
-        )
     }
 
     private const val MAX_CAUSE_DEPTH = 8

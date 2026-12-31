@@ -17,7 +17,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import io.github.magisk317.xposed.logging.MagiskOtel
 
 object ForceStopRecoveryHandler {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -55,34 +54,10 @@ object ForceStopRecoveryHandler {
                     expectedToken.isBlank(),
                     receivedToken.isNullOrBlank(),
                 )
-                MagiskOtel.event(
-                    name = "app.recovery",
-                    attributes = mapOf(
-                        "result" to "error",
-                        "duration_ms" to "0",
-                        "process" to "app",
-                        "stage" to "force_stop",
-                        "reason" to "token_rejected",
-                        "source" to tag,
-                    ),
-                    statusOk = false,
-                )
                 false
             }
             RecoveryAdmission.THROTTLED -> {
                 XLog.log(android.util.Log.WARN, LogRoute.ROOT_DB.id, true, true, "ForceStopRecoveryService wakeup throttled")
-                MagiskOtel.event(
-                    name = "app.recovery",
-                    attributes = mapOf(
-                        "result" to "skip",
-                        "duration_ms" to "0",
-                        "process" to "app",
-                        "stage" to "force_stop",
-                        "reason" to "throttled",
-                        "source" to tag,
-                    ),
-                    statusOk = true,
-                )
                 false
             }
             RecoveryAdmission.ADMITTED -> true
@@ -108,19 +83,6 @@ object ForceStopRecoveryHandler {
         RootDbCatchupScheduler.triggerImmediate(
             context = context,
             reason = "force_stop_recovery",
-        )
-        MagiskOtel.event(
-            name = "app.recovery",
-            attributes = mapOf(
-                "result" to "ok",
-                "duration_ms" to "0",
-                "process" to "app",
-                "stage" to "force_stop",
-                "reason" to reason.ifBlank { "force_stop_recovery" },
-                "source" to tag,
-                "event_id_present" to eventId.isNotBlank().toString(),
-            ),
-            statusOk = true,
         )
     }
 

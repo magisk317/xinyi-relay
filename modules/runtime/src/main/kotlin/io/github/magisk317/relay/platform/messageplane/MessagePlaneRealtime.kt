@@ -14,7 +14,6 @@ import io.github.magisk317.relay.contract.remote.MessagesResponse
 import io.github.magisk317.relay.contract.remote.SubscriptionAckRequest
 import io.github.magisk317.relay.contract.remote.SubscriptionAckResponse
 import io.github.magisk317.relay.contract.remote.TopicsResponse
-import io.github.magisk317.xposed.logging.MagiskOtel
 import java.nio.charset.StandardCharsets
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CompletableDeferred
@@ -382,15 +381,4 @@ internal class PullCursorStore(private val appContext: Context) {
 }
 
 private fun report(reason: String, error: Throwable?) {
-    MagiskOtel.event(
-        name = "app.monitor",
-        attributes = buildMap {
-            put("result", "error")
-            put("reason", reason)
-            put("stage", "message_plane_realtime")
-            put("process", "app")
-            error?.let { put("error_class", it.javaClass.simpleName.ifBlank { "unknown" }) }
-        },
-        statusOk = false,
-    )
 }

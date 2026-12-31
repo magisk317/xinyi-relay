@@ -204,7 +204,6 @@ class LocalConfigRepositoryImpl(
                     runtimeLogRetentionDays = payload.diagnostics.runtimeLogRetentionDays,
                     autoUpdateOnStart = payload.diagnostics.autoUpdateOnStart,
                     autoUpdateWifiOnly = payload.diagnostics.autoUpdateWifiOnly,
-                    analyticsEnabled = payload.diagnostics.analyticsEnabled,
                     keepAliveOomAdj = payload.diagnostics.keepAliveOomAdj,
                     keepAliveAntiKill = payload.diagnostics.keepAliveAntiKill,
                     keepAliveStandbyBypass = payload.diagnostics.keepAliveStandbyBypass,
