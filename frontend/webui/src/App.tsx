@@ -1,5 +1,4 @@
-import { useEffect } from 'react'
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider, useAuth } from './auth'
 import { AppLayout } from './layout'
 import { AdvancedPage } from './pages/AdvancedPage'
@@ -12,7 +11,6 @@ import { OverviewPage } from './pages/OverviewPage'
 import { RecordsPage } from './pages/RecordsPage'
 import { SendersPage } from './pages/SendersPage'
 import { SettingsPage } from './pages/SettingsPage'
-import { trackPageView } from './analytics'
 import { DeviceConfigProvider } from './deviceConfig'
 import { useI18n } from './i18n'
 import { RealtimeProvider } from './realtime'
@@ -44,11 +42,6 @@ function ProtectedLayout() {
 }
 
 function AppRoutes() {
-  const location = useLocation()
-  useEffect(() => {
-    trackPageView(location.pathname)
-  }, [location.pathname])
-
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />

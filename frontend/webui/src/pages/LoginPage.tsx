@@ -2,7 +2,6 @@ import { type FormEvent, type ReactNode, useState } from 'react'
 import { useEffect } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth'
-import { trackEvent } from '../analytics'
 import { apiClient } from '../api/client'
 import { useI18n } from '../i18n'
 import { ActionButton, cx } from '../template'
@@ -46,7 +45,6 @@ export function LoginPage() {
     setError('')
     try {
       await login(username, password)
-      trackEvent('login_success')
       navigate('/overview', { replace: true })
     } catch (err) {
       setError(err instanceof Error ? err.message : t('login.failed'))

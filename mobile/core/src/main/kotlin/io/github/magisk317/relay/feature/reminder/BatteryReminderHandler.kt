@@ -19,7 +19,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import io.github.magisk317.xposed.logging.MagiskOtel
 
 /**
  * 电量提醒处理器。
@@ -74,18 +73,6 @@ class BatteryReminderHandler(
             if (scheduleNext) {
                 LowBatteryReminderScheduler.cancel(context, reason = "disabled:$reason")
             }
-            MagiskOtel.event(
-                name = "battery.reminder",
-                attributes = mapOf(
-                    "result" to "skip",
-                    "duration_ms" to "0",
-                    "process" to "app",
-                    "stage" to "handle",
-                    "reason" to "disabled",
-                    "source" to reason,
-                ),
-                statusOk = true,
-            )
             return
         }
         val level = batteryIntent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
@@ -167,17 +154,6 @@ class BatteryReminderHandler(
         ).lowBatteryChannelId.trim().toLongOrNull()
         if (senderId == null) {
             XLog.w("LowBattery reminder skipped: sender not set")
-            MagiskOtel.event(
-                name = "battery.reminder",
-                attributes = mapOf(
-                    "result" to "skip",
-                    "duration_ms" to "0",
-                    "process" to "app",
-                    "stage" to "low",
-                    "reason" to "sender_not_set",
-                ),
-                statusOk = true,
-            )
             return
         }
         val title = context.getString(R.string.low_battery_notification_title)
@@ -192,11 +168,6 @@ class BatteryReminderHandler(
                 sourceType = "battery_low",
             ),
             traceId = "low_battery_${System.currentTimeMillis()}",
-        )
-        emitBattery(
-            stage = "low",
-            result = if (outcome.dispatched) "ok" else "skip",
-            reason = outcome.blockedReason ?: "sent",
         )
         XLog.i(
             message = "LowBattery reminder routed through EventPipeline: pct=%d threshold=%d dispatched=%s reason=%s",
@@ -213,17 +184,6 @@ class BatteryReminderHandler(
         ).fullBatteryChannelId.trim().toLongOrNull()
         if (senderId == null) {
             XLog.w("FullBattery reminder skipped: sender not set")
-            MagiskOtel.event(
-                name = "battery.reminder",
-                attributes = mapOf(
-                    "result" to "skip",
-                    "duration_ms" to "0",
-                    "process" to "app",
-                    "stage" to "full",
-                    "reason" to "sender_not_set",
-                ),
-                statusOk = true,
-            )
             return
         }
         val title = context.getString(R.string.full_battery_notification_title)
@@ -239,11 +199,6 @@ class BatteryReminderHandler(
             ),
             traceId = "full_battery_${System.currentTimeMillis()}",
         )
-        emitBattery(
-            stage = "full",
-            result = if (outcome.dispatched) "ok" else "skip",
-            reason = outcome.blockedReason ?: "sent",
-        )
         XLog.i(
             message = "FullBattery reminder routed through EventPipeline: pct=%d dispatched=%s reason=%s",
             percent,
@@ -258,17 +213,6 @@ class BatteryReminderHandler(
         ).chargingChangeChannelId.trim().toLongOrNull()
         if (senderId == null) {
             XLog.w("ChargingChange reminder skipped: sender not set")
-            MagiskOtel.event(
-                name = "battery.reminder",
-                attributes = mapOf(
-                    "result" to "skip",
-                    "duration_ms" to "0",
-                    "process" to "app",
-                    "stage" to "charging_change",
-                    "reason" to "sender_not_set",
-                ),
-                statusOk = true,
-            )
             return
         }
         val title = context.getString(R.string.charging_change_notification_title)
@@ -288,11 +232,6 @@ class BatteryReminderHandler(
             ),
             traceId = "charging_change_${System.currentTimeMillis()}",
         )
-        emitBattery(
-            stage = "charging_change",
-            result = if (outcome.dispatched) "ok" else "skip",
-            reason = outcome.blockedReason ?: "sent",
-        )
         XLog.i(
             message = "ChargingChange reminder routed through EventPipeline: pct=%d plugged=%s dispatched=%s reason=%s",
             percent,
@@ -302,17 +241,6 @@ class BatteryReminderHandler(
         )
     }
 
-
-    private fun emitBattery(stage: String, result: String, reason: String? = null, statusOk: Boolean = true) {
-        val attrs = mutableMapOf(
-            "result" to result,
-            "duration_ms" to "0",
-            "process" to "app",
-            "stage" to stage,
-        )
-        if (reason != null) attrs["reason"] = reason
-        MagiskOtel.event(name = "battery.reminder", attributes = attrs, statusOk = statusOk)
-    }
 
     companion object {
         private val reminderScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)

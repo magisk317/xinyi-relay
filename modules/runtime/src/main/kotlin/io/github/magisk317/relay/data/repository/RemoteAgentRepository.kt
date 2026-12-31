@@ -39,7 +39,6 @@ import io.github.magisk317.relay.domain.system.RuntimeSettingsCache
 import io.github.magisk317.relay.runtime.BuildConfig
 import io.github.magisk317.relay.data.remote.RemoteAgentApi
 import io.github.magisk317.relay.data.remote.RemoteApiClient
-import io.github.magisk317.xposed.logging.MagiskOtel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -104,35 +103,6 @@ class RemoteAgentRepository(
      * Wrap an API call with 401 handling. If the device token is expired/revoked,
      * sets a clear error state telling the user to re-bind.
      */
-    private fun emitAgent(
-        stage: String,
-        result: String,
-        reason: String,
-        durationMs: Long,
-        statusOk: Boolean = true,
-        count: Int? = null,
-        errorClass: String? = null,
-    ) {
-        val attrs = mutableMapOf(
-            "result" to result,
-            "duration_ms" to durationMs.toString(),
-            "process" to "app",
-            "stage" to stage,
-            "reason" to reason,
-        )
-        if (count != null) {
-            attrs["count"] = count.toString()
-        }
-        if (!errorClass.isNullOrBlank()) {
-            attrs["error_class"] = errorClass
-        }
-        MagiskOtel.event(
-            name = "app.monitor",
-            attributes = attrs,
-            statusOk = statusOk,
-        )
-    }
-
     private suspend fun <T> withTokenRefresh(block: () -> T): T {
         return try {
             block()
@@ -190,17 +160,10 @@ class RemoteAgentRepository(
         preferenceDataSource.setString(PrefConst.KEY_REMOTE_AGENT_LAST_RECORD_SNAPSHOT_DIGEST, "")
         secretStore.putString(appContext, PrefConst.KEY_REMOTE_AGENT_DEVICE_TOKEN, "")
         publishHookPrefs()
-        emitAgent(
-            stage = "agent_clear",
-            result = "ok",
-            reason = "cleared",
-            durationMs = 0L,
-        )
         getSnapshot()
     }
 
     override suspend fun bindDevice(bindCode: String): RemoteAgentSnapshot = withContext(Dispatchers.IO) {
-        val startedAt = System.nanoTime()
         try {
         syncMutex.withLock {
         val baseUrl = normalizedBackendBaseUrl()
@@ -229,28 +192,13 @@ class RemoteAgentRepository(
         }
         val snapshot = getSnapshot()
         scheduleBackgroundSync("bind")
-        emitAgent(
-            stage = "agent_bind",
-            result = "ok",
-            reason = "bound",
-            durationMs = ((System.nanoTime() - startedAt) / 1_000_000L).coerceAtLeast(0L),
-        )
         snapshot
         } catch (error: Throwable) {
-            emitAgent(
-                stage = "agent_bind",
-                result = "error",
-                reason = "bind_failed",
-                errorClass = error.javaClass.simpleName,
-                durationMs = ((System.nanoTime() - startedAt) / 1_000_000L).coerceAtLeast(0L),
-                statusOk = false,
-            )
             throw error
         }
     }
 
     override suspend fun sendHeartbeat(): RemoteAgentSnapshot = withContext(Dispatchers.IO) {
-        val startedAt = System.nanoTime()
         try {
         syncMutex.withLock {
         val boundSnapshot = getSnapshot()
@@ -274,29 +222,14 @@ class RemoteAgentRepository(
             remoteApiClient.sendHeartbeat(baseUrl, token, request)
         }
         val snapshot = getSnapshot()
-        emitAgent(
-            stage = "agent_heartbeat",
-            result = "ok",
-            reason = "heartbeat",
-            durationMs = ((System.nanoTime() - startedAt) / 1_000_000L).coerceAtLeast(0L),
-        )
         snapshot
         }
         } catch (error: Throwable) {
-            emitAgent(
-                stage = "agent_heartbeat",
-                result = "error",
-                reason = "heartbeat_failed",
-                errorClass = error.javaClass.simpleName,
-                durationMs = ((System.nanoTime() - startedAt) / 1_000_000L).coerceAtLeast(0L),
-                statusOk = false,
-            )
             throw error
         }
     }
 
     override suspend fun pullPendingCommands(): LocalConfigMirror = withContext(Dispatchers.IO) {
-        val startedAt = System.nanoTime()
         try {
             syncMutex.withLock {
                 val snapshot = getSnapshot()
@@ -347,33 +280,17 @@ class RemoteAgentRepository(
                     preferenceDataSource.setString(PrefConst.KEY_REMOTE_AGENT_LAST_ERROR, "")
                     setSyncState("idle")
                     publishHookPrefs()
-                    emitAgent(
-                        stage = "agent_pull",
-                        result = "ok",
-                        reason = "pulled",
-                        durationMs = ((System.nanoTime() - startedAt) / 1_000_000L).coerceAtLeast(0L),
-                        count = commandCount,
-                    )
                     currentMirror
                 }.onFailure {
                     recordAgentFailure(it)
                 }.getOrThrow()
             }
         } catch (error: Throwable) {
-            emitAgent(
-                stage = "agent_pull",
-                result = "error",
-                reason = "pull_failed",
-                errorClass = error.javaClass.simpleName,
-                durationMs = ((System.nanoTime() - startedAt) / 1_000_000L).coerceAtLeast(0L),
-                statusOk = false,
-            )
             throw error
         }
     }
 
     override suspend fun pushLocalMirror(): RemoteAgentSnapshot = withContext(Dispatchers.IO) {
-        val startedAt = System.nanoTime()
         try {
         syncMutex.withLock {
             val boundSnapshot = getSnapshot()
@@ -408,23 +325,9 @@ class RemoteAgentRepository(
                 recordAgentFailure(it)
             }.getOrThrow()
             val snapshot = getSnapshot()
-            emitAgent(
-                stage = "agent_push",
-                result = "ok",
-                reason = "pushed",
-                durationMs = ((System.nanoTime() - startedAt) / 1_000_000L).coerceAtLeast(0L),
-            )
             snapshot
         }
         } catch (error: Throwable) {
-            emitAgent(
-                stage = "agent_push",
-                result = "error",
-                reason = "push_failed",
-                errorClass = error.javaClass.simpleName,
-                durationMs = ((System.nanoTime() - startedAt) / 1_000_000L).coerceAtLeast(0L),
-                statusOk = false,
-            )
             throw error
         }
     }
@@ -478,7 +381,6 @@ class RemoteAgentRepository(
     }
 
     override suspend fun uploadRecentRecords(limit: Int): RemoteAgentSnapshot = withContext(Dispatchers.IO) {
-        val startedAt = System.nanoTime()
         try {
         syncMutex.withLock {
             val snapshotLimit = normalizeRecordSnapshotLimit(limit)
@@ -532,13 +434,6 @@ class RemoteAgentRepository(
                 "",
             )
             if (recordSnapshotDigest == lastRecordSnapshotDigest) {
-                emitAgent(
-                    stage = "agent_upload",
-                    result = "skip",
-                    reason = "unchanged",
-                    durationMs = ((System.nanoTime() - startedAt) / 1_000_000L).coerceAtLeast(0L),
-                    count = records.size,
-                )
                 return@withLock getSnapshot()
             }
             val baseUrl = normalizedBackendBaseUrl()
@@ -553,24 +448,9 @@ class RemoteAgentRepository(
                 PrefConst.KEY_REMOTE_AGENT_LAST_RECORD_SNAPSHOT_DIGEST,
                 recordSnapshotDigest,
             )
-            emitAgent(
-                stage = "agent_upload",
-                result = "ok",
-                reason = "uploaded",
-                durationMs = ((System.nanoTime() - startedAt) / 1_000_000L).coerceAtLeast(0L),
-                count = records.size,
-            )
             getSnapshot()
         }
         } catch (error: Throwable) {
-            emitAgent(
-                stage = "agent_upload",
-                result = "error",
-                reason = "upload_failed",
-                errorClass = error.javaClass.simpleName,
-                durationMs = ((System.nanoTime() - startedAt) / 1_000_000L).coerceAtLeast(0L),
-                statusOk = false,
-            )
             throw error
         }
     }

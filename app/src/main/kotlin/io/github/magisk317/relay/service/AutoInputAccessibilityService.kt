@@ -19,7 +19,6 @@ import io.github.magisk317.xposed.runtime.contract.autoinput.AutoInputFallbackPo
 import io.github.magisk317.smscode.runtime.verification.AutoInputAccessibilityNodeHelper
 import io.github.magisk317.smscode.runtime.verification.AutoInputAccessibilityNodeHelper.Result as AutoInputResult
 import io.github.magisk317.smscode.runtime.verification.AutoInputAccessibilityRequestHandler
-import io.github.magisk317.xposed.logging.MagiskOtel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -52,14 +51,12 @@ class AutoInputAccessibilityService : AccessibilityService() {
         super.onServiceConnected()
         registerAutoInputReceiver()
         XLog.w("Accessibility auto input service connected")
-        emitA11y(stage = "connected")
     }
 
     override fun onDestroy() {
         unregisterAutoInputReceiver()
         serviceScope.cancel()
         XLog.w("Accessibility auto input service destroyed")
-        emitA11y(stage = "destroy")
         super.onDestroy()
     }
 
@@ -159,19 +156,6 @@ class AutoInputAccessibilityService : AccessibilityService() {
                 ?.pkgList
                 ?.firstOrNull { it.isNotBlank() && it != packageName }
         }.getOrNull()
-    }
-
-    private fun emitA11y(stage: String, result: String = "ok", statusOk: Boolean = true) {
-        MagiskOtel.event(
-            name = "a11y.service",
-            attributes = mapOf(
-                "result" to result,
-                "duration_ms" to "0",
-                "process" to "app",
-                "stage" to stage,
-            ),
-            statusOk = statusOk,
-        )
     }
 
     private companion object {

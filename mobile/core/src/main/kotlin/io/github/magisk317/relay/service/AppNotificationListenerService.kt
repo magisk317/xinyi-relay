@@ -19,7 +19,6 @@ import io.github.magisk317.relay.feature.reminder.SpecialAlertCoordinator
 import io.github.magisk317.relay.feature.mode.NonRootRuntimeState
 import io.github.magisk317.relay.platform.ipc.AppNotificationIngressAdapter
 import io.github.magisk317.relay.platform.ipc.ForwardBroadcastDispatcher
-import io.github.magisk317.xposed.logging.MagiskOtel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -34,30 +33,17 @@ class AppNotificationListenerService : NotificationListenerService() {
         super.onListenerConnected()
         NonRootRuntimeState.onListenerConnected()
         XLog.i("AppNotificationListenerService connected")
-        emitNotify(
-            result = "ok",
-            reason = "listener_connected",
-            stage = "lifecycle",
-        )
     }
 
     override fun onListenerDisconnected() {
         super.onListenerDisconnected()
         NonRootRuntimeState.onListenerDisconnected()
         XLog.w("AppNotificationListenerService disconnected, requestRebind")
-        val rebound = runCatching {
+        runCatching {
             requestRebind(ComponentName(this, AppNotificationListenerService::class.java))
-            true
         }.onFailure {
             XLog.e(message = "AppNotificationListenerService requestRebind failed", it)
-        }.getOrDefault(false)
-        emitNotify(
-            result = if (rebound) "ok" else "error",
-            reason = if (rebound) "listener_disconnected_rebind" else "listener_disconnected_rebind_failed",
-            stage = "lifecycle",
-            statusOk = rebound,
-            errorClass = if (rebound) null else "rebind_failed",
-        )
+        }
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
@@ -76,7 +62,6 @@ class AppNotificationListenerService : NotificationListenerService() {
                     )
                 }
 
-            val startedAt = System.nanoTime()
             val payload = AppNotificationIngressAdapter.toPayloadWithParsedSmsCode(applicationContext, sbn)
                 ?: return@launch
 
@@ -134,28 +119,6 @@ class AppNotificationListenerService : NotificationListenerService() {
                         payload = payload,
                     )
                 }
-                emitNotify(
-                    result = "ok",
-                    reason = "dispatched",
-                    stage = "posted",
-                    targetPackage = payload.packageName.orEmpty(),
-                    codePresent = !payload.smsCode.isNullOrBlank(),
-                    eventIdPresent = payload.eventId.isNotBlank(),
-                    durationMs = elapsedMs(startedAt),
-                )
-            } catch (@Suppress("TooGenericExceptionCaught") error: Exception) {
-                emitNotify(
-                    result = "error",
-                    reason = "dispatch_failed",
-                    stage = "posted",
-                    targetPackage = payload.packageName.orEmpty(),
-                    codePresent = !payload.smsCode.isNullOrBlank(),
-                    eventIdPresent = payload.eventId.isNotBlank(),
-                    durationMs = elapsedMs(startedAt),
-                    statusOk = false,
-                    errorClass = error.javaClass.simpleName,
-                )
-                throw error
             } finally {
                 wakeLock?.release()
             }
@@ -236,45 +199,7 @@ class AppNotificationListenerService : NotificationListenerService() {
         }.getOrNull()
     }
 
-    private fun elapsedMs(startedAt: Long): Long =
-        ((System.nanoTime() - startedAt) / NANOS_PER_MILLI).coerceAtLeast(0L)
-
-    private fun emitNotify(
-        result: String,
-        reason: String,
-        stage: String,
-        targetPackage: String = "",
-        codePresent: Boolean? = null,
-        eventIdPresent: Boolean? = null,
-        durationMs: Long = 0L,
-        statusOk: Boolean = true,
-        errorClass: String? = null,
-    ) {
-        val attrs = mutableMapOf(
-            "result" to result,
-            "duration_ms" to durationMs.toString(),
-            "process" to "main",
-            "stage" to stage,
-            "reason" to reason,
-            "source" to "notification_listener",
-        )
-        if (targetPackage.isNotBlank()) {
-            attrs["target_package"] = targetPackage
-        }
-        if (codePresent != null) {
-            attrs["code_present"] = codePresent.toString()
-        }
-        if (eventIdPresent != null) {
-            attrs["event_id_present"] = eventIdPresent.toString()
-        }
-        if (!errorClass.isNullOrBlank()) {
-            attrs["error_class"] = errorClass
-        }
-        MagiskOtel.event(name = "notify.owned", attributes = attrs, statusOk = statusOk)
-    }
-
     private companion object {
         const val WAKE_LOCK_TIMEOUT_MS = 30_000L
-        const val NANOS_PER_MILLI = 1_000_000L
     }
 }

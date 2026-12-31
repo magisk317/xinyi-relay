@@ -1,8 +1,5 @@
 package io.github.magisk317.relay.domain.pipeline
 
-import io.github.magisk317.relay.android.otel.MagiskOtelBootstrap
-import io.github.magisk317.relay.analytics.AnalyticsTracker
-import io.github.magisk317.relay.contract.constant.RelayPrefConst as PrefConst
 import io.github.magisk317.xposed.logging.XLog
 import io.github.magisk317.forward.engine.service.SenderDispatchResult
 import io.github.magisk317.relay.android.data.datasource.PreferenceDataSource
@@ -32,10 +29,7 @@ class DispatchResultWriter(
                 forceFailed = forceFailed,
                 forcedStatus = forcedStatus,
             )
-            val analyticsEnabled = MagiskOtelBootstrap.isEffectivelyEnabled(
-                preferenceDataSource.getBoolean(PrefConst.KEY_ENABLE_ANALYTICS, true),
-            )
-            if (msgTypeForAnalytics != null && analyticsEnabled) {
+            if (msgTypeForAnalytics != null) {
                 persistSenderDispatchLogs(recordId, msgTypeForAnalytics, results)
             }
         }.onFailure { error ->
@@ -120,14 +114,6 @@ class DispatchResultWriter(
                         msgType = msgType,
                         success = result.success,
                         createdAt = now,
-                    ),
-                )
-                AnalyticsTracker.logEvent(
-                    "forward_result",
-                    mapOf(
-                        "sender_type" to result.senderType,
-                        "msg_type" to msgType,
-                        "success" to if (result.success) 1 else 0,
                     ),
                 )
             }.onFailure { error ->

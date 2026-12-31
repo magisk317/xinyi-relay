@@ -13,8 +13,6 @@ import io.github.magisk317.xposed.LoadParam
 import io.github.magisk317.xposed.MethodHook
 import io.github.magisk317.xposed.MethodHookParam
 import io.github.magisk317.xposed.capability.prefs.CorePrefs
-import io.github.magisk317.xposed.logging.MagiskOtel
-import io.github.magisk317.xposed.logging.StageEventEmitter
 import io.github.magisk317.xposed.logging.XLog
 import java.lang.reflect.Method
 
@@ -104,7 +102,6 @@ class SmsConsentBypassHook : BaseHook() {
 
             param.result = false
             XLog.i(message = "SmsConsentBypassHook: bypassed consent for pkg=%s", callingPackage)
-            emitBypass()
         }
     }
 
@@ -120,21 +117,6 @@ class SmsConsentBypassHook : BaseHook() {
         )
     }
 
-    private fun emitBypass() {
-        StageEventEmitter.emit(
-            name = "sms.consent_bypass",
-            result = "ok",
-            stage = "bypass",
-            reason = "consent_skipped",
-            source = "xinyi-relay",
-            statusOk = true,
-        )
-        MagiskOtel.event(
-            name = "sms_consent_bypass",
-            attributes = mapOf("result" to "ok", "source" to "xinyi-relay"),
-            statusOk = true,
-        )
-    }
 }
 
 /**

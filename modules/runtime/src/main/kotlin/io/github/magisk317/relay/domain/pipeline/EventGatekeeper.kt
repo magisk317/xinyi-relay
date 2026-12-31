@@ -10,7 +10,6 @@ import io.github.magisk317.relay.contract.settings.ControlPlaneConfigMigrator
 import io.github.magisk317.relay.contract.settings.HandlingMode
 import io.github.magisk317.relay.contract.repository.SettingsPreferencesRepository
 import io.github.magisk317.relay.platform.ipc.ForwardDatabaseBootstrapper
-import io.github.magisk317.xposed.logging.MagiskOtel
 import io.github.magisk317.xposed.logging.XLog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -75,29 +74,6 @@ class EventGatekeeper(
             decision.reason == "external_delivery_disabled" -> "external_delivery_disabled"
             else -> decision.reason
         }
-        MagiskOtel.event(
-            name = "sms.pipeline",
-            attributes = mapOf(
-                "result" to if (decision.allowed && decision.dispatchAllowed) "ok" else "skip",
-                "duration_ms" to "0",
-                "process" to "app",
-                "stage" to "gate",
-                "reason" to decision.reason,
-                "setting_path" to decision.settingPath,
-                "msg_type" to event.messageType.name.lowercase(),
-                "event_origin" to event.origin.name.lowercase(),
-                "config_schema" to config.schemaVersion.toString(),
-                "module_enabled" to config.moduleEnabled.toString(),
-                "verification_features_enabled" to config.verificationFeaturesEnabled.toString(),
-                "external_delivery_enabled" to config.externalDeliveryEnabled.toString(),
-                "configured_category_mode" to configuredCategoryMode.name.lowercase(),
-                "effective_category_mode" to effectiveCategoryMode.name.lowercase(),
-                "control_plane_cause" to controlPlaneCause,
-                "app_source_mode" to sourceMode.name.lowercase(),
-                "event_id_present" to traceId.isNotBlank().toString(),
-            ),
-            statusOk = true,
-        )
         val configDiagnostic =
             "cfg=${config.schemaVersion} module=${config.moduleEnabled} " +
                 "verify=${config.verificationFeaturesEnabled} external=${config.externalDeliveryEnabled} " +

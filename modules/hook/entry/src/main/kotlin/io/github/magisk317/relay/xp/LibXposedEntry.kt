@@ -42,8 +42,6 @@ import io.github.magisk317.xposed.logging.XLog
 import io.github.magisk317.xposed.BaseHook
 import io.github.magisk317.xposed.BaseLibXposedEntry
 import io.github.magisk317.xposed.logging.MagiskLogPolicy
-import io.github.magisk317.xposed.logging.MagiskOtel
-import io.github.magisk317.xposed.logging.StageEventEmitter
 import io.github.magisk317.xposed.LibXposedHookApi
 import io.github.magisk317.xposed.LoadParam
 
@@ -101,13 +99,6 @@ class LibXposedEntry : BaseLibXposedEntry {
         } catch (t: Throwable) {
             XLog.e("", t)
         }
-        StageEventEmitter.emit(
-            name = "hook.load",
-            result = "ok",
-            stage = "module_runtime",
-            reason = "installed",
-            source = "xinyi-relay",
-        )
     }
 
     override fun postDispatch(loadParam: LoadParam) {

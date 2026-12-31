@@ -1,6 +1,5 @@
 package io.github.magisk317.relay.domain.system
 
-import io.github.magisk317.xposed.logging.MagiskOtel
 import android.content.Context
 import android.os.Build
 import android.telephony.SubscriptionManager
@@ -47,17 +46,6 @@ class RuntimeRecordFacade(
         msgType: Int = SmsMsg.MSG_TYPE_SMS,
     ): Boolean = withContext(Dispatchers.IO) {
         val duplicate = forwardDb.forwardEventDao().getByFingerprint(sender, body, date, msgType) != null
-        MagiskOtel.event(
-            name = "sms.record",
-            attributes = mapOf(
-                "result" to if (duplicate) "skip" else "ok",
-                "duration_ms" to "0",
-                "process" to "main",
-                "stage" to "duplicate_check",
-                "reason" to if (duplicate) "duplicate" else "unique",
-            ),
-            statusOk = true,
-        )
         duplicate
     }
 
@@ -92,17 +80,6 @@ class RuntimeRecordFacade(
         reason: String?,
     ): Int = withContext(Dispatchers.IO) {
         val updated = db.autoInputEventDao().updateResult(attemptId, success, reason)
-        MagiskOtel.event(
-            name = "auto.input",
-            attributes = mapOf(
-                "result" to if (success) "ok" else "error",
-                "duration_ms" to "0",
-                "process" to "main",
-                "stage" to "result_persist",
-                "reason" to (reason?.take(MAX_OTEL_REASON_LENGTH)?.ifBlank { "empty" } ?: "none"),
-            ),
-            statusOk = success,
-        )
         updated
     }
 
@@ -188,18 +165,6 @@ class RuntimeRecordFacade(
         } else {
             dao.insert(updated)
         }
-        MagiskOtel.event(
-            name = "sms.record",
-            attributes = mapOf(
-                "result" to if (success) "ok" else "error",
-                "duration_ms" to "0",
-                "process" to "main",
-                "stage" to "forward_result",
-                "reason" to if (success) "forward_success" else "forward_failed",
-                "sender_type" to (target?.take(32) ?: "unknown"),
-            ),
-            statusOk = success,
-        )
     }
 
     suspend fun persistSmsHookDispatchFailure(
@@ -228,18 +193,6 @@ class RuntimeRecordFacade(
                 smsMsg = smsMsg.toForwardEventEntity(),
                 isCodeSms = isCodeSms,
             )
-        MagiskOtel.event(
-            name = "sms.record",
-            attributes = mapOf(
-                "result" to if (id != null) "ok" else "error",
-                "duration_ms" to "0",
-                "process" to "main",
-                "stage" to "insert",
-                "reason" to if (isCodeSms) "code_sms" else "plain_sms",
-                "code_present" to isCodeSms.toString(),
-            ),
-            statusOk = id != null,
-        )
         id
     }
 
@@ -267,18 +220,6 @@ class RuntimeRecordFacade(
             dateTo = receivedAtMs + MESSAGE_PLANE_DEDUP_WINDOW_MS,
         ) != null
         if (duplicate) {
-            MagiskOtel.event(
-                name = "message_plane.record",
-                attributes = mapOf(
-                    "result" to "duplicate",
-                    "duration_ms" to "0",
-                    "process" to "main",
-                    "stage" to "dedup",
-                    "reason" to "message_plane",
-                    "code_present" to "false",
-                ),
-                statusOk = true,
-            )
             return@withContext null
         }
         val id = (relayRecordRepository as ForwardRoomRecordRepository).insertRecord(
@@ -289,18 +230,6 @@ class RuntimeRecordFacade(
                 date = receivedAtMs,
             ),
             isCodeSms = false,
-        )
-        MagiskOtel.event(
-            name = "message_plane.record",
-            attributes = mapOf(
-                "result" to if (id != null) "ok" else "error",
-                "duration_ms" to "0",
-                "process" to "main",
-                "stage" to "insert",
-                "reason" to "message_plane",
-                "code_present" to "false",
-            ),
-            statusOk = id != null,
         )
         id
     }

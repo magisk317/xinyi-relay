@@ -247,7 +247,7 @@ class CodeRecordViewModel(
     }
 
     /** Loads the stored chart choice and its snapshot every time the sheet opens. */
-    fun openChart(analyticsEnabled: Boolean) {
+    fun openChart() {
         viewModelScope.launch {
             val settings = settingsRepository.getOverviewSettings()
             _chartState.update { current ->
@@ -256,7 +256,7 @@ class CodeRecordViewModel(
                     chartWindow = AnalyticsChartWindow.fromId(settings.chartWindow) ?: AnalyticsChartWindow.ALL,
                 )
             }
-            refreshChartSnapshot(analyticsEnabled)
+            refreshChartSnapshot()
         }
     }
 
@@ -268,19 +268,19 @@ class CodeRecordViewModel(
         }
     }
 
-    fun selectChartWindow(next: AnalyticsChartWindow, analyticsEnabled: Boolean) {
+    fun selectChartWindow(next: AnalyticsChartWindow) {
         if (_chartState.value.chartWindow == next) return
         _chartState.update { it.copy(chartWindow = next) }
         viewModelScope.launch {
             settingsRepository.updateOverviewSettings(OverviewSettingsUpdate(chartWindow = next.id))
-            refreshChartSnapshot(analyticsEnabled)
+            refreshChartSnapshot()
         }
     }
 
-    private suspend fun refreshChartSnapshot(analyticsEnabled: Boolean) {
+    private suspend fun refreshChartSnapshot() {
         val window = _chartState.value.chartWindow
         _chartState.update { it.copy(isLoading = true) }
-        val snapshot = loadAnalyticsSnapshot(analyticsProvider, window, analyticsEnabled)
+        val snapshot = loadAnalyticsSnapshot(analyticsProvider, window)
         _chartState.update { current ->
             if (current.chartWindow == window) {
                 current.copy(snapshot = snapshot, isLoading = false)

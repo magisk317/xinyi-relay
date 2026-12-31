@@ -193,12 +193,10 @@ dependencies {
     implementation(libs.timber)
 
     add("playImplementation", platform(libs.firebase.bom))
-    add("playImplementation", libs.firebase.analytics)
     add("playImplementation", libs.androidx.credential.core)
     add("playImplementation", libs.androidx.credential.play.services.auth)
     add("playImplementation", libs.google.id)
     add("githubImplementation", platform(libs.firebase.bom))
-    add("githubImplementation", libs.firebase.analytics)
     add("githubImplementation", libs.shizuku.api)
     add("githubImplementation", libs.shizuku.provider)
 

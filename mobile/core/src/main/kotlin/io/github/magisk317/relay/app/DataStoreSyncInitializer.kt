@@ -12,7 +12,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import io.github.magisk317.xposed.logging.MagiskLogPolicy
-import io.github.magisk317.xposed.logging.MagiskOtel
 
 class DataStoreSyncInitializer : AppInitializer {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -39,18 +38,6 @@ class DataStoreSyncInitializer : AppInitializer {
                 policy.verboseLogging,
                 policy.sanitizesText,
                 logRetentionDays,
-            )
-            MagiskOtel.event(
-                name = "prefs.access",
-                attributes = mapOf(
-                    "result" to "ok",
-                    "duration_ms" to "0",
-                    "process" to "app",
-                    "stage" to "startup_sync",
-                    "reason" to "user_unlocked",
-                    "change_count" to "0",
-                ),
-                statusOk = true,
             )
         }
     }

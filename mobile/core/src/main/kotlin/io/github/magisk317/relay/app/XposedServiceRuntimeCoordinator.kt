@@ -15,7 +15,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import io.github.magisk317.xposed.logging.MagiskLogPolicy
-import io.github.magisk317.xposed.logging.MagiskOtel
 
 object XposedServiceRuntimeCoordinator {
     private const val REMOTE_PREFS_MAX_BIND_PUBLISH_ATTEMPTS = 3
@@ -66,17 +65,6 @@ object XposedServiceRuntimeCoordinator {
             frameworkName ?: "unknown",
             frameworkVersion ?: "unknown",
         )
-        MagiskOtel.event(
-            name = "hook.service",
-            attributes = mapOf(
-                "result" to "ok",
-                "duration_ms" to "0",
-                "process" to "app",
-                "stage" to "bound",
-                "reason" to (frameworkName ?: "unknown"),
-            ),
-            statusOk = true,
-        )
         return XposedRuntimeState.refresh(application, frameworkRead)
     }
 
@@ -88,30 +76,11 @@ object XposedServiceRuntimeCoordinator {
             verboseLogging = readVerboseLogMode(application),
         )
         RelayLogger.w(LogRoute.APP, "Xposed service disconnected")
-        MagiskOtel.event(
-            name = "hook.service",
-            attributes = mapOf(
-                "result" to "ok",
-                "duration_ms" to "0",
-                "process" to "app",
-                "stage" to "died",
-            ),
-            statusOk = true,
-        )
         return XposedRuntimeState.refresh(application, frameworkRead)
     }
 
     fun logRegistrationFailure(throwable: Throwable) {
         RelayLogger.w(LogRoute.APP, "Failed to register Xposed service listener: %s", throwable.message ?: "unknown")
-        val attrs = mutableMapOf(
-            "result" to "error",
-            "duration_ms" to "0",
-            "process" to "app",
-            "stage" to "register",
-            "reason" to "register_failed",
-            "error_class" to throwable.javaClass.simpleName,
-        )
-        MagiskOtel.event(name = "hook.service", attributes = attrs, statusOk = false)
     }
 
     private fun readVerboseLogMode(application: Application): Boolean =

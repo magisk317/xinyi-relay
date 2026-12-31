@@ -4,7 +4,6 @@ import { SenderActiveScheduleEditor } from '../SenderActiveScheduleEditor'
 import { buildReplaceSendersMutation } from '../../../shared/configMutations'
 import { useDeviceConfig } from '../deviceConfig'
 import { useRealtimeFeed } from '../realtime'
-import { trackEvent } from '../analytics'
 import { translateSenderType, useI18n } from '../i18n'
 import {
   buildSenderDraftJson,
@@ -94,7 +93,6 @@ export function SendersPage() {
       </RelayBadge>
       <ActionButton
         onClick={() => {
-          trackEvent('refresh', { page: 'senders' })
           void refreshConfig().catch(() => {})
         }}
       >

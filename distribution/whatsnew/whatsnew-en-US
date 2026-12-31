@@ -2,4 +2,5 @@
 - MMS notification forwarding.
 - Expanded sender channels and regex template tags.
 - Fixed a startup crash on Android 12. #310
+- Removed anonymous usage reporting and Firebase analytics; diagnostics stay on-device only.
 - https://gitlab.com/magisk3171/xinyi-relay/-/releases

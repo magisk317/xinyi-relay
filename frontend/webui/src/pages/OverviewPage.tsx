@@ -3,7 +3,6 @@ import { apiClient } from '../api/client'
 import { useDeviceConfig } from '../deviceConfig'
 import { useRealtimeFeed } from '../realtime'
 import type { SystemInfoState } from '../types'
-import { trackEvent } from '../analytics'
 import { useI18n } from '../i18n'
 import {
   ActionButton,
@@ -75,7 +74,6 @@ export function OverviewPage() {
       </RelayBadge>
       <ActionButton
         onClick={() => {
-          trackEvent('refresh', { page: 'overview' })
           void load()
         }}
       >

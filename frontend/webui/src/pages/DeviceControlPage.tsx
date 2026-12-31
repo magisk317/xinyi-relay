@@ -3,7 +3,6 @@ import { apiClient } from '../api/client'
 import { useDeviceConfig } from '../deviceConfig'
 import { useRealtimeFeed } from '../realtime'
 import type { DeviceActionCommandItem } from '../types'
-import { trackEvent } from '../analytics'
 import { useI18n, type TranslationKey } from '../i18n'
 import {
   DEVICE_ACTIONS,
@@ -100,7 +99,6 @@ export function DeviceControlPage() {
           command,
           ...current.filter((item) => item.id !== command.id),
         ])
-        trackEvent('device_action_queue', { page: 'device-control', action })
       } catch (err) {
         setError(err instanceof Error ? err.message : t('common.createFailed'))
       } finally {
@@ -132,7 +130,6 @@ export function DeviceControlPage() {
       />
       <ActionButton
         onClick={() => {
-          trackEvent('refresh', { page: 'device-control' })
           void load()
         }}
       >

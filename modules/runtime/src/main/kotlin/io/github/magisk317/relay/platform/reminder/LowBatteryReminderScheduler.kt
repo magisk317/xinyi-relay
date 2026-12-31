@@ -9,7 +9,6 @@ import io.github.magisk317.relay.contract.constant.RelayPrefConst as PrefConst
 import io.github.magisk317.xposed.logging.XLog
 import io.github.magisk317.relay.bootstrap.RuntimeDependencies
 import io.github.magisk317.relay.domain.system.RuntimeSettingsCache
-import io.github.magisk317.xposed.logging.MagiskOtel
 
 object BatteryReminderSchedulePolicy {
     fun shouldSchedule(lowEnabled: Boolean, fullEnabled: Boolean, chargingChangeEnabled: Boolean): Boolean =
@@ -64,18 +63,6 @@ object LowBatteryReminderScheduler {
             delayMs,
             reason,
         )
-        MagiskOtel.event(
-            name = "battery.reminder",
-            attributes = mapOf(
-                "result" to "ok",
-                "duration_ms" to "0",
-                "process" to "main",
-                "stage" to "schedule",
-                "reason" to reason.take(MAX_OTEL_REASON_LENGTH),
-                "delay_ms" to delayMs.toString(),
-            ),
-            statusOk = true,
-        )
     }
 
     fun cancel(context: Context, reason: String) {
@@ -83,17 +70,6 @@ object LowBatteryReminderScheduler {
         val pendingIntent = buildPendingIntent(context)
         alarmManager.cancel(pendingIntent)
         XLog.i(message = "LowBattery reminder cancelled reason=%s", reason)
-        MagiskOtel.event(
-            name = "battery.reminder",
-            attributes = mapOf(
-                "result" to "ok",
-                "duration_ms" to "0",
-                "process" to "main",
-                "stage" to "cancel",
-                "reason" to reason.take(MAX_OTEL_REASON_LENGTH),
-            ),
-            statusOk = true,
-        )
     }
 
     private fun buildPendingIntent(context: Context): PendingIntent {

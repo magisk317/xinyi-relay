@@ -1,7 +1,6 @@
 package io.github.magisk317.relay.domain.recovery
 
 import io.github.magisk317.xposed.logging.XLog
-import io.github.magisk317.xposed.logging.MagiskOtel
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
@@ -16,53 +15,19 @@ internal object RootShellExecutor {
     }
 
     private const val DEFAULT_TIMEOUT_SEC = 10L
-    private const val NANOS_PER_MILLI = 1_000_000L
 
     fun canUseRoot(): Boolean {
-        val startedAt = System.nanoTime()
         val result = execute("id -u", timeoutSec = 5)
-        val usable = result.success && result.output.trim() == "0"
-        emitRootShell(
-            source = "can_use_root",
-            result = if (usable) "ok" else "skip",
-            reason = if (usable) "root_available" else "root_unavailable",
-            durationMs = elapsedMs(startedAt),
-            statusOk = true,
-        )
-        return usable
+        return result.success && result.output.trim() == "0"
     }
 
     fun hasSqlite3(): Boolean {
-        val startedAt = System.nanoTime()
         val result = execute("command -v sqlite3 >/dev/null 2>&1", timeoutSec = 5)
-        emitRootShell(
-            source = "has_sqlite3",
-            result = if (result.success) "ok" else "skip",
-            reason = if (result.success) "sqlite3_present" else "sqlite3_missing",
-            durationMs = elapsedMs(startedAt),
-            statusOk = true,
-        )
         return result.success
     }
 
     fun run(command: String, timeoutSec: Long = DEFAULT_TIMEOUT_SEC): ShellResult {
-        val startedAt = System.nanoTime()
-        val result = execute(command, timeoutSec)
-        val reason = when (result.exitCode) {
-            0 -> "exit_ok"
-            -2 -> "timeout"
-            -1 -> "exec_failed"
-            else -> "exit_nonzero"
-        }
-        emitRootShell(
-            source = "run",
-            result = if (result.success) "ok" else "error",
-            reason = reason,
-            durationMs = elapsedMs(startedAt),
-            statusOk = result.success,
-            exitCode = result.exitCode,
-        )
-        return result
+        return execute(command, timeoutSec)
     }
 
     private fun execute(command: String, timeoutSec: Long): ShellResult {
@@ -106,45 +71,5 @@ internal object RootShellExecutor {
                 output = "",
             )
         }
-    }
-
-    private fun elapsedMs(startedAt: Long): Long =
-        ((System.nanoTime() - startedAt) / NANOS_PER_MILLI).coerceAtLeast(0L)
-
-    private fun emitRootShell(
-        source: String,
-        result: String,
-        reason: String,
-        durationMs: Long,
-        statusOk: Boolean,
-        exitCode: Int? = null,
-    ) {
-        MagiskOtel.event(
-            name = "app.recovery",
-            attributes = rootShellTelemetryAttributes(
-                source = source,
-                result = result,
-                reason = reason,
-                durationMs = durationMs,
-                exitCode = exitCode,
-            ),
-            statusOk = statusOk,
-        )
-    }
-
-    internal fun rootShellTelemetryAttributes(
-        source: String,
-        result: String,
-        reason: String,
-        durationMs: Long,
-        exitCode: Int? = null,
-    ): Map<String, String> = buildMap {
-        put("result", result)
-        put("duration_ms", durationMs.toString())
-        put("process", "main")
-        put("stage", "root_shell")
-        put("reason", reason)
-        put("source", source)
-        exitCode?.let { put("exit_code", it.toString()) }
     }
 }

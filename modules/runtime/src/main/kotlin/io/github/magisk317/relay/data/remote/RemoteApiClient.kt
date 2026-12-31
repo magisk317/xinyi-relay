@@ -20,7 +20,6 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
-import io.github.magisk317.xposed.logging.MagiskOtel
 
 interface RemoteAgentApi {
     fun registerDevice(baseUrl: String, request: AgentRegisterRequest): AgentRegisterResponse
@@ -180,37 +179,15 @@ internal class RemoteApiClient(
         deserializer: DeserializationStrategy<T>,
         failureLabel: String,
     ): T {
-        val startedAt = System.nanoTime()
         return try {
             client.newCall(request).execute().use { response ->
                 if (response.code == HTTP_UNAUTHORIZED) {
-                    emitRemote(
-                        result = "error",
-                        reason = "unauthorized",
-                        label = failureLabel,
-                        startedAt = startedAt,
-                        statusOk = false,
-                    )
                     throw DeviceTokenExpiredException(errorMessage(response.body.string(), failureLabel, response.code))
                 }
                 if (!response.isSuccessful) {
-                    emitRemote(
-                        result = "error",
-                        reason = "http_${response.code}",
-                        label = failureLabel,
-                        startedAt = startedAt,
-                        statusOk = false,
-                    )
                     throw IllegalStateException(errorMessage(response.body.string(), failureLabel, response.code))
                 }
                 val decoded = RelayJson.decode(deserializer, response.body.string())
-                emitRemote(
-                    result = "ok",
-                    reason = "success",
-                    label = failureLabel,
-                    startedAt = startedAt,
-                    statusOk = true,
-                )
                 decoded
             }
         } catch (error: DeviceTokenExpiredException) {
@@ -218,86 +195,27 @@ internal class RemoteApiClient(
         } catch (error: IllegalStateException) {
             throw error
         } catch (@Suppress("TooGenericExceptionCaught") error: Throwable) {
-            emitRemote(
-                result = "error",
-                reason = "network_error",
-                label = failureLabel,
-                errorClass = error.javaClass.simpleName.ifBlank { "unknown" },
-                startedAt = startedAt,
-                statusOk = false,
-            )
             throw error
         }
     }
 
     private fun executeEmpty(request: Request, failureLabel: String) {
-        val startedAt = System.nanoTime()
         try {
             client.newCall(request).execute().use { response ->
                 if (response.code == HTTP_UNAUTHORIZED) {
-                    emitRemote(
-                        result = "error",
-                        reason = "unauthorized",
-                        label = failureLabel,
-                        startedAt = startedAt,
-                        statusOk = false,
-                    )
                     throw DeviceTokenExpiredException(errorMessage(response.body.string(), failureLabel, response.code))
                 }
                 if (!response.isSuccessful) {
-                    emitRemote(
-                        result = "error",
-                        reason = "http_${response.code}",
-                        label = failureLabel,
-                        startedAt = startedAt,
-                        statusOk = false,
-                    )
                     throw IllegalStateException(errorMessage(response.body.string(), failureLabel, response.code))
                 }
-                emitRemote(
-                    result = "ok",
-                    reason = "success",
-                    label = failureLabel,
-                    startedAt = startedAt,
-                    statusOk = true,
-                )
             }
         } catch (error: DeviceTokenExpiredException) {
             throw error
         } catch (error: IllegalStateException) {
             throw error
         } catch (@Suppress("TooGenericExceptionCaught") error: Throwable) {
-            emitRemote(
-                result = "error",
-                reason = "network_error",
-                label = failureLabel,
-                errorClass = error.javaClass.simpleName.ifBlank { "unknown" },
-                startedAt = startedAt,
-                statusOk = false,
-            )
             throw error
         }
-    }
-
-    private fun emitRemote(
-        result: String,
-        reason: String,
-        label: String,
-        startedAt: Long,
-        statusOk: Boolean,
-        errorClass: String? = null,
-    ) {
-        val durationMs = ((System.nanoTime() - startedAt) / 1_000_000L).coerceAtLeast(0L)
-        val attrs = mutableMapOf(
-            "result" to result,
-            "duration_ms" to durationMs.toString(),
-            "process" to "app",
-            "stage" to "remote_agent",
-            "reason" to reason,
-            "source" to label,
-        )
-        if (!errorClass.isNullOrBlank()) attrs["error_class"] = errorClass
-        MagiskOtel.event(name = "app.monitor", attributes = attrs, statusOk = statusOk)
     }
 
     private fun errorMessage(responseText: String, failureLabel: String, responseCode: Int): String {

@@ -2,4 +2,5 @@
 - 支持转发 MMS 通知。
 - 扩展发送渠道与模板标签预览。
 - 修复 Android 12 启动崩溃。#310
+- 移除匿名数据上报与 Firebase 统计，诊断信息全部仅存本机。
 - https://gitlab.com/magisk3171/xinyi-relay/-/releases

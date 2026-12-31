@@ -5,7 +5,6 @@ import android.content.Context
 import android.media.AudioManager
 import io.github.magisk317.relay.contract.constant.DeviceActionConst
 import io.github.magisk317.relay.contract.remote.DeviceActionCommandResponse
-import io.github.magisk317.xposed.logging.MagiskOtel
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
@@ -30,10 +29,8 @@ data class DeviceActionOutcome(
 class DeviceActionExecutor(private val appContext: Context) {
 
     fun execute(action: DeviceActionCommandResponse): DeviceActionOutcome {
-        val startedAt = System.nanoTime()
         val outcome = runCatching { dispatch(action) }
             .getOrElse { DeviceActionOutcome(success = false, failureReason = DeviceActionConst.FAILURE_EXECUTION_ERROR) }
-        emit(action, outcome, startedAt)
         return outcome
     }
 
@@ -81,18 +78,6 @@ class DeviceActionExecutor(private val appContext: Context) {
         }
         notificationManager.setInterruptionFilter(interruptionFilter)
         return DeviceActionOutcome(success = true)
-    }
-
-    private fun emit(action: DeviceActionCommandResponse, outcome: DeviceActionOutcome, startedAt: Long) {
-        val attrs = mutableMapOf(
-            "result" to if (outcome.success) "ok" else "error",
-            "duration_ms" to ((System.nanoTime() - startedAt) / 1_000_000L).coerceAtLeast(0L).toString(),
-            "process" to "app",
-            "stage" to "agent_action",
-            "reason" to outcome.failureReason.ifBlank { "executed" },
-            "action" to action.action,
-        )
-        MagiskOtel.event(name = "app.monitor", attributes = attrs, statusOk = outcome.success)
     }
 
     private companion object {

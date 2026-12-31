@@ -307,7 +307,7 @@ KMP 模块里的 contract 源文件，因此 contract 源在 `commonMain`/`andro
 | 转发功能 | `SettingsRepository.updateRelaySettings()` | repository | `PrefsReader.relayFeaturesEnabled()` |
 | 特殊提醒 | `SettingsRepository.updateSpecialAlertSettings()` | repository | `PrefsReader.lowBatteryReminderEnabled()` |
 | 记录设置 | `SettingsRepository.updateRecordSettings()` | repository | `PrefsReader.recordCodeSmsEnabled()` |
-| 高级诊断 | `SettingsRepository.updateDiagnosticsSettings()` | repository | `PrefsReader.analyticsEnabled()` |
+| 高级诊断 | `SettingsRepository.updateDiagnosticsSettings()` | repository | `PrefsReader.forceStopRecoveryEnabled()` |
 | IPC token | `SecurityInitializer` | 不暴露 | `PrefsReader.getIpcToken()` |
 
 ### 规则

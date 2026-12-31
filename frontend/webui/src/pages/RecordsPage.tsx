@@ -10,7 +10,6 @@ import { apiClient } from '../api/client'
 import { useDeviceConfig } from '../deviceConfig'
 import { useRealtimeFeed } from '../realtime'
 import type { RecordItem } from '../types'
-import { trackEvent } from '../analytics'
 import { useI18n } from '../i18n'
 import {
   ActionButton,
@@ -235,7 +234,6 @@ export function RecordsPage() {
       />
       <ActionButton
         onClick={() => {
-          trackEvent('refresh', { page: 'records' })
           void load()
         }}
       >

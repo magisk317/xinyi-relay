@@ -3,7 +3,6 @@ import { buildReplaceDeviceAppsMutation } from '../../../shared/configMutations'
 import { supportsDeviceConfigV2 } from '../../../shared/controlPlane'
 import { useDeviceConfig } from '../deviceConfig'
 import { useRealtimeFeed } from '../realtime'
-import { trackEvent } from '../analytics'
 import { useI18n } from '../i18n'
 import {
   ActionButton,
@@ -90,7 +89,6 @@ export function AppsPage() {
       </RelayBadge>
       <ActionButton
         onClick={() => {
-          trackEvent('refresh', { page: 'apps' })
           void refreshConfig().catch(() => {})
         }}
       >

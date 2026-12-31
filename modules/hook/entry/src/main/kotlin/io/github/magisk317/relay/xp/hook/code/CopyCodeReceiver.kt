@@ -10,7 +10,6 @@ import io.github.magisk317.relay.xpbridge.XpClipboard
 import io.github.magisk317.smscode.xposed.hook.telephony.CopyCodeReceiverRegistrar
 import io.github.magisk317.smscode.runtime.verification.CodeNotificationActionHandler
 import io.github.magisk317.smscode.runtime.verification.CodeNotificationActionPayload
-import io.github.magisk317.xposed.logging.MagiskOtel
 import io.github.magisk317.xposed.logging.XLog
 
 /**
@@ -28,18 +27,6 @@ class CopyCodeReceiver : BroadcastReceiver() {
                     val copied = runCatching {
                         XpClipboard.copyToClipboard(context, smsCode)
                     }.getOrDefault(false)
-                    MagiskOtel.event(
-                        name = "sms.copy",
-                        attributes = mapOf(
-                            "result" to if (copied) "ok" else "error",
-                            "duration_ms" to "0",
-                            "process" to "hook",
-                            "stage" to "receiver",
-                            "reason" to if (copied) "copy_click" else "write_not_confirmed",
-                            "code_length" to smsCode.length.toString(),
-                        ),
-                        statusOk = copied,
-                    )
                     if (!copied) {
                         throw IllegalStateException("Clipboard write was not confirmed")
                     }
