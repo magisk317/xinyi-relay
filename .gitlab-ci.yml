@@ -417,8 +417,21 @@ backend:container:manifest:
       - telegram_images.env
     expire_in: 1 day
 
+# Both desktop legs pin the stable compile SDK: the global DEV alias is a
+# github-channel shortcut the Android jobs resolve through the SDK channel
+# rooting in .magisk_android_base, which these jobs do not inherit, and the
+# arm runner's base SDK has no android-DEV platform at all. The property has to
+# travel through MAGISK_GRADLE_ARGS -- the extra-arg face
+# scripts/ci/gitlab_desktop_kmp_package.sh actually reads; MAGISK_ANDROID_COMPILE_SDK
+# on its own never reaches Gradle.
+.xinyi_desktop_kmp_compile_sdk:
+  variables:
+    MAGISK_GRADLE_ARGS: "--warning-mode all -PcompileSdk=37.2"
+
 desktop-kmp:linux:x64:
-  extends: .xinyi_desktop_kmp_linux
+  extends:
+    - .xinyi_desktop_kmp_linux
+    - .xinyi_desktop_kmp_compile_sdk
   needs: []
   tags:
     - $XINYI_GITLAB_LINUX_AMD64_RUNNER_TAG
@@ -426,12 +439,13 @@ desktop-kmp:linux:x64:
     - scripts/ci/gitlab_desktop_kmp_package.sh kmp-linux-x64
 
 desktop-kmp:linux:arm64:
-  extends: .xinyi_desktop_kmp_linux
+  extends:
+    - .xinyi_desktop_kmp_linux
+    - .xinyi_desktop_kmp_compile_sdk
   needs: []
   tags:
     - $XINYI_GITLAB_LINUX_ARM64_RUNNER_TAG
   script:
-          -PcompileSdk="$MAGISK_ANDROID_COMPILE_SDK" \
     - scripts/ci/gitlab_desktop_kmp_package.sh kmp-linux-arm64
 
 desktop:release:gitlab:
