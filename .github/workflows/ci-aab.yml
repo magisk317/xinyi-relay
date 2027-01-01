@@ -1,0 +1,335 @@
+name: CI AAB
+
+# Mirrors GitLab android:ci:aab (.gitlab-ci.yml). The bundle is the internal
+# diagnostic artifact for the Play beta track: scripts resolve the next
+# versionCode against Play (resolve_play_release.sh), gradle builds
+# :app:bundlePlayRelease with it, and .github/workflows/publish-play.yml
+# uploads the result on an operator dispatch. The GitLab leg stays in place
+# through the dual-run window; nothing here gates anything there -- the GH
+# result is a visible commit status only (GH/ci-aab/android:ci:aab).
+#
+# Environment differences from GitLab, all deliberate:
+#   * ANDROID_PUBLISHER_CREDENTIALS here is the dedicated GitHub mirror key
+#     (minted 2027-01-01, one per fleet repo), not the GitLab group variable.
+#     The resolve step only reads Play (tracks/bundles/releases) and the
+#     versionCode it resolves is stamped into the build, never reserved here;
+#     Play burns a code only when publish-play.yml uploads it.
+#   * The version-allocator join in resolve_play_release.sh engages only when
+#     MAGISK_VERSION_ALLOCATOR_TOKEN is present as a repository secret. While
+#     it is absent the script warns and stays on the Play scale (its own
+#     documented degraded path). Owner action if the CI axis has to stay
+#     joined: mirror the GitLab group variable as a secret here.
+#   * MAGISK_CALVER_TODAY=1 is the project-level variable in .gitlab-ci.yml
+#     and it applies to the GitLab job, so it is set here too: the beta-track
+#     versionName follows the same Asia/Shanghai calendar on both hosts.
+#     resolve_play_release.sh reads GITHUB_RUN_NUMBER where it would read
+#     CI_PIPELINE_IID, so the "-beta.<n>" suffix keeps its shape.
+#   * GitLab declares an optional need on rustls-platform-verifier:publish
+#     because that AAR can appear in the same pipeline's build stage. GitHub
+#     has no publish leg, so every run resolves the catalog pin against the
+#     registry, which only ever holds what a GitLab pipeline published; the
+#     need is structurally satisfied and has no GitHub counterpart.
+#   * cancel-in-progress mirrors GitLab's auto-cancel: a newer beta push
+#     kills the in-flight bundle build. Published artifacts of finished runs
+#     are unaffected.
+
+on:
+  push:
+    branches: [beta]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # GitLab project numeric for the commit-status write-back below
+  # (glab api projects/magisk3171%2Fxinyi-relay --jq .id, 2027-01-01).
+  GITLAB_PROJECT_ID: "84113188"
+  # Mirrors the GitLab pipeline's MAGISK_CI_TOOLKIT_DIR; the composite action
+  # materializes the checkout at this path.
+  MAGISK_CI_TOOLKIT_DIR: ${{ github.workspace }}/.magisk-ci-toolkit
+  # Project-level variables in .gitlab-ci.yml that shape the resolved version.
+  MAGISK_CALVER_TODAY: "1"
+  MAGISK_PLAY_INITIAL_VERSION_CODE: "46"
+
+jobs:
+  ci-aab:
+    name: Play bundle (beta track)
+    runs-on: ubuntu-26.04
+    # Warm-cache bundle builds measured in the 8-20 minute band across the
+    # fleet; a cold dependency cache costs more, so the ceiling is the same
+    # 60 minutes the android-tests leg carries.
+    timeout-minutes: 60
+    if: github.actor != 'dependabot[bot]'
+    env:
+      MAGISK_IS_CI_BUILD: "true"
+      # Secret pass-through: absent secret -> empty env -> resolve_play_release.sh
+      # warns and stays on the Play scale. Present -> the allocator join runs,
+      # drawing from the same per-project counter GitLab's pipelines use.
+      MAGISK_VERSION_ALLOCATOR_TOKEN: ${{ secrets.MAGISK_VERSION_ALLOCATOR_TOKEN }}
+      MAGISK_VERSION_ALLOCATOR_URL: ${{ secrets.MAGISK_VERSION_ALLOCATOR_URL }}
+      # The allocator's idempotency scope (its GitLab default keys on
+      # CI_PIPELINE_IID, which GitHub does not have). run_id keeps every run
+      # on its own scope so no two runs ever reuse an allocation.
+      MAGISK_VERSION_SCOPE: "github:xinyi-relay:${{ github.run_id }}"
+      # The allocator block keys on CI_PROJECT_NAME/CI_PROJECT_ID for scope
+      # and project identity; the GitLab job has them for free.
+      CI_PROJECT_NAME: "xinyi-relay"
+      CI_PROJECT_ID: "84113188"
+    steps:
+      - name: Configure GitLab submodule credentials
+        env:
+          GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
+        run: |
+          if [[ -z "$GITLAB_TOKEN" ]]; then
+            echo "::error::GITLAB_TOKEN secret is not set; cannot clone gitlab.com submodules"
+            exit 1
+          fi
+          git config --global http.https://gitlab.com/.extraheader "AUTHORIZATION: basic $(printf 'oauth2:%s' "$GITLAB_TOKEN" | base64 -w0)"
+      - uses: actions/checkout@v7
+        with:
+          # fetch-depth 0 for two real consumers: resolve_play_release.sh's
+          # fallback versionCode reads `git rev-list --first-parent --count`,
+          # and a shallow clone would turn that fallback into a wrong number
+          # instead of a big-but-valid one.
+          submodules: recursive
+          fetch-depth: 0
+      - uses: ./.github/actions/resolve-ci-toolkit
+      - name: Setup Android CI
+        uses: ./.magisk-ci-toolkit/.github/actions/setup-android-ci
+        with:
+          checkout: 'false'
+          # The toolkit defaults to 26; this project targets 27 (gradle
+          # libs.versions.toml java/javaBytecode). Same reasoning as the
+          # android-tests leg.
+          java-version: '27'
+      - name: Accept Android SDK licenses
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDKMANAGER="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER="$(command -v sdkmanager || true)"
+          fi
+          if [ -z "$SDKMANAGER" ] || [ ! -x "$SDKMANAGER" ]; then
+            echo "::error::sdkmanager not found; cannot accept Android SDK licenses"
+            exit 1
+          fi
+          # sdkmanager exits after the last prompt; yes then receives SIGPIPE.
+          # Capture sdkmanager's status explicitly so that expected writer exit
+          # does not fail CI while a real license failure still does.
+          set +e
+          set +o pipefail
+          yes 2>/dev/null | "$SDKMANAGER" --licenses >/dev/null
+          sdkmanager_status="${PIPESTATUS[1]}"
+          set -o pipefail
+          set -e
+          if [ "$sdkmanager_status" -ne 0 ]; then
+            exit "$sdkmanager_status"
+          fi
+      - name: Install this job's SDK coordinates
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The GitLab job overrides the pipeline-wide DEV pair with
+          # MAGISK_ANDROID_COMPILE_SDK=37.2 / MAGISK_ANDROID_COMPILE_SDK_PACKAGE=
+          # platforms;android-37.2 ("the Play bundle must land on a stable
+          # platform"). Unlike the android-tests leg there is no preview
+          # request here: 37.2 is numeric, so the concrete package answers it
+          # directly and no android-DEV rename applies. The pipeline-shared
+          # part of the SDK set (channel, extra packages) is parsed from this
+          # repository's .gitlab-ci.yml at run time -- the same anti-drift
+          # recipe the android-tests leg introduced -- because build-tools
+          # 38.0.0-rc1 is a preview package the channel variable exists to
+          # authorize. The MAGISK_ANDROID_AAPT2_OVERRIDE export below repeats
+          # the android-tests leg's proven step (the GitLab side stages that
+          # override through its own tooling); keeping one shape across the
+          # migrated Android legs is the point.
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER="$(command -v sdkmanager || true)"
+          fi
+          if [ -z "$SDKMANAGER" ] || [ ! -x "$SDKMANAGER" ]; then
+            echo "::error::sdkmanager not found on the runner image"
+            exit 1
+          fi
+
+          # Read a top-level `variables:` key from the mirrored .gitlab-ci.yml.
+          # Quoted form first, bare form as fallback; empty means the repo
+          # does not set the key and the default applies.
+          read_var() {
+            local key="$1" value=""
+            value="$(sed -n "s/^  ${key}: *\"\(.*\)\".*/\1/p" .gitlab-ci.yml | head -n 1)"
+            if [ -z "$value" ]; then
+              value="$(sed -n "s/^  ${key}: *\(.[^ ]*\) *$/\1/p" .gitlab-ci.yml | head -n 1)"
+            fi
+            printf '%s' "$value"
+          }
+
+          channel="$(read_var MAGISK_ANDROID_SDKMANAGER_CHANNEL)"
+          : "${channel:=0}"
+          sdk_packages="$(read_var MAGISK_ANDROID_SDK_PACKAGES)"
+          : "${sdk_packages:=platform-tools}"
+
+          install_pkgs=("platforms;android-37.2")
+          read -r -a extra_pkgs <<< "$sdk_packages"
+          install_pkgs+=("${extra_pkgs[@]}")
+          build_tools="$(printf '%s\n' "${extra_pkgs[@]}" | sed -n 's/^build-tools;\(.*\)$/\1/p' | head -n 1)"
+          : "${build_tools:?MAGISK_ANDROID_SDK_PACKAGES must include a build-tools package}"
+
+          echo "Installing SDK packages (channel $channel) into $SDK_ROOT: ${install_pkgs[*]}"
+          set +e
+          set +o pipefail
+          yes 2>/dev/null | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --channel="$channel" "${install_pkgs[@]}" >/dev/null
+          sdkmanager_status="${PIPESTATUS[1]}"
+          set -o pipefail
+          set -e
+          if [ "$sdkmanager_status" -ne 0 ]; then
+            echo "::error::sdkmanager failed installing ${install_pkgs[*]}"
+            exit "$sdkmanager_status"
+          fi
+          [ -d "$SDK_ROOT/platforms/android-37.2" ] || { echo "::error::platforms/android-37.2 absent after install"; exit 1; }
+
+          {
+            echo "MAGISK_ANDROID_AAPT2_OVERRIDE=$SDK_ROOT/build-tools/$build_tools/aapt2"
+            echo "ANDROID_HOME=$SDK_ROOT"
+            echo "ANDROID_SDK_ROOT=$SDK_ROOT"
+          } >> "$GITHUB_ENV"
+      - name: Decode release keystore
+        # GitLab's android:ci:aab decodes RELEASE_KEYSTORE to app/release.jks
+        # and passes KEYSTORE_FILE=app/release.jks. Same path here so the
+        # build-logic signing contract sees identical shapes. Secrets arrive
+        # through env, never inline interpolation: the values are base64 and
+        # passwords, and a shell-quoting accident must not be possible.
+        env:
+          RELEASE_KEYSTORE: ${{ secrets.RELEASE_KEYSTORE }}
+        run: |
+          set -euo pipefail
+          if [ -z "${RELEASE_KEYSTORE:-}" ]; then
+            echo "::error::RELEASE_KEYSTORE secret is not set; the Play bundle must be signed with the release key"
+            exit 1
+          fi
+          printf '%s' "$RELEASE_KEYSTORE" | base64 --decode > app/release.jks
+      - name: Decode Google Services
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          set -euo pipefail
+          # The GitLab anchor fails hard when the secret is missing (:?); the
+          # bundle is a Play artifact, so it always needs the real file.
+          if [ -z "${GOOGLE_SERVICES_JSON:-}" ]; then
+            echo "::error::GOOGLE_SERVICES_JSON secret is not set; bundlePlayRelease requires it (mirrors .xinyi_decode_google_services)"
+            exit 1
+          fi
+          mkdir -p app/src/github app/src/play
+          printf '%s' "$GOOGLE_SERVICES_JSON" | base64 --decode > app/src/github/google-services.json
+          printf '%s' "$GOOGLE_SERVICES_JSON" | base64 --decode > app/src/play/google-services.json
+      - name: Resolve Play release metadata
+        shell: bash
+        env:
+          ANDROID_PUBLISHER_CREDENTIALS: ${{ secrets.ANDROID_PUBLISHER_CREDENTIALS }}
+        run: |
+          set -euo pipefail
+          # MAGISK_PLAY_TRACK_OVERRIDE=beta: without it the script maps the
+          # beta *branch* to the alpha track; the GitLab job exports the same
+          # override in its script block.
+          export MAGISK_PLAY_TRACK_OVERRIDE=beta
+          bash "$MAGISK_CI_TOOLKIT_DIR/release/resolve_play_release.sh" \
+            --package-name io.github.magisk317.xinyi.relay \
+            --version-file gradle/libs.versions.toml \
+            --output play-release.env \
+            --initial-version-code "$MAGISK_PLAY_INITIAL_VERSION_CODE"
+          # The verdict line is the observable the fleet reads on every
+          # resolve: track/versionName/versionCode/query/trackStatus/skipRelease.
+          cat play-release.env
+      - name: Build the Play bundle
+        shell: bash
+        env:
+          # The GitLab job passes these four on the run_gradle_with_retry
+          # command line; env assignment is the same contract without putting
+          # password values through shell quoting.
+          KEYSTORE_FILE: app/release.jks
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          set -a
+          source play-release.env
+          set +a
+          # MAGISK_GRADLE_ARGS mirrors the GitLab top-level variable; it is a
+          # word-split option list by design (SC2086).
+          MAGISK_GRADLE_ARGS="--warning-mode all"
+          # shellcheck disable=SC2086
+          bash "$MAGISK_CI_TOOLKIT_DIR/gradle/run_gradle_with_retry.sh" $MAGISK_GRADLE_ARGS :app:bundlePlayRelease \
+            -PcompileSdk=37.2 \
+            -PversionName="$MAGISK_PLAY_VERSION_NAME" -PversionCode="$MAGISK_PLAY_VERSION_CODE"
+      - name: Summarize bundle artifacts
+        if: always()
+        run: |
+          set -euo pipefail
+          {
+            echo "## CI AAB summary"
+            echo ""
+            if [ -f play-release.env ]; then
+              echo '```'
+              cat play-release.env
+              echo '```'
+            else
+              echo "play-release.env was not produced (the resolve step failed)."
+            fi
+            echo ""
+            echo "| File | Bytes |"
+            echo "| --- | --- |"
+            found=0
+            while IFS= read -r f; do
+              printf '| %s | %s |\n' "$f" "$(stat -c %s "$f")"
+              found=1
+            done < <(find app/build/outputs/bundle -type f -name '*.aab' | sort)
+            [ "$found" = 1 ] || echo "| (no bundle produced) | 0 |"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload ci-play-bundle
+        # One artifact preserving the GitLab-relative paths: publish-play.yml
+        # downloads it to the workspace root and its find patterns locate the
+        # same paths the GitLab dotenv job consumes.
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ci-play-bundle
+          path: |
+            app/build/outputs/bundle/**/*.aab
+            app/build/outputs/mapping/**/mapping.txt
+            play-release.env
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Report status to GitLab
+        if: always()
+        continue-on-error: true
+        env:
+          GITLAB_STATUS_TOKEN: ${{ secrets.GITLAB_STATUS_TOKEN }}
+        run: |
+          set -u
+          if [ -z "${GITLAB_STATUS_TOKEN:-}" ]; then
+            echo "GITLAB_STATUS_TOKEN unset; skipping commit status write-back"
+            exit 0
+          fi
+          case "${{ job.status }}" in
+            success) state=success ;;
+            cancelled) state=canceled ;;
+            *) state=failed ;;
+          esac
+          curl -sf --request POST \
+            "https://gitlab.com/api/v4/projects/${GITLAB_PROJECT_ID}/statuses/${GITHUB_SHA}" \
+            --header "PRIVATE-TOKEN: ${GITLAB_STATUS_TOKEN}" \
+            --data-urlencode "state=${state}" \
+            --data-urlencode "name=GH/ci-aab/android:ci:aab" \
+            --data-urlencode "ref=${{ github.ref_name }}" \
+            --data-urlencode "target_url=${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+            --data-urlencode "description=GitHub Actions android:ci:aab: ${state}" \
+            && echo "GitLab commit status written: ${state}" \
+            || echo "::warning::GitLab status write-back failed (visible-only by policy; not a gate)"

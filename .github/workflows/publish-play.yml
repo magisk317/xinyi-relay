@@ -1,0 +1,146 @@
+name: Publish Play (CI Bundle)
+
+# Mirrors GitLab android:ci:publish-play (.gitlab-ci.yml): it takes the
+# ci-play-bundle artifact of a finished CI AAB run (see ci-aab.yml) and hands
+# it to the toolkit's release/publish_play.sh -- the same submission path the
+# GitLab template drives. The track and the skip decision are not chosen here:
+# they were frozen into play-release.env when that run resolved Play, including
+# the review gate (MAGISK_PLAY_SKIP_RELEASE=1 makes publish_play.sh record the
+# bundle without releasing it, so a track still in review never piles up).
+#
+# workflow_dispatch only, deliberately:
+#   * Uploading a bundle burns a Play versionCode permanently (Google never
+#     reuses one), so this is the one leg in the B6 pair with an irreversible
+#     external side effect. It fires when an operator points it at a run.
+#   * The GitLab leg runs as the tail of every beta pipeline; through the
+#     dual-run window the beta cadence is served from GitLab. Flipping this to
+#     a push trigger is a cutover decision for after the window, not a
+#     property of the file.
+#   * No commit-status write-back: the dispatched SHA is this workflow file's
+#     commit, not the bundle's, and stamping a Play outcome onto a commit that
+#     did not produce it is exactly the misattribution the GH/* status names
+#     exist to avoid. The run URL and play-release-status.env artifact are the
+#     receipt.
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'CI AAB run id whose ci-play-bundle artifact to publish'
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  # Two dispatches against the same bundle could double-submit; against
+  # different bundles the GitLab resource_group semantics (one publish at a
+  # time per app) are approximated by never cancelling: both run to whatever
+  # Play accepts, and Play's own edit locks resolve the ordering.
+  group: publish-play-${{ inputs.run_id }}
+  cancel-in-progress: false
+
+env:
+  # Mirrors the GitLab pipeline's MAGISK_CI_TOOLKIT_DIR; the composite action
+  # materializes the checkout at this path.
+  MAGISK_CI_TOOLKIT_DIR: ${{ github.workspace }}/.magisk-ci-toolkit
+
+jobs:
+  publish-play:
+    name: Submit bundle to Play
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        # The submodule tree is irrelevant to this job (publish_play.sh reads
+        # no sources from it) but the resolve-ci-toolkit composite action
+        # lives in the checkout and the fleet keeps one checkout shape.
+        with:
+          submodules: recursive
+          fetch-depth: 0
+      - uses: ./.github/actions/resolve-ci-toolkit
+      - name: Show bundle provenance
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # Read-only audit line: which commit and which CI AAB conclusion the
+          # operator is publishing. Recorded, not enforced -- an operator may
+          # legitimately publish a bundle from a run whose later steps (for
+          # example the GitLab status write-back) went red for unrelated
+          # reasons.
+          gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${{ inputs.run_id }}" \
+            --jq '"publishing from run \(.id): head_sha=\(.head_sha) branch=\(.head_branch) event=\(.event) conclusion=\(.conclusion) title=\"\(.display_title)\""'
+      - name: Download ci-play-bundle
+        uses: actions/download-artifact@v8
+        with:
+          name: ci-play-bundle
+          run-id: ${{ inputs.run_id }}
+          # Workspace root: the artifact preserves GitLab-relative paths, so
+          # app/build/outputs/bundle/** and play-release.env land exactly
+          # where the GitLab dotenv job would have them.
+          path: .
+      - name: Publish to Google Play
+        shell: bash
+        env:
+          ANDROID_PUBLISHER_CREDENTIALS: ${{ secrets.ANDROID_PUBLISHER_CREDENTIALS }}
+          # publish_play.sh requires the package name; on GitLab it arrives
+          # from the pipeline-top MAGISK_ANDROID_RELEASE_PACKAGE_NAME.
+          MAGISK_ANDROID_RELEASE_PACKAGE_NAME: io.github.magisk317.xinyi.relay
+          # Optional changelog source inside publish_play.sh (it enriches the
+          # submission notes from GitLab when a token is present, exactly as
+          # in the GitLab job where the group variables are set).
+          GITLAB_RELEASE_TOKEN: ${{ secrets.GITLAB_TOKEN }}
+        run: |
+          set -euo pipefail
+          : "${ANDROID_PUBLISHER_CREDENTIALS:?ANDROID_PUBLISHER_CREDENTIALS is required}"
+          if [ ! -f play-release.env ]; then
+            echo "::error::play-release.env is absent from the downloaded artifact; refusing to submit without the frozen track/version decision"
+            exit 1
+          fi
+          set -a
+          # Same dotenv the GitLab job sources: MAGISK_PLAY_TRACK,
+          # MAGISK_PLAY_VERSION_NAME/CODE, MAGISK_PLAY_SKIP_RELEASE.
+          source play-release.env
+          set +a
+          # Declare/assign split (SC2155): a failed find must surface as its
+          # own status, not hide behind export's zero. Each artifact set is
+          # optional exactly as in the GitLab job's find lines.
+          aab_file="$(find app/build/outputs/bundle -type f -name '*.aab' 2>/dev/null | sort | head -n 1 || true)"
+          mapping_file="$(find app/build/outputs/mapping -type f -name 'mapping.txt' 2>/dev/null | sort | head -n 1 || true)"
+          symbols_file="$(find app/build/outputs/native-debug-symbols -type f -name 'native-debug-symbols.zip' 2>/dev/null | sort | head -n 1 || true)"
+          export MAGISK_PLAY_AAB_FILE="$aab_file"
+          export MAGISK_PLAY_MAPPING_FILE="$mapping_file"
+          export MAGISK_PLAY_SYMBOLS_FILE="$symbols_file"
+          if [ -z "$MAGISK_PLAY_AAB_FILE" ]; then
+            echo "::error::no .aab found under app/build/outputs/bundle"
+            find app/build/outputs/bundle -maxdepth 6 -type f | sort || true
+            exit 1
+          fi
+          echo "bundle: $MAGISK_PLAY_AAB_FILE track: ${MAGISK_PLAY_TRACK:-<unset>} versionName: ${MAGISK_PLAY_VERSION_NAME:-<unset>} versionCode: ${MAGISK_PLAY_VERSION_CODE:-<unset>} skipRelease: ${MAGISK_PLAY_SKIP_RELEASE:-<unset>}"
+          export MAGISK_RELEASE_ENV_FILE=play-release-status.env
+          # publish_play.sh re-checks the review gate, decodes the service
+          # account, stages fastlane metadata and writes
+          # play-release-status.env -- the same script the GitLab job calls.
+          bash "$MAGISK_CI_TOOLKIT_DIR/release/publish_play.sh"
+          {
+            echo "### Google Play"
+            if [ -f play-release-status.env ]; then
+              echo '```'
+              cat play-release-status.env
+              echo '```'
+            else
+              echo "- track: \`${MAGISK_PLAY_TRACK:-<unset>}\` (no status file written)"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload publish status
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: play-release-status-${{ github.run_id }}
+          path: play-release-status.env
+          if-no-files-found: warn
+          retention-days: 14
