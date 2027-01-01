@@ -208,7 +208,6 @@ export interface DiagnosticsSettingsSnapshot {
   runtimeLogRetentionDays: number
   autoUpdateOnStart: boolean
   autoUpdateWifiOnly: boolean
-  analyticsEnabled: boolean
   keepAliveOomAdj: boolean
   keepAliveAntiKill: boolean
   keepAliveStandbyBypass: boolean
