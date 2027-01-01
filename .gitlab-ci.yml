@@ -93,6 +93,15 @@ variables:
   XINYI_BACKEND_ARCHES: "amd64 arm64"
   XINYI_GITLAB_LINUX_AMD64_RUNNER_TAG: "magisk-amd64-linux"
   XINYI_GITLAB_LINUX_ARM64_RUNNER_TAG: "magisk-arm64-linux"
+  # B0-mid (2027-01-01): the lightweight mechanics jobs (telegram:ci,
+  # sync:github, sync:readme-badges) and the MR-only android:check gate run on
+  # the GitLab-hosted small Linux runner; measured budget ~190/400 free-tier
+  # compute minutes per month. renovate:gitlab deliberately stays on the
+  # self-hosted pool (it alone would eat ~320 min/month = 80% of the quota).
+  # Rollback = flip these two variables back (project CI/CD override or revert
+  # this commit); the next pipeline is back on the self-hosted tags.
+  XINYI_MECH_RUNNER_TAG: "saas-linux-small-amd64"
+  XINYI_CHECK_RUNNER_TAG: "saas-linux-small-amd64"
   # All Android jobs (test/build/bundle/publish) read this tag, which both the
   # arm64 and the Debian ct101 amd64 group runners carry. GitLab picks
   # whichever is free (or the only one left standing), so the release chain
@@ -595,6 +604,8 @@ android:build:
 android:check:
   extends: .magisk_android_build
   stage: quality
+  tags:
+    - $XINYI_CHECK_RUNNER_TAG
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
     - when: never
@@ -1240,7 +1251,7 @@ telegram:ci:
   stage: release
   allow_failure: true
   tags:
-    - $XINYI_GITLAB_LINUX_ARM64_RUNNER_TAG
+    - $XINYI_MECH_RUNNER_TAG
   variables:
     MAGISK_TELEGRAM_PROJECT_TAG: "#XinyiRelay"
     MAGISK_TELEGRAM_PROJECT_NAME: "XinyiRelay"
@@ -1302,6 +1313,9 @@ sync:github:
   # This is the repository that leaked one: `git push --tags --force` published
   # archive/api101-20260614 to GitHub, where it could not be taken back quietly.
   extends: .magisk_github_sync
+  # Tag override is the documented consumer knob of the shared anchor.
+  tags:
+    - $XINYI_MECH_RUNNER_TAG
   # Mirror synchronization is a required beta delivery gate. The shared anchor
   # fails explicitly when the protected GitHub mirror credential is unavailable.
   rules:
@@ -1325,4 +1339,4 @@ sync:readme-badges:
     - .magisk_utility_base
     - .magisk_readme_badges
   tags:
-    - $XINYI_GITLAB_LINUX_ARM64_RUNNER_TAG
+    - $XINYI_MECH_RUNNER_TAG
