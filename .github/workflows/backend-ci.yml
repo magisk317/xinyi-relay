@@ -1,18 +1,77 @@
 name: Backend CI
 
-on: workflow_dispatch
+# Mirrors GitLab backend:go + backend:smoke (.gitlab-ci.yml), split into two
+# jobs to match the GitLab semantics. Replaces the previous single mixed
+# `backend` job. No pull_request trigger: MR validation stays on GitLab
+# (DETGH §1.1 policy). paths gate mirrors the GitLab `changes: [backend/**]`
+# rules.
+#
+# Mirror inversion note (B2-DESIGN R4): GitLab's runners are in CN and default
+# MAGISK_LINUX_USE_MIRROR=true (goproxy.cn / npmmirror). GitHub-hosted
+# runners exit overseas, so the smoke job disables the mirror switch the
+# smoke script reads and let the Go/npm defaults go direct.
+on:
+  push:
+    branches: [beta]
+    paths:
+      - 'backend/**'
+      - '.github/workflows/backend-ci.yml'
+  schedule:
+    - cron: '13 5 * * 2'
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-permissions:
-  contents: read
+env:
+  GITHUB_TOKEN: ${{ secrets.GH_PAT != '' && secrets.GH_PAT || secrets.GITHUB_TOKEN }}
+  # GitLab project numeric for the drift sentinel and the commit-status
+  # write-back below (glab api projects/<path> --jq .id, 2027-01-01).
+  GITLAB_PROJECT_ID: "84113188"
 
 jobs:
-  backend:
+  go:
+    name: Go
     runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    if: github.actor != 'dependabot[bot]'
+
     steps:
+      - name: Source-drift sentinel (warn-only)
+        # If sync:github ever breaks, the schedule would keep testing stale
+        # SHAs and look green. Compare GitLab beta HEAD against GITHUB_SHA;
+        # warn-only by design, it never fails the run.
+        env:
+          GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
+        run: |
+          set -u
+          if [ -z "${GITLAB_TOKEN:-}" ]; then
+            echo "::warning::GITLAB_TOKEN unset; skipping source-drift sentinel"
+            exit 0
+          fi
+          gl_head="$(curl -sf --header "PRIVATE-TOKEN: ${GITLAB_TOKEN}" \
+            "https://gitlab.com/api/v4/projects/${GITLAB_PROJECT_ID}/repository/commits/beta" \
+            | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')" || {
+            echo "::warning::could not read GitLab beta HEAD; skipping source-drift sentinel"
+            exit 0
+          }
+          if [ "$gl_head" = "${GITHUB_SHA}" ]; then
+            echo "GH SHA in sync with GitLab beta (${gl_head})"
+            exit 0
+          fi
+          behind="$(curl -sf --header "PRIVATE-TOKEN: ${GITLAB_TOKEN}" \
+            "https://gitlab.com/api/v4/projects/${GITLAB_PROJECT_ID}/repository/compare?from=${GITHUB_SHA}&to=${gl_head}" \
+            | python3 -c 'import json,sys; d=json.load(sys.stdin); print(len(d.get("commits") or []))')" || behind="unknown"
+          if [ "$behind" != "unknown" ] && [ "$behind" -gt 50 ]; then
+            echo "::warning::GH mirror is ${behind} commits behind GitLab beta (gitlab=${gl_head} gh=${GITHUB_SHA}); sync:github may be broken"
+          else
+            echo "GH SHA differs from GitLab beta (behind=${behind}); within tolerance"
+          fi
+
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
@@ -20,6 +79,8 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v7
         with:
+          # go.mod toolchain and the GitLab golang:1.27.5-bookworm image agree
+          # on this version (B2-DESIGN R6).
           go-version: "1.27.5"
           cache-dependency-path: backend/api/go.sum
 
@@ -43,13 +104,118 @@ jobs:
           cd backend/api
           go build ./...
 
+      - name: Report status to GitLab
+        if: always()
+        continue-on-error: true
+        env:
+          GITLAB_STATUS_TOKEN: ${{ secrets.GITLAB_STATUS_TOKEN }}
+        run: |
+          set -u
+          if [ -z "${GITLAB_STATUS_TOKEN:-}" ]; then
+            echo "GITLAB_STATUS_TOKEN unset; skipping commit status write-back"
+            exit 0
+          fi
+          case "${{ job.status }}" in
+            success) state=success ;;
+            cancelled) state=canceled ;;
+            *) state=failed ;;
+          esac
+          curl -sf --request POST \
+            "https://gitlab.com/api/v4/projects/${GITLAB_PROJECT_ID}/statuses/${GITHUB_SHA}" \
+            --header "PRIVATE-TOKEN: ${GITLAB_STATUS_TOKEN}" \
+            --data-urlencode "state=${state}" \
+            --data-urlencode "name=GH/backend-ci/go" \
+            --data-urlencode "ref=beta" \
+            --data-urlencode "target_url=${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+            --data-urlencode "description=GitHub Actions backend go: ${state}" \
+            && echo "GitLab commit status written: ${state}" \
+            || echo "::warning::GitLab status write-back failed (visible-only by policy; not a gate)"
+
+  smoke:
+    name: Smoke
+    needs: [go]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    if: github.actor != 'dependabot[bot]'
+    env:
+      # GitHub-hosted runner = overseas egress; the smoke script's mirror
+      # switch (GOPROXY=proxy.golang.org etc.) must be off here, opposite of
+      # the GitLab default.
+      MAGISK_LINUX_USE_MIRROR: "false"
+
+    steps:
+      - name: Source-drift sentinel (warn-only)
+        env:
+          GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
+        run: |
+          set -u
+          if [ -z "${GITLAB_TOKEN:-}" ]; then
+            echo "::warning::GITLAB_TOKEN unset; skipping source-drift sentinel"
+            exit 0
+          fi
+          gl_head="$(curl -sf --header "PRIVATE-TOKEN: ${GITLAB_TOKEN}" \
+            "https://gitlab.com/api/v4/projects/${GITLAB_PROJECT_ID}/repository/commits/beta" \
+            | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')" || {
+            echo "::warning::could not read GitLab beta HEAD; skipping source-drift sentinel"
+            exit 0
+          }
+          if [ "$gl_head" = "${GITHUB_SHA}" ]; then
+            echo "GH SHA in sync with GitLab beta (${gl_head})"
+            exit 0
+          fi
+          behind="$(curl -sf --header "PRIVATE-TOKEN: ${GITLAB_TOKEN}" \
+            "https://gitlab.com/api/v4/projects/${GITLAB_PROJECT_ID}/repository/compare?from=${GITHUB_SHA}&to=${gl_head}" \
+            | python3 -c 'import json,sys; d=json.load(sys.stdin); print(len(d.get("commits") or []))')" || behind="unknown"
+          if [ "$behind" != "unknown" ] && [ "$behind" -gt 50 ]; then
+            echo "::warning::GH mirror is ${behind} commits behind GitLab beta (gitlab=${gl_head} gh=${GITHUB_SHA}); sync:github may be broken"
+          else
+            echo "GH SHA differs from GitLab beta (behind=${behind}); within tolerance"
+          fi
+
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
       - name: Docker Compose config
         run: |
+          set -euo pipefail
+          docker compose version
           cp backend/.env.example backend/.env
           docker compose -f backend/docker-compose.yml config
-          rm backend/.env
+          rm -f backend/.env
 
       - name: Local smoke flow
+        # GitHub-hosted runners ship a native docker daemon, so BASE_URL
+        # keeps the script's default http://localhost:8088 (GitLab's
+        # http://docker:8088 is dind-specific plumbing).
         run: |
+          set -euo pipefail
           chmod +x backend/scripts/smoke_local.sh
           backend/scripts/smoke_local.sh
+
+      - name: Report status to GitLab
+        if: always()
+        continue-on-error: true
+        env:
+          GITLAB_STATUS_TOKEN: ${{ secrets.GITLAB_STATUS_TOKEN }}
+        run: |
+          set -u
+          if [ -z "${GITLAB_STATUS_TOKEN:-}" ]; then
+            echo "GITLAB_STATUS_TOKEN unset; skipping commit status write-back"
+            exit 0
+          fi
+          case "${{ job.status }}" in
+            success) state=success ;;
+            cancelled) state=canceled ;;
+            *) state=failed ;;
+          esac
+          curl -sf --request POST \
+            "https://gitlab.com/api/v4/projects/${GITLAB_PROJECT_ID}/statuses/${GITHUB_SHA}" \
+            --header "PRIVATE-TOKEN: ${GITLAB_STATUS_TOKEN}" \
+            --data-urlencode "state=${state}" \
+            --data-urlencode "name=GH/backend-ci/smoke" \
+            --data-urlencode "ref=beta" \
+            --data-urlencode "target_url=${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+            --data-urlencode "description=GitHub Actions backend smoke: ${state}" \
+            && echo "GitLab commit status written: ${state}" \
+            || echo "::warning::GitLab status write-back failed (visible-only by policy; not a gate)"

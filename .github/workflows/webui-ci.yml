@@ -1,0 +1,167 @@
+name: WebUI Check
+
+# Mirrors GitLab webui:check (.gitlab-ci.yml). A dedicated file instead of
+# riding ci.yml: the ci.yml build job embeds `bun run test` (no junit gate,
+# no dist artifacts, no cache) and carries the Android keystore chain --
+# semantically not equivalent (B2-DESIGN §3). Command face mirrors the GitLab
+# direct-command branch: install -> lint -> typecheck -> test:ci -> build,
+# pinned bun 1.5.0 via the toolkit's ensure_bun.sh (same pin as the GitLab
+# webui-bun:1.5.0 image).
+on:
+  push:
+    branches: [beta]
+    paths:
+      - 'frontend/**'
+      - '.github/workflows/webui-ci.yml'
+  schedule:
+    - cron: '37 5 * * 2'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GITHUB_TOKEN: ${{ secrets.GH_PAT != '' && secrets.GH_PAT || secrets.GITHUB_TOKEN }}
+  # GitLab project numeric for the drift sentinel and the commit-status
+  # write-back below (glab api projects/<path> --jq .id, 2027-01-01).
+  GITLAB_PROJECT_ID: "84113188"
+
+jobs:
+  check:
+    name: Check
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    if: github.actor != 'dependabot[bot]'
+    env:
+      # GitHub-hosted runner = overseas egress; the GitLab default registry
+      # (npmmirror) is for CN runners. Invert the mirror like backend smoke.
+      BUN_CONFIG_REGISTRY: https://registry.npmjs.org
+
+    steps:
+      - name: Source-drift sentinel (warn-only)
+        # If sync:github ever breaks, the schedule would keep checking stale
+        # SHAs and look green. Compare GitLab beta HEAD against GITHUB_SHA;
+        # warn-only by design, it never fails the run.
+        env:
+          GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
+        run: |
+          set -u
+          if [ -z "${GITLAB_TOKEN:-}" ]; then
+            echo "::warning::GITLAB_TOKEN unset; skipping source-drift sentinel"
+            exit 0
+          fi
+          gl_head="$(curl -sf --header "PRIVATE-TOKEN: ${GITLAB_TOKEN}" \
+            "https://gitlab.com/api/v4/projects/${GITLAB_PROJECT_ID}/repository/commits/beta" \
+            | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')" || {
+            echo "::warning::could not read GitLab beta HEAD; skipping source-drift sentinel"
+            exit 0
+          }
+          if [ "$gl_head" = "${GITHUB_SHA}" ]; then
+            echo "GH SHA in sync with GitLab beta (${gl_head})"
+            exit 0
+          fi
+          behind="$(curl -sf --header "PRIVATE-TOKEN: ${GITLAB_TOKEN}" \
+            "https://gitlab.com/api/v4/projects/${GITLAB_PROJECT_ID}/repository/compare?from=${GITHUB_SHA}&to=${gl_head}" \
+            | python3 -c 'import json,sys; d=json.load(sys.stdin); print(len(d.get("commits") or []))')" || behind="unknown"
+          if [ "$behind" != "unknown" ] && [ "$behind" -gt 50 ]; then
+            echo "::warning::GH mirror is ${behind} commits behind GitLab beta (gitlab=${gl_head} gh=${GITHUB_SHA}); sync:github may be broken"
+          else
+            echo "GH SHA differs from GitLab beta (behind=${behind}); within tolerance"
+          fi
+
+      - name: Configure GitLab credentials
+        # Hard gate kept for family consistency with the B1 workflows: the
+        # toolkit is public today (B2-DESIGN §8), but toolkit fetches must
+        # not silently survive it turning private.
+        env:
+          GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
+        run: |
+          if [[ -z "$GITLAB_TOKEN" ]]; then
+            echo "::error::GITLAB_TOKEN secret is not set; cannot fetch gitlab.com toolkit content"
+            exit 1
+          fi
+          git config --global http.https://gitlab.com/.extraheader "AUTHORIZATION: basic $(printf 'oauth2:%s' "$GITLAB_TOKEN" | base64 -w0)"
+
+      # No submodules: frontend/webui and the frontend/shared tree that lint
+      # references both live in the main repository.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: ./.github/actions/resolve-ci-toolkit
+        with:
+          ref: 4e36dd6e6e9bd9048703d6819be2725d35fa53df
+
+      - name: Restore bun cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/bun-cache
+          key: webui-bun-${{ hashFiles('frontend/webui/bun.lock', 'frontend/webui/package.json') }}
+
+      - name: Set up Bun
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash .magisk-ci-toolkit/ci/ensure_bun.sh frontend/webui/package.json
+          echo "BUN_INSTALL_CACHE_DIR=${RUNNER_TEMP}/bun-cache" >> "$GITHUB_ENV"
+
+      - name: Install
+        working-directory: frontend/webui
+        run: bun install --frozen-lockfile --ignore-scripts --cache-dir "$RUNNER_TEMP/bun-cache"
+
+      - name: Lint
+        working-directory: frontend/webui
+        run: bun run lint
+
+      - name: Typecheck
+        working-directory: frontend/webui
+        run: bun run typecheck
+
+      - name: Test (junit)
+        working-directory: frontend/webui
+        run: bun run test:ci
+
+      - name: Build
+        working-directory: frontend/webui
+        run: bun run build
+
+      - name: Upload junit and dist
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: xinyi-relay-webui
+          path: |
+            frontend/webui/junit.xml
+            frontend/webui/dist/
+          if-no-files-found: warn
+
+      - name: Report status to GitLab
+        if: always()
+        continue-on-error: true
+        env:
+          GITLAB_STATUS_TOKEN: ${{ secrets.GITLAB_STATUS_TOKEN }}
+        run: |
+          set -u
+          if [ -z "${GITLAB_STATUS_TOKEN:-}" ]; then
+            echo "GITLAB_STATUS_TOKEN unset; skipping commit status write-back"
+            exit 0
+          fi
+          case "${{ job.status }}" in
+            success) state=success ;;
+            cancelled) state=canceled ;;
+            *) state=failed ;;
+          esac
+          curl -sf --request POST \
+            "https://gitlab.com/api/v4/projects/${GITLAB_PROJECT_ID}/statuses/${GITHUB_SHA}" \
+            --header "PRIVATE-TOKEN: ${GITLAB_STATUS_TOKEN}" \
+            --data-urlencode "state=${state}" \
+            --data-urlencode "name=GH/webui-ci/check" \
+            --data-urlencode "ref=beta" \
+            --data-urlencode "target_url=${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+            --data-urlencode "description=GitHub Actions webui check: ${state}" \
+            && echo "GitLab commit status written: ${state}" \
+            || echo "::warning::GitLab status write-back failed (visible-only by policy; not a gate)"
