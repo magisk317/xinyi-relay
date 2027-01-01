@@ -1,0 +1,263 @@
+name: Desktop KMP
+
+# Mirrors the two GitLab desktop legs desktop-kmp:linux:x64 and
+# desktop-kmp:linux:arm64 (.gitlab-ci.yml: .xinyi_desktop_kmp_linux +
+# .xinyi_desktop_kmp_compile_sdk). Both GitLab legs stay in place through the
+# dual-run window, and desktop:release:gitlab keeps consuming *their*
+# artifacts -- this workflow publishes nothing. It builds the same package and
+# archives it with actions/upload-artifact only, never the package registry
+# (B7 owns the release axis).
+#
+# Trigger shape differs from GitLab on purpose. The GitLab legs are tag-pipeline
+# jobs (plus a manual web run) because they are an optional extra of a release;
+# a mirror has to answer to the mirrored branch, so this runs on every beta push
+# and takes workflow_dispatch for pairing runs against a chosen SHA. Nothing on
+# either platform requires the GH/desktop-kmp/* statuses below, so a red leg
+# here gates nobody.
+#
+# Runner labels: the GitLab job image is eclipse-temurin:27_35-jdk-resolute, i.e.
+# Ubuntu 26.04, so the legs are pinned to ubuntu-26.04 (what ubuntu-latest
+# resolves to today) and ubuntu-26.04-arm -- the latter is already used by
+# backend-publish-ghcr.yml in this repository and is a standard hosted runner
+# label (free on public repositories). ubuntu-latest cannot express the arm leg,
+# and the arm leg must really run on an arm64 host: packageDistributionForCurrentOS
+# and packageUberJarForCurrentOS build and name for the *build host*
+# architecture, which is the only reason xinyi-relay-desktop-kmp_<ver>_arm64.deb
+# and ...-linux-arm64-<ver>.jar exist at all.
+on:
+  push:
+    branches: [beta]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # GitLab project numeric for the commit-status write-back below
+  # (glab api projects/magisk3171%2Fxinyi-relay --jq .id, 2027-01-01).
+  GITLAB_PROJECT_ID: "84113188"
+  # .xinyi_desktop_kmp_compile_sdk, verbatim. The stable compile SDK pin has to
+  # travel inside MAGISK_GRADLE_ARGS because that is the extra-arg face
+  # scripts/ci/gitlab_desktop_kmp_package.sh actually reads; setting
+  # MAGISK_ANDROID_COMPILE_SDK here would never reach Gradle at all.
+  MAGISK_GRADLE_ARGS: "--warning-mode all -PcompileSdk=37.2"
+  # .xinyi_desktop_kmp_base, verbatim, so the single-use daemon the script forks
+  # gets the same memory shape as the GitLab job (workers.max=1 and a 2 GiB heap;
+  # the script also runs with --no-daemon, so nothing here needs daemon reuse).
+  # The embedded single quotes are load-bearing, not decoration: gradlew collects
+  # GRADLE_OPTS through `xargs -n1`, which is what turns that quoted pair back
+  # into two separate JVM arguments. Do not "clean up" the quoting.
+  GRADLE_OPTS: "-Dorg.gradle.warning.mode=all -Dorg.gradle.workers.max=1 -Dorg.gradle.jvmargs='-Xmx2048m -XX:MaxMetaspaceSize=512m'"
+
+jobs:
+  desktop-kmp:
+    name: Linux ${{ matrix.arch }}
+    runs-on: ${{ matrix.runs_on }}
+    # GitLab measured 2m20s (x64) and 4m36s (arm64) for the Gradle part on a warm
+    # cache. A cold GitHub cache costs more than that on the first run, so the
+    # ceiling is generous and per-job rather than inherited.
+    timeout-minutes: 45
+    strategy:
+      # An arm64 packaging failure must not hide a passing x64 package, and
+      # neither arch is a gate.
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            runs_on: ubuntu-26.04
+          - arch: arm64
+            runs_on: ubuntu-26.04-arm
+    env:
+      # Carried from the fleet's container-job rule (safe.directory via
+      # GIT_CONFIG_COUNT, no on-disk git config): steps run as the runner user
+      # while tooling that shells out to git swallows an ownership fatal as an
+      # empty result. Harmless on a non-container job, and this leg keeps the
+      # same shape as the other migrated legs so moving it into a container later
+      # cannot turn into a silent-green scan.
+      GIT_CONFIG_COUNT: "1"
+      GIT_CONFIG_KEY_0: "safe.directory"
+      GIT_CONFIG_VALUE_0: ${{ github.workspace }}
+
+    steps:
+      - name: Authenticate GitLab submodule fetch when a token exists
+        env:
+          GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
+        run: |
+          set -euo pipefail
+          # smscode/rules is a public gitlab.com submodule, so a missing token
+          # costs rate limit only -- and the desktop track does not read the rules
+          # tree at all (app/build.gradle.kts is its only consumer). That is why
+          # this warns instead of failing the way the Android legs' step does.
+          if [ -z "${GITLAB_TOKEN:-}" ]; then
+            echo "::warning::GITLAB_TOKEN unset; fetching gitlab.com submodules anonymously"
+            exit 0
+          fi
+          git config --global "http.https://gitlab.com/.extraheader" \
+            "AUTHORIZATION: basic $(printf 'oauth2:%s' "$GITLAB_TOKEN" | base64 -w0)"
+
+      - uses: actions/checkout@v7
+        with:
+          # Matches GitLab's GIT_SUBMODULE_STRATEGY=recursive. The desktop task
+          # graph does not read smscode/rules, but configuring :app does touch the
+          # repo layout, and a partial checkout is the kind of difference that
+          # only shows up as a green run testing something else.
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Set up JDK 27
+        # Same component and distribution the toolkit's setup-android-ci action
+        # uses for the Android legs; the GitLab image is Temurin 27 build 35 and
+        # the fleet pins majors, not builds, outside the image tag. No `cache`
+        # input: setup-java only caches when it is set, and v6 reads the value as
+        # a package-manager name, so `cache: none` fails the step outright with
+        # "unknown package manager specified: none". Caching is the two explicit
+        # actions/cache steps below, which is also what B4's recipe needs.
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '27'
+
+      - name: Ensure packaging tools
+        run: |
+          set -euo pipefail
+          # The GitLab job image bakes fakeroot, zip and unzip in (toolkit
+          # docker/ci/Dockerfile, android-jdk stage) precisely because jpackage's
+          # Deb format needs fakeroot to build a data archive without root. Runner
+          # images ship them, so this normally installs nothing.
+          missing=()
+          for tool in fakeroot zip unzip dpkg-deb; do
+            # command -v doubles as the report: it prints the resolved path when
+            # the tool is there and exits 1 with no output when it is not.
+            if ! command -v "$tool"; then
+              missing+=("$tool")
+            fi
+          done
+          if [ ${#missing[@]} -eq 0 ]; then
+            echo "packaging tools present: fakeroot zip unzip dpkg-deb"
+            exit 0
+          fi
+          sudo -n apt-get update
+          sudo -n apt-get install -y --no-install-recommends "${missing[@]}"
+
+      - name: Ensure the pinned compile SDK is installed
+        run: |
+          set -euo pipefail
+          # Defensive, not currently load-bearing. A precheck on the same task
+          # graph (packageDistributionForCurrentOS + packageUberJarForCurrentOS,
+          # --no-configuration-cache, no ANDROID_HOME and no local.properties)
+          # configures and packages green with no Android SDK at all: the desktop
+          # modules are pure JVM. The leg still passes -PcompileSdk=37.2 for
+          # build-logic, and the GitLab runners get android-37.2 from the
+          # persistent SDK the runner mounts, so installing the same platform here
+          # keeps the two hosts from drifting if AGP ever resolves that platform
+          # while configuring the Android modules.
+          sdk_root="${ANDROID_HOME:-}"
+          if [ -z "$sdk_root" ] || [ ! -d "$sdk_root" ]; then
+            sdk_root="${ANDROID_SDK_ROOT:-}"
+          fi
+          if [ -z "$sdk_root" ] || [ ! -d "$sdk_root" ]; then
+            echo "::warning::no Android SDK on this runner image; the pure-JVM desktop legs do not need one, skipping the platform install"
+            exit 0
+          fi
+          sdkmanager="$sdk_root/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$sdkmanager" ]; then
+            sdkmanager="$(command -v sdkmanager || true)"
+          fi
+          if [ -z "$sdkmanager" ] || [ ! -x "$sdkmanager" ]; then
+            echo "::warning::sdkmanager not found under $sdk_root; skipping the platforms;android-37.2 install"
+            exit 0
+          fi
+          if [ -d "$sdk_root/platforms/android-37.2" ]; then
+            echo "platforms;android-37.2 already installed under $sdk_root"
+            exit 0
+          fi
+          # A fixed number of answers instead of `yes`: with pipefail an endless
+          # yes dies of SIGPIPE after the last prompt and turns a green step red.
+          printf 'y\n%.0s' {1..40} \
+            | "$sdkmanager" --sdk_root="$sdk_root" --licenses \
+            | tee "$RUNNER_TEMP/android-sdk-licenses.txt"
+          "$sdkmanager" --sdk_root="$sdk_root" "platforms;android-37.2" \
+            | tee "$RUNNER_TEMP/android-sdk-install.txt"
+
+      - name: Restore Gradle wrapper distribution
+        uses: actions/cache@v4
+        with:
+          path: ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-wrapper-${{ runner.arch }}-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties', 'gradle/wrapper/gradle-wrapper.jar') }}
+
+      - name: Restore Gradle dependency and build cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.gradle/caches
+          key: ${{ runner.os }}-gradle-caches-${{ runner.arch }}-${{ hashFiles('gradle/libs.versions.toml', 'settings.gradle.kts', 'gradle.properties', '**/build.gradle.kts') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-caches-${{ runner.arch }}-
+
+      - name: Package the desktop track
+        run: |
+          set -euo pipefail
+          chmod +x scripts/ci/gitlab_desktop_kmp_package.sh
+          scripts/ci/gitlab_desktop_kmp_package.sh "kmp-linux-${{ matrix.arch }}"
+
+      - name: Summarize collected artifacts
+        if: always()
+        run: |
+          set -euo pipefail
+          {
+            echo "## Desktop KMP ${{ matrix.arch }} artifacts"
+            echo ""
+            echo "| File | Bytes |"
+            echo "| --- | --- |"
+            if [ -d desktop-artifacts ]; then
+              find desktop-artifacts -type f -printf '| %p | %s |\n' | sort
+            else
+              echo "| (none collected) | 0 |"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ -d desktop-artifacts ]; then
+            find desktop-artifacts -type f -printf '%s\t%p\n' | sort
+          fi
+
+      - name: Upload desktop artifacts
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          # Archive only. GitLab's desktop:release:gitlab job keeps owning the
+          # published desktop assets; nothing on this side touches a registry or
+          # a release, so the migration cannot produce a second publication.
+          name: desktop-kmp-linux-${{ matrix.arch }}
+          path: desktop-artifacts/
+          if-no-files-found: warn
+          # Mirrors the GitLab leg's artifacts.expire_in: 30 days.
+          retention-days: 30
+
+      - name: Report status to GitLab
+        if: always()
+        continue-on-error: true
+        env:
+          GITLAB_STATUS_TOKEN: ${{ secrets.GITLAB_STATUS_TOKEN }}
+        run: |
+          set -u
+          if [ -z "${GITLAB_STATUS_TOKEN:-}" ]; then
+            echo "GITLAB_STATUS_TOKEN unset; skipping commit status write-back"
+            exit 0
+          fi
+          case "${{ job.status }}" in
+            success) state=success ;;
+            cancelled) state=canceled ;;
+            *) state=failed ;;
+          esac
+          curl -sf --request POST \
+            "https://gitlab.com/api/v4/projects/${GITLAB_PROJECT_ID}/statuses/${GITHUB_SHA}" \
+            --header "PRIVATE-TOKEN: ${GITLAB_STATUS_TOKEN}" \
+            --data-urlencode "state=${state}" \
+            --data-urlencode "name=GH/desktop-kmp/${{ matrix.arch }}" \
+            --data-urlencode "ref=${{ github.ref_name }}" \
+            --data-urlencode "target_url=${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+            --data-urlencode "description=GitHub Actions desktop KMP linux-${{ matrix.arch }}: ${state}" \
+            && echo "GitLab commit status written: ${state}" \
+            || echo "::warning::GitLab status write-back failed (visible-only by policy; not a gate)"
