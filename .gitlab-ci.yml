@@ -1,31 +1,31 @@
 include:
   - project: magisk3171/shared/magisk-ci-toolkit
-    ref: "4e36dd6e6e9bd9048703d6819be2725d35fa53df"
+    ref: "ce32c7cff27c89f7a6368a6d389d6da73f44489c"
     file: /.gitlab/ci/android.yml
   - project: magisk3171/shared/magisk-ci-toolkit
-    ref: "4e36dd6e6e9bd9048703d6819be2725d35fa53df"
+    ref: "ce32c7cff27c89f7a6368a6d389d6da73f44489c"
     file: /.gitlab/ci/android-release.yml
   - project: magisk3171/shared/magisk-ci-toolkit
-    ref: "4e36dd6e6e9bd9048703d6819be2725d35fa53df"
+    ref: "ce32c7cff27c89f7a6368a6d389d6da73f44489c"
     file: /.gitlab/ci/telegram.yml
   - project: magisk3171/shared/magisk-ci-toolkit
-    ref: "4e36dd6e6e9bd9048703d6819be2725d35fa53df"
+    ref: "ce32c7cff27c89f7a6368a6d389d6da73f44489c"
     file: /.gitlab/ci/renovate.yml
   - project: magisk3171/shared/magisk-ci-toolkit
-    ref: "4e36dd6e6e9bd9048703d6819be2725d35fa53df"
+    ref: "ce32c7cff27c89f7a6368a6d389d6da73f44489c"
     file: /.gitlab/ci/cancel-mr-pipelines.yml
   # Utility-job anchor (alpine, pinned): the GitHub mirror and the README-badge
   # job extend it instead of pinning their own image. Language-tool jobs
   # (backend:go, webui:check, the docker/node jobs) keep their own pinned tool
   # images by design.
   - project: magisk3171/shared/magisk-ci-toolkit
-    ref: "4e36dd6e6e9bd9048703d6819be2725d35fa53df"
+    ref: "ce32c7cff27c89f7a6368a6d389d6da73f44489c"
     file: /.gitlab/ci/utility.yml
   - project: magisk3171/shared/magisk-ci-toolkit
-    ref: "4e36dd6e6e9bd9048703d6819be2725d35fa53df"
+    ref: "ce32c7cff27c89f7a6368a6d389d6da73f44489c"
     file: /.gitlab/ci/github-sync.yml
   - project: magisk3171/shared/magisk-ci-toolkit
-    ref: "4e36dd6e6e9bd9048703d6819be2725d35fa53df"
+    ref: "ce32c7cff27c89f7a6368a6d389d6da73f44489c"
     file: /.gitlab/ci/readme-badges.yml
 
 workflow:
@@ -51,7 +51,7 @@ stages:
 
 variables:
   MAGISK_CI_TOOLKIT_REPOSITORY: "https://gitlab.com/magisk3171/shared/magisk-ci-toolkit.git"
-  MAGISK_CI_TOOLKIT_REF: "4e36dd6e6e9bd9048703d6819be2725d35fa53df"
+  MAGISK_CI_TOOLKIT_REF: "ce32c7cff27c89f7a6368a6d389d6da73f44489c"
   MAGISK_CALVER_TODAY: "1"
   MAGISK_CANCEL_OLDER_MR_PIPELINES: "true"
   # Cancel the merged MR's own merge_request_event pipeline from the push
@@ -76,7 +76,8 @@ variables:
   # mirror has issues disabled), so the map is fleet-global: the Telegram
   # release notes renderer and the release guard's issue-link check must both
   # see it or the guard verifies the wrong project.
-  MAGISK_TELEGRAM_ISSUE_LINKS: "274=https://github.com/magisk317/XposedSmsCode/issues/274,275=https://github.com/magisk317/XposedSmsCode/issues/275"
+  # 310 (glass-effect crash) is its own number, not an XSC reference: pin it.
+  MAGISK_TELEGRAM_ISSUE_LINKS: "274=https://github.com/magisk317/XposedSmsCode/issues/274,275=https://github.com/magisk317/XposedSmsCode/issues/275,310=https://github.com/magisk317/xinyi-relay/issues/310"
   MAGISK_ANDROID_RELEASE_MODULES_REPO: "Xposed-Modules-Repo/io.github.magisk317.xinyi.relay"
   MAGISK_ANDROID_RELEASE_PUBLISH_PLAY: "true"
   # Public SHA-256 fingerprint of the production APK signing certificate.
