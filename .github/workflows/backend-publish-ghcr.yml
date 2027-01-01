@@ -1,366 +1,271 @@
 name: Publish Backend Container
 
-# Manual-only by policy (2026-10-25): automatic triggers are removed so this file
-# can never start on its own. Release automation is driven from the project's
-# primary CI host; runs on this mirror are operator-initiated, and the inputs
-# below are the only way any publishing step turns on.
+# Reworked 2027-01-01 from the dormant GHCR-only skeleton (workflow_dispatch-
+# only, disabled since the GitLab migration) into the GitHub mirror face of the
+# three GitLab legs backend:container:amd64 / :arm64 / :manifest
+# (.gitlab-ci.yml .xinyi_backend_publish_rules). The GitLab legs stay in place
+# through the dual-run window (retirement is a later batch's knife).
+#
+# Trigger shape mirrors .xinyi_backend_publish_rules: tag pipelines publish,
+# a manual run (GitLab "web" == GH workflow_dispatch on beta) republishes the
+# beta tags, nothing else runs. Tags reach this repository because sync:github
+# pushes them. There is no push:branches trigger: GitLab never runs these legs
+# on branch pushes, and a beta push here would only race the dispatch shape.
+#
+# R10 guard (registry writes never come from a stray branch): both jobs carry
+#   if: github.event_name == 'push' || github.ref == 'refs/heads/beta'
+# so a workflow_dispatch from any non-beta branch skips the jobs outright --
+# and even without the guard, scripts/release/release_ref.sh hard-fails on
+# every branch name except beta.
+#
+# Dual-run note: on a tag day both platforms build and push the same tag set
+# (<version>-<arch>, <version>, latest) to the same registries. Each platform's
+# manifest job merges what exists at ITS moment, so the last writer per tag
+# wins coherently; content is the same backend build from the same tag. The
+# announcement image lines are computed from the ref, not from a builder, so
+# they match either way (watch them first on the first release day, R10).
+#
+# Registry credentials (A1 audit, 2027-01-01):
+#  - GitLab registry: per-project deploy token minted for this migration
+#    (bw gitlab/deploy-token-xinyi-gh-mirror-2027, scopes read_registry +
+#    write_registry, expires 2027-12-31). Username lives in the repo VARIABLE
+#    GITLAB_DEPLOY_TOKEN_USERNAME, token value in the repo SECRET
+#    GITLAB_DEPLOY_TOKEN. The script's docker_login_gitlab hard-fails loudly
+#    if either is missing.
+#  - GHCR: this run's GITHUB_TOKEN (permissions: packages:write).
+#  - Docker Hub: the repo's DOCKERHUB_USERNAME/DOCKERHUB_TOKEN secrets, in
+#    place since the GH release era (2026-04).
+#  - Optional-registry helper semantics carry over: a failed optional login or
+#    publish warns and leaves the primary (GitLab registry) publish valid.
+#
+# Runner choice: the GitLab legs pin native arches ($XINYI_GITLAB_LINUX_{AMD64,
+# ARM64}_RUNNER_TAG) and build with --platform linux/<arch>; the GH legs use
+# the matching native hosted runners ubuntu-26.04 / ubuntu-26.04-arm (B3-
+# validated label), so no QEMU emulation enters the picture.
+# MAGISK_LINUX_USE_MIRROR=false + XINYI_BACKEND_DIRECT_PULL=true: the CN mirror
+# lattice (TUNA/daocloud/proxy) is a GitLab-runner accommodation; GitHub-hosted
+# runners egress overseas and go direct (B2 mirror-inversion rule).
 on:
+  push:
+    tags:
+      - 'v*'
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
   packages: write
 
 concurrency:
-  group: ${{ github.workflow }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # Never kill a publish mid-flight (the GitLab legs' resource_groups and the
+  # sync-job interruptible:false reasoning apply doubly to registry pushes).
+  cancel-in-progress: false
+
+env:
+  # GitLab project numeric for the commit-status write-backs below
+  # (glab api projects/magisk3171%2Fxinyi-relay --jq .id, 2027-01-01).
+  GITLAB_PROJECT_ID: "84113188"
+  # GitLab-runner parity variables the ported scripts read by name. GH does
+  # not define CI_*, so this workflow hands the scripts the same surface.
+  CI_REGISTRY: registry.gitlab.com
+  CI_REGISTRY_IMAGE: registry.gitlab.com/magisk3171/xinyi-relay
+  CI_PROJECT_URL: https://gitlab.com/magisk3171/xinyi-relay
+  CI_REGISTRY_USER: ${{ vars.GITLAB_DEPLOY_TOKEN_USERNAME }}
+  CI_REGISTRY_PASSWORD: ${{ secrets.GITLAB_DEPLOY_TOKEN }}
+  CI_COMMIT_SHA: ${{ github.sha }}
+  CI_COMMIT_REF_NAME: ${{ github.ref_name }}
+  CI_COMMIT_TAG: ${{ github.event_name == 'push' && github.ref_name || '' }}
+  CI_COMMIT_BRANCH: ${{ github.event_name == 'workflow_dispatch' && github.ref_name || '' }}
+  MAGISK_LINUX_USE_MIRROR: "false"
+  XINYI_BACKEND_DIRECT_PULL: "true"
+  XINYI_BACKEND_ARCHES: "amd64 arm64"
+  XINYI_DOCKERHUB_PUBLISH: "true"
+  XINYI_GHCR_PUBLISH: "true"
 
 jobs:
-  prepare:
-    name: Prepare backend publish
+  image-amd64:
+    name: Backend image linux/amd64
+    if: github.event_name == 'push' || github.ref == 'refs/heads/beta'
     runs-on: ubuntu-26.04
-    outputs:
-      ghcr_image: ${{ steps.vars.outputs.ghcr_image }}
-      tags_json: ${{ steps.vars.outputs.tags_json }}
-      release_kind: ${{ steps.vars.outputs.release_kind }}
-      release_tag: ${{ steps.vars.outputs.release_tag }}
-      release_version: ${{ steps.vars.outputs.release_version }}
-      release_title: ${{ steps.vars.outputs.release_title }}
+    # GitLab measured 304s; the first cold GH run also pays image-base pulls.
+    timeout-minutes: 45
+    env:
+      GIT_CONFIG_COUNT: "1"
+      GIT_CONFIG_KEY_0: "safe.directory"
+      GIT_CONFIG_VALUE_0: ${{ github.workspace }}
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+      GHCR_USERNAME: ${{ github.actor }}
+      GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        # No submodules: the build context is backend/api/Dockerfile plus the
+        # repo tree; no submodule tree enters the image.
 
-      - name: Set up Go
-        uses: actions/setup-go@v7
-        with:
-          go-version: "1.27.5"
-          cache-dependency-path: backend/api/go.sum
-
-      - name: Go test
-        working-directory: backend/api
-        run: |
-          mkdir -p webui_dist
-          touch webui_dist/.gitkeep
-          go test ./...
-
-      - name: Derive publish targets
-        id: vars
-        shell: bash
+      - name: Build and push the amd64 image
         run: |
           set -euo pipefail
+          chmod +x scripts/ci/gitlab_backend_container.sh
+          scripts/ci/gitlab_backend_container.sh build-arch amd64
 
-          eval "$(bash scripts/release/release_ref.sh parse-ref "${GITHUB_REF_TYPE}" "${GITHUB_REF_NAME}")"
-
-          ghcr_image="ghcr.io/${GITHUB_REPOSITORY}-backend"
-
-          tags=()
-          if [[ "$release_kind" == "beta" ]]; then
-            tags+=("beta")
-          elif [[ "$release_kind" == "full" ]]; then
-            tags+=("${release_version}" "latest")
-          else
-            echo "Unsupported release kind for backend publish: $release_kind" >&2
-            exit 1
-          fi
-
-          if [[ ${#tags[@]} -eq 0 ]]; then
-            echo "Unsupported ref for backend publish: $GITHUB_REF" >&2
-            exit 1
-          fi
-
-          {
-            echo "ghcr_image=$ghcr_image"
-            echo "release_kind=$release_kind"
-            echo "release_tag=$release_tag"
-            echo "release_version=$release_version"
-            echo "release_title<<EOF"
-            echo "$release_title"
-            echo "EOF"
-            printf 'tags_json=%s\n' "$(printf '%s\n' "${tags[@]}" | jq -R . | jq -sc .)"
-          } >> "$GITHUB_OUTPUT"
-
-  build_amd64:
-    name: Build backend image (amd64)
-    needs: prepare
-    runs-on: ubuntu-26.04
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
-
-      - name: Log in to GHCR
-        uses: docker/login-action@v4
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Derive image tags
-        id: tags
-        shell: bash
-        env:
-          GHCR_IMAGE: ${{ needs.prepare.outputs.ghcr_image }}
-          TAGS_JSON: ${{ needs.prepare.outputs.tags_json }}
-        run: |
-          set -euo pipefail
-
-          image_tags=()
-          while IFS= read -r tag; do
-            image_tags+=("${GHCR_IMAGE}:${tag}-amd64")
-          done < <(jq -r '.[]' <<<"$TAGS_JSON")
-
-          {
-            echo "tags<<EOF"
-            printf '%s\n' "${image_tags[@]}"
-            echo "EOF"
-          } >> "$GITHUB_OUTPUT"
-
-      - name: Build and push (amd64)
-        uses: docker/build-push-action@v7
-        with:
-          context: .
-          file: backend/api/Dockerfile
-          push: true
-          provenance: false
-          platforms: linux/amd64
-          tags: ${{ steps.tags.outputs.tags }}
-          labels: |
-            org.opencontainers.image.title=xinyi-relay-backend
-            org.opencontainers.image.description=Remote backend for Xinyi Relay
-            org.opencontainers.image.source=https://github.com/${{ github.repository }}
-            org.opencontainers.image.revision=${{ github.sha }}
-            org.opencontainers.image.ref.name=${{ github.ref_name }}
-          cache-from: type=gha,scope=backend-image-amd64
-          cache-to: type=gha,mode=max,scope=backend-image-amd64
-
-  build_arm64:
-    name: Build backend image (arm64)
-    needs: prepare
-    runs-on: ubuntu-26.04-arm
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
-
-      - name: Log in to GHCR
-        uses: docker/login-action@v4
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Derive image tags
-        id: tags
-        shell: bash
-        env:
-          GHCR_IMAGE: ${{ needs.prepare.outputs.ghcr_image }}
-          TAGS_JSON: ${{ needs.prepare.outputs.tags_json }}
-        run: |
-          set -euo pipefail
-
-          image_tags=()
-          while IFS= read -r tag; do
-            image_tags+=("${GHCR_IMAGE}:${tag}-arm64")
-          done < <(jq -r '.[]' <<<"$TAGS_JSON")
-
-          {
-            echo "tags<<EOF"
-            printf '%s\n' "${image_tags[@]}"
-            echo "EOF"
-          } >> "$GITHUB_OUTPUT"
-
-      - name: Build and push (arm64)
-        uses: docker/build-push-action@v7
-        with:
-          context: .
-          file: backend/api/Dockerfile
-          push: true
-          provenance: false
-          platforms: linux/arm64
-          tags: ${{ steps.tags.outputs.tags }}
-          labels: |
-            org.opencontainers.image.title=xinyi-relay-backend
-            org.opencontainers.image.description=Remote backend for Xinyi Relay
-            org.opencontainers.image.source=https://github.com/${{ github.repository }}
-            org.opencontainers.image.revision=${{ github.sha }}
-            org.opencontainers.image.ref.name=${{ github.ref_name }}
-          cache-from: type=gha,scope=backend-image-arm64
-          cache-to: type=gha,mode=max,scope=backend-image-arm64
-
-  publish_manifests:
-    name: Publish multi-arch manifests
-    needs:
-      - prepare
-      - build_amd64
-      - build_arm64
-    runs-on: ubuntu-26.04
-    outputs:
-      dockerhub_published: ${{ steps.dockerhub_mirror.outcome == 'success' }}
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Resolve CI toolkit
-        run: bash scripts/resolve_ci_toolkit.sh >/dev/null
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
-
-      - name: Log in to GHCR
-        uses: docker/login-action@v4
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Derive Docker Hub target (optional)
-        run: |
-          if [ -n "${{ secrets.DOCKERHUB_USERNAME }}" ] && [ -n "${{ secrets.DOCKERHUB_TOKEN }}" ]; then
-            echo "DOCKERHUB_ENABLED=1" >> "$GITHUB_ENV"
-            if [ -n "${{ secrets.DOCKERHUB_IMAGE }}" ]; then
-              echo "DOCKERHUB_IMAGE=${{ secrets.DOCKERHUB_IMAGE }}" >> "$GITHUB_ENV"
-            else
-              echo "DOCKERHUB_IMAGE=docker.io/${{ secrets.DOCKERHUB_USERNAME }}/xinyi-relay-backend" >> "$GITHUB_ENV"
-            fi
-          else
-            echo "DOCKERHUB_ENABLED=0" >> "$GITHUB_ENV"
-            echo "DOCKERHUB_IMAGE=" >> "$GITHUB_ENV"
-          fi
-
-      - name: Publish GHCR multi-arch manifests
-        shell: bash
-        env:
-          GHCR_IMAGE: ${{ needs.prepare.outputs.ghcr_image }}
-          TAGS_JSON: ${{ needs.prepare.outputs.tags_json }}
-        run: |
-          set -euo pipefail
-
-          while IFS= read -r tag; do
-            docker buildx imagetools create \
-              --tag "${GHCR_IMAGE}:${tag}" \
-              "${GHCR_IMAGE}:${tag}-amd64" \
-              "${GHCR_IMAGE}:${tag}-arm64"
-            docker buildx imagetools inspect "${GHCR_IMAGE}:${tag}"
-          done < <(jq -r '.[]' <<<"$TAGS_JSON")
-
-      - name: Mirror manifests to Docker Hub (optional)
-        id: dockerhub_mirror
-        if: env.DOCKERHUB_ENABLED == '1' && github.actor != 'dependabot[bot]'
+      - name: Report status to GitLab
+        if: always()
         continue-on-error: true
-        shell: bash
         env:
-          MAGISK_SOURCE_REGISTRY: ghcr.io
-          MAGISK_SOURCE_USERNAME: ${{ github.actor }}
-          MAGISK_SOURCE_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
-          MAGISK_SOURCE_IMAGE: ${{ needs.prepare.outputs.ghcr_image }}
-          MAGISK_TARGET_REGISTRY: docker.io
-          MAGISK_TARGET_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
-          MAGISK_TARGET_PASSWORD: ${{ secrets.DOCKERHUB_TOKEN }}
-          MAGISK_TARGET_IMAGE: ${{ env.DOCKERHUB_IMAGE }}
-          TAGS_JSON: ${{ needs.prepare.outputs.tags_json }}
+          GITLAB_STATUS_TOKEN: ${{ secrets.GITLAB_STATUS_TOKEN }}
         run: |
-          set -euo pipefail
-          MAGISK_CONTAINER_TAGS="$(jq -r '.[]' <<<"$TAGS_JSON")"
-          export MAGISK_CONTAINER_TAGS
-          bash .magisk-ci-toolkit/ci/container_mirror.sh mirror
-
-
-
-  notify_telegram:
-    name: Notify Telegram
-    if: ${{ needs.build_amd64.result == 'success' && needs.build_arm64.result == 'success' && needs.publish_manifests.result == 'success' }}
-    needs:
-      - prepare
-      - build_amd64
-      - build_arm64
-      - publish_manifests
-    runs-on: ubuntu-26.04
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Resolve CI toolkit
-        run: bash scripts/resolve_ci_toolkit.sh >/dev/null
-
-      - name: Send Telegram notification
-        env:
-          GHCR_IMAGE: ${{ needs.prepare.outputs.ghcr_image }}
-          TAGS_JSON: ${{ needs.prepare.outputs.tags_json }}
-          RELEASE_VERSION: ${{ needs.prepare.outputs.release_version }}
-          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
-          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
-          DOCKERHUB_IMAGE_OVERRIDE: ${{ secrets.DOCKERHUB_IMAGE }}
-          DOCKERHUB_PUBLISH_OK: ${{ needs.publish_manifests.outputs.dockerhub_published }}
-          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
-          TELEGRAM_TO_GROUP: ${{ secrets.TELEGRAM_TO_GROUP }}
-          TELEGRAM_TOPIC_ID: ${{ secrets.TELEGRAM_TOPIC_ID }}
-          AMD64_RESULT: ${{ needs.build_amd64.result }}
-          ARM64_RESULT: ${{ needs.build_arm64.result }}
-          MANIFEST_RESULT: ${{ needs.publish_manifests.result }}
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          if [[ -z "${TELEGRAM_TOKEN:-}" || -z "${TELEGRAM_TO_GROUP:-}" ]]; then
-            echo "Telegram secrets not configured, skip notification."
+          set -u
+          if [ -z "${GITLAB_STATUS_TOKEN:-}" ]; then
+            echo "GITLAB_STATUS_TOKEN unset; skipping commit status write-back"
             exit 0
           fi
+          case "${{ job.status }}" in
+            success) state=success ;;
+            cancelled) state=canceled ;;
+            *) state=failed ;;
+          esac
+          curl -sf --request POST \
+            "https://gitlab.com/api/v4/projects/${GITLAB_PROJECT_ID}/statuses/${GITHUB_SHA}" \
+            --header "PRIVATE-TOKEN: ${GITLAB_STATUS_TOKEN}" \
+            --data-urlencode "state=${state}" \
+            --data-urlencode "name=GH/backend-publish-ghcr/image-amd64" \
+            --data-urlencode "ref=${{ github.ref_name }}" \
+            --data-urlencode "target_url=${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+            --data-urlencode "description=GitHub Actions backend image amd64: ${state}" \
+            && echo "GitLab commit status written: ${state}" \
+            || echo "::warning::GitLab status write-back failed (visible-only by policy; not a gate)"
 
-          PROJECT_TAG="📌 #XinyiRelay"
+  image-arm64:
+    name: Backend image linux/arm64
+    if: github.event_name == 'push' || github.ref == 'refs/heads/beta'
+    runs-on: ubuntu-26.04-arm
+    # GitLab measured 132s on its native arm runner; GH arm host is the same
+    # shape. Ceiling mirrors the amd64 leg.
+    timeout-minutes: 45
+    env:
+      GIT_CONFIG_COUNT: "1"
+      GIT_CONFIG_KEY_0: "safe.directory"
+      GIT_CONFIG_VALUE_0: ${{ github.workspace }}
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+      GHCR_USERNAME: ${{ github.actor }}
+      GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
 
-          dockerhub_enabled=0
-          dockerhub_image=""
-          if [[ "$DOCKERHUB_PUBLISH_OK" == "true" && -n "$DOCKERHUB_USERNAME" && -n "$DOCKERHUB_TOKEN" ]]; then
-            dockerhub_enabled=1
-            if [[ -n "$DOCKERHUB_IMAGE_OVERRIDE" ]]; then
-              dockerhub_image="$DOCKERHUB_IMAGE_OVERRIDE"
-            else
-              dockerhub_image="docker.io/${DOCKERHUB_USERNAME}/xinyi-relay-backend"
-            fi
+      - name: Build and push the arm64 image
+        run: |
+          set -euo pipefail
+          chmod +x scripts/ci/gitlab_backend_container.sh
+          scripts/ci/gitlab_backend_container.sh build-arch arm64
+
+      - name: Report status to GitLab
+        if: always()
+        continue-on-error: true
+        env:
+          GITLAB_STATUS_TOKEN: ${{ secrets.GITLAB_STATUS_TOKEN }}
+        run: |
+          set -u
+          if [ -z "${GITLAB_STATUS_TOKEN:-}" ]; then
+            echo "GITLAB_STATUS_TOKEN unset; skipping commit status write-back"
+            exit 0
           fi
+          case "${{ job.status }}" in
+            success) state=success ;;
+            cancelled) state=canceled ;;
+            *) state=failed ;;
+          esac
+          curl -sf --request POST \
+            "https://gitlab.com/api/v4/projects/${GITLAB_PROJECT_ID}/statuses/${GITHUB_SHA}" \
+            --header "PRIVATE-TOKEN: ${GITLAB_STATUS_TOKEN}" \
+            --data-urlencode "state=${state}" \
+            --data-urlencode "name=GH/backend-publish-ghcr/image-arm64" \
+            --data-urlencode "ref=${{ github.ref_name }}" \
+            --data-urlencode "target_url=${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+            --data-urlencode "description=GitHub Actions backend image arm64: ${state}" \
+            && echo "GitLab commit status written: ${state}" \
+            || echo "::warning::GitLab status write-back failed (visible-only by policy; not a gate)"
 
-          MAGISK_CONTAINER_TAGS="$(jq -r '.[]' <<<"$TAGS_JSON")"
-          export MAGISK_CONTAINER_TAGS
-          images_block="$(
-            MAGISK_PRIMARY_IMAGE="$GHCR_IMAGE" \
-            MAGISK_OPTIONAL_IMAGE="$dockerhub_image" \
-            MAGISK_OPTIONAL_PUBLISHED="$dockerhub_enabled" \
-              bash .magisk-ci-toolkit/ci/container_mirror.sh list | sed 's/^/  - /'
-          )"
-          if [[ -z "$images_block" ]]; then
-            images_block="  - ${GHCR_IMAGE}:<unresolved>"
+  manifest:
+    name: Manifest list publish and validation
+    if: github.event_name == 'push' || github.ref == 'refs/heads/beta'
+    needs: [image-amd64, image-arm64]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 25
+    env:
+      GIT_CONFIG_COUNT: "1"
+      GIT_CONFIG_KEY_0: "safe.directory"
+      GIT_CONFIG_VALUE_0: ${{ github.workspace }}
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+      GHCR_USERNAME: ${{ github.actor }}
+      GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      MAGISK_CI_TOOLKIT_DIR: ${{ github.workspace }}/.magisk-ci-toolkit
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/resolve-ci-toolkit
+        # No explicit ref: the action's default input carries the tree's own
+        # toolkit pin (see the plugins.yml note on the repin inventory). The
+        # toolkit git repo is anonymously fetchable (ls-remote probe
+        # 2027-01-01), so no credential step is needed on this job.
+
+      - name: Publish manifests and validate every image
+        # ONE step on purpose: gitlab_backend_container.sh logs the registry
+        # in and logs out on script EXIT (registry_logout trap), and each GH
+        # run step is its own shell. Splitting publish-manifests and the
+        # validate loop into two steps would run imagetools inspect against
+        # the private GitLab registry with no login left -- GitLab ran both
+        # script lines inside one job shell, and this is the same-shell shape.
+        run: |
+          set -euo pipefail
+          chmod +x scripts/ci/gitlab_backend_container.sh
+          scripts/ci/gitlab_backend_container.sh publish-manifests
+          while IFS= read -r image_ref; do
+            [[ -z "$image_ref" ]] && continue
+            bash "$MAGISK_CI_TOOLKIT_DIR/ci/validate_image_manifest.sh" \
+              --image "$image_ref" \
+              --architectures "${XINYI_BACKEND_ARCHES}"
+          done < <(bash scripts/ci/gitlab_backend_container.sh list-images)
+
+      - name: Upload telegram image-publish signal
+        # The dotenv twin of GitLab's backend:container:manifest artifact
+        # (reports: dotenv telegram_images.env). GitLab's telegram:release
+        # keeps consuming the GitLab leg's copy through the dual-run window;
+        # the dotenv rewire that points it here ships with the leg-retirement
+        # batch (diff drafted, not yet applied).
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: backend-telegram-images-env
+          path: telegram_images.env
+          if-no-files-found: warn
+          # Mirrors the GitLab artifact's expire_in: 1 day.
+          retention-days: 1
+
+      - name: Report status to GitLab
+        if: always()
+        continue-on-error: true
+        env:
+          GITLAB_STATUS_TOKEN: ${{ secrets.GITLAB_STATUS_TOKEN }}
+        run: |
+          set -u
+          if [ -z "${GITLAB_STATUS_TOKEN:-}" ]; then
+            echo "GITLAB_STATUS_TOKEN unset; skipping commit status write-back"
+            exit 0
           fi
-
-          message="$(cat <<EOF
-          ✅ XinyiRelay：backend-publish-ghcr
-          ${PROJECT_TAG}
-
-          📦 Release: ${RELEASE_VERSION:-${{ github.ref_name }}}
-          📚 Repo: ${{ github.repository }}
-          🧩 Commit: ${{ github.sha }}
-          ⚙️ Workflow: backend-publish-ghcr
-          📊 Results:
-            - amd64: ${AMD64_RESULT}
-            - arm64: ${ARM64_RESULT}
-            - manifests: ${MANIFEST_RESULT}
-          🐳 Images:
-          ${images_block}
-          🔗 Run: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          EOF
-          )"
-
-          curl_args=(
-            -fSs
-            -X POST
-            "https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage"
-            -d "chat_id=${TELEGRAM_TO_GROUP}"
-            --data-urlencode "text=${message}"
-          )
-          if [[ -n "${TELEGRAM_TOPIC_ID:-}" ]]; then
-            curl_args+=(-d "message_thread_id=${TELEGRAM_TOPIC_ID}")
-          fi
-          curl "${curl_args[@]}"
+          case "${{ job.status }}" in
+            success) state=success ;;
+            cancelled) state=canceled ;;
+            *) state=failed ;;
+          esac
+          curl -sf --request POST \
+            "https://gitlab.com/api/v4/projects/${GITLAB_PROJECT_ID}/statuses/${GITHUB_SHA}" \
+            --header "PRIVATE-TOKEN: ${GITLAB_STATUS_TOKEN}" \
+            --data-urlencode "state=${state}" \
+            --data-urlencode "name=GH/backend-publish-ghcr/manifest" \
+            --data-urlencode "ref=${{ github.ref_name }}" \
+            --data-urlencode "target_url=${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+            --data-urlencode "description=GitHub Actions backend manifest publish: ${state}" \
+            && echo "GitLab commit status written: ${state}" \
+            || echo "::warning::GitLab status write-back failed (visible-only by policy; not a gate)"
