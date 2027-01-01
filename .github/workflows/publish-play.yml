@@ -79,6 +79,13 @@ jobs:
         with:
           name: ci-play-bundle
           run-id: ${{ inputs.run_id }}
+          # Cross-run artifact reads need an explicitly passed token: the
+          # action's own input contract says github-token "is required when
+          # downloading artifacts ... from a different workflow run" and that
+          # without it the action looks in the *current* run instead -- which
+          # fails as "Artifact not found for name: ci-play-bundle" even though
+          # the bundle exists in the consumed run. run-id alone is not enough.
+          github-token: ${{ secrets.GITHUB_TOKEN }}
           # Workspace root: the artifact preserves GitLab-relative paths, so
           # app/build/outputs/bundle/** and play-release.env land exactly
           # where the GitLab dotenv job would have them.
