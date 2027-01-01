@@ -1,0 +1,605 @@
+name: Plugin Build
+
+# Mirrors GitLab e2ee-plugin:check, e2ee-plugin:sync, message-plane-plugin:check
+# and message-plane-plugin:sync (.gitlab-ci.yml). All four GitLab jobs stay in
+# place through the dual-run window; uploads are idempotent (409 = already
+# there), so a same-catalog run from either platform converges.
+#
+# Trigger-shape deviations from GitLab, deliberate and documented:
+#  - The two check legs are MR-only jobs on GitLab. MR validation stays on
+#    GitLab (DETGH §1.1 policy), so here they run on beta pushes instead --
+#    the mirrored-branch answer to an MR job, same task line.
+#  - GitLab gates each job on its own `changes:` set. A workflow cannot filter
+#    per job, so the trigger paths are the UNION of all four legs' sets and
+#    every leg runs on every union-matching push. Correctness is unchanged:
+#    the sync legs' own skip-if-published check exits 0 before any build when
+#    the catalog version is already published (GitLab's e2ee rule comment says
+#    the same thing about unrelated catalog bumps), and the check legs are
+#    cheap debug builds. The extra cost is what a per-file YAML filter would
+#    have saved; the marketplace/** and scripts paths kept here are the ones
+#    message-plane-plugin:sync watches.
+#  - Sync concurrency: each sync job gets its own concurrency group with
+#    cancel-in-progress:false. GitLab marks both sync jobs interruptible:false
+#    because a mid-flight publish must not be killed by a newer push; a
+#    workflow-level cancel-in-progress:true on GH would do exactly that, so
+#    there is deliberately NO workflow-level concurrency block here.
+on:
+  push:
+    branches: [beta]
+    paths:
+      - 'features/matrix-e2ee-plugin/**'
+      - 'modules/relay/matrix-e2ee/**'
+      - 'modules/relay/sender/api/**'
+      - 'features/message-plane-plugin/**'
+      - 'modules/relay/contract/**'
+      - 'gradle/libs.versions.toml'
+      - 'scripts/ci/e2ee_plugin_publish.sh'
+      - 'scripts/ci/message_plane_plugin_publish.sh'
+      - 'marketplace/**'
+      - '.github/workflows/plugins.yml'
+  schedule:
+    # Backstop for e2ee-plugin:sync only (message-plane has no GitLab
+    # schedule). Reflects the daily GitLab schedule observed at 19:06 CN
+    # (11:06 UTC) on a prime-minute offset.
+    - cron: '9 11 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  GITHUB_TOKEN: ${{ secrets.GH_PAT != '' && secrets.GH_PAT || secrets.GITHUB_TOKEN }}
+  # GitLab project numeric for the commit-status write-backs below
+  # (glab api projects/magisk3171%2Fxinyi-relay --jq .id, 2027-01-01).
+  GITLAB_PROJECT_ID: "84113188"
+
+jobs:
+  e2ee-check:
+    name: E2EE plugin check
+    runs-on: ubuntu-26.04
+    # message-plane's check leg measured 960s on a warm GitLab arm runner;
+    # a cold dependency cache on GH costs more, so both check legs share this
+    # ceiling.
+    timeout-minutes: 45
+    if: github.event_name != 'schedule' && github.actor != 'dependabot[bot]'
+    concurrency:
+      group: ${{ github.workflow }}-e2ee-check-${{ github.ref }}
+      cancel-in-progress: true
+    env:
+      CI_PROJECT_DIR: ${{ github.workspace }}
+      # .magisk_android_release_apk signing contract, same variable names the
+      # GitLab group provides; build-logic stamps the release key on debug
+      # variants too, so even assembleDebug hard-throws without them.
+      RELEASE_KEYSTORE: ${{ secrets.RELEASE_KEYSTORE }}
+      STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+      KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+      KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+
+    steps:
+      - name: Configure GitLab submodule credentials
+        env:
+          GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
+        run: |
+          if [[ -z "$GITLAB_TOKEN" ]]; then
+            echo "::error::GITLAB_TOKEN secret is not set; cannot clone gitlab.com submodules"
+            exit 1
+          fi
+          git config --global http.https://gitlab.com/.extraheader "AUTHORIZATION: basic $(printf 'oauth2:%s' "$GITLAB_TOKEN" | base64 -w0)"
+
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - uses: ./.github/actions/resolve-ci-toolkit
+        # No explicit ref: the action's default input carries the tree's own
+        # toolkit pin. The repin inventory (.gitlab-ci.yml include refs +
+        # scripts/resolve_ci_toolkit.sh + this action) stays the only place a
+        # SHA lives; hardcoding one here would add a fifth drift surface.
+
+      - name: Setup Android CI
+        uses: ./.magisk-ci-toolkit/.github/actions/setup-android-ci
+        with:
+          checkout: 'false'
+          # Fleet pins Java 27 (gradle/libs.versions.toml java/javaBytecode);
+          # the toolkit default is 26 and lint/AGP refuse older JVMs.
+          java-version: '27'
+
+      - name: Accept Android SDK licenses
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDKMANAGER="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER="$(command -v sdkmanager || true)"
+          fi
+          if [ -z "$SDKMANAGER" ] || [ ! -x "$SDKMANAGER" ]; then
+            echo "::error::sdkmanager not found; cannot accept Android SDK licenses"
+            exit 1
+          fi
+          # sdkmanager exits after the last prompt; yes then receives SIGPIPE.
+          # Capture sdkmanager's status explicitly so that the expected writer
+          # exit does not fail CI while a real license failure still does.
+          set +e
+          set +o pipefail
+          yes 2>/dev/null | "$SDKMANAGER" --licenses >/dev/null
+          sdkmanager_status="${PIPESTATUS[1]}"
+          set -o pipefail
+          set -e
+          if [ "$sdkmanager_status" -ne 0 ]; then
+            exit "$sdkmanager_status"
+          fi
+
+      - name: Decode the release keystore
+        # Same block GitLab's sync jobs run inline (see e2ee-plugin:sync); the
+        # check leg needs it because build-logic stamps the release key on the
+        # debug variant too. Values cross the step boundary via GITHUB_ENV.
+        run: |
+          set -euo pipefail
+          : "${RELEASE_KEYSTORE:?RELEASE_KEYSTORE is required}"
+          : "${STORE_PASSWORD:?STORE_PASSWORD is required}"
+          : "${KEY_ALIAS:?KEY_ALIAS is required}"
+          : "${KEY_PASSWORD:?KEY_PASSWORD is required}"
+          keystore_path="$CI_PROJECT_DIR/release.jks"
+          printf '%s' "$RELEASE_KEYSTORE" | base64 --decode > "$keystore_path"
+          chmod 0600 "$keystore_path"
+          {
+            echo "KEYSTORE_FILE=$keystore_path"
+            echo "STORE_PASSWORD=$STORE_PASSWORD"
+            echo "KEY_ALIAS=$KEY_ALIAS"
+            echo "KEY_PASSWORD=$KEY_PASSWORD"
+          } >> "$GITHUB_ENV"
+
+      - name: Assemble the debug plugin APK
+        uses: ./.magisk-ci-toolkit/.github/actions/run-gradle-with-retry
+        with:
+          # Verbatim mirror of GitLab's MAGISK_ANDROID_BUILD_TASKS
+          # (e2ee-plugin:check) plus the MAGISK_GRADLE_ARGS default --warning-mode
+          # all; -PskipGoogleServices=true is the GH google-services path the
+          # B1/B2 legs standardized on.
+          arguments: --warning-mode all :features:matrix_e2ee_plugin:assembleDebug -PskipGoogleServices=true
+
+      - name: Report status to GitLab
+        if: always()
+        continue-on-error: true
+        env:
+          GITLAB_STATUS_TOKEN: ${{ secrets.GITLAB_STATUS_TOKEN }}
+        run: |
+          set -u
+          if [ -z "${GITLAB_STATUS_TOKEN:-}" ]; then
+            echo "GITLAB_STATUS_TOKEN unset; skipping commit status write-back"
+            exit 0
+          fi
+          case "${{ job.status }}" in
+            success) state=success ;;
+            cancelled) state=canceled ;;
+            *) state=failed ;;
+          esac
+          curl -sf --request POST \
+            "https://gitlab.com/api/v4/projects/${GITLAB_PROJECT_ID}/statuses/${GITHUB_SHA}" \
+            --header "PRIVATE-TOKEN: ${GITLAB_STATUS_TOKEN}" \
+            --data-urlencode "state=${state}" \
+            --data-urlencode "name=GH/plugins/e2ee-check" \
+            --data-urlencode "ref=${{ github.ref_name }}" \
+            --data-urlencode "target_url=${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+            --data-urlencode "description=GitHub Actions E2EE plugin check: ${state}" \
+            && echo "GitLab commit status written: ${state}" \
+            || echo "::warning::GitLab status write-back failed (visible-only by policy; not a gate)"
+
+  message-plane-check:
+    name: Message-plane plugin check
+    runs-on: ubuntu-26.04
+    timeout-minutes: 45
+    if: github.event_name != 'schedule' && github.actor != 'dependabot[bot]'
+    concurrency:
+      group: ${{ github.workflow }}-mp-check-${{ github.ref }}
+      cancel-in-progress: true
+    env:
+      CI_PROJECT_DIR: ${{ github.workspace }}
+      RELEASE_KEYSTORE: ${{ secrets.RELEASE_KEYSTORE }}
+      STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+      KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+      KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+
+    steps:
+      - name: Configure GitLab submodule credentials
+        env:
+          GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
+        run: |
+          if [[ -z "$GITLAB_TOKEN" ]]; then
+            echo "::error::GITLAB_TOKEN secret is not set; cannot clone gitlab.com submodules"
+            exit 1
+          fi
+          git config --global http.https://gitlab.com/.extraheader "AUTHORIZATION: basic $(printf 'oauth2:%s' "$GITLAB_TOKEN" | base64 -w0)"
+
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - uses: ./.github/actions/resolve-ci-toolkit
+        # No explicit ref: the action's default input carries the tree's own
+        # toolkit pin. The repin inventory (.gitlab-ci.yml include refs +
+        # scripts/resolve_ci_toolkit.sh + this action) stays the only place a
+        # SHA lives; hardcoding one here would add a fifth drift surface.
+
+      - name: Setup Android CI
+        uses: ./.magisk-ci-toolkit/.github/actions/setup-android-ci
+        with:
+          checkout: 'false'
+          java-version: '27'
+
+      - name: Accept Android SDK licenses
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDKMANAGER="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER="$(command -v sdkmanager || true)"
+          fi
+          if [ -z "$SDKMANAGER" ] || [ ! -x "$SDKMANAGER" ]; then
+            echo "::error::sdkmanager not found; cannot accept Android SDK licenses"
+            exit 1
+          fi
+          set +e
+          set +o pipefail
+          yes 2>/dev/null | "$SDKMANAGER" --licenses >/dev/null
+          sdkmanager_status="${PIPESTATUS[1]}"
+          set -o pipefail
+          set -e
+          if [ "$sdkmanager_status" -ne 0 ]; then
+            exit "$sdkmanager_status"
+          fi
+
+      - name: Decode the release keystore
+        run: |
+          set -euo pipefail
+          : "${RELEASE_KEYSTORE:?RELEASE_KEYSTORE is required}"
+          : "${STORE_PASSWORD:?STORE_PASSWORD is required}"
+          : "${KEY_ALIAS:?KEY_ALIAS is required}"
+          : "${KEY_PASSWORD:?KEY_PASSWORD is required}"
+          keystore_path="$CI_PROJECT_DIR/release.jks"
+          printf '%s' "$RELEASE_KEYSTORE" | base64 --decode > "$keystore_path"
+          chmod 0600 "$keystore_path"
+          {
+            echo "KEYSTORE_FILE=$keystore_path"
+            echo "STORE_PASSWORD=$STORE_PASSWORD"
+            echo "KEY_ALIAS=$KEY_ALIAS"
+            echo "KEY_PASSWORD=$KEY_PASSWORD"
+          } >> "$GITHUB_ENV"
+
+      - name: Assemble the debug plugin APK
+        uses: ./.magisk-ci-toolkit/.github/actions/run-gradle-with-retry
+        with:
+          arguments: --warning-mode all :features:message_plane_plugin:assembleDebug -PskipGoogleServices=true
+
+      - name: Report status to GitLab
+        if: always()
+        continue-on-error: true
+        env:
+          GITLAB_STATUS_TOKEN: ${{ secrets.GITLAB_STATUS_TOKEN }}
+        run: |
+          set -u
+          if [ -z "${GITLAB_STATUS_TOKEN:-}" ]; then
+            echo "GITLAB_STATUS_TOKEN unset; skipping commit status write-back"
+            exit 0
+          fi
+          case "${{ job.status }}" in
+            success) state=success ;;
+            cancelled) state=canceled ;;
+            *) state=failed ;;
+          esac
+          curl -sf --request POST \
+            "https://gitlab.com/api/v4/projects/${GITLAB_PROJECT_ID}/statuses/${GITHUB_SHA}" \
+            --header "PRIVATE-TOKEN: ${GITLAB_STATUS_TOKEN}" \
+            --data-urlencode "state=${state}" \
+            --data-urlencode "name=GH/plugins/message-plane-check" \
+            --data-urlencode "ref=${{ github.ref_name }}" \
+            --data-urlencode "target_url=${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+            --data-urlencode "description=GitHub Actions message-plane plugin check: ${state}" \
+            && echo "GitLab commit status written: ${state}" \
+            || echo "::warning::GitLab status write-back failed (visible-only by policy; not a gate)"
+
+  e2ee-sync:
+    name: E2EE plugin sync
+    runs-on: ubuntu-26.04
+    timeout-minutes: 45
+    # GitLab rules ported: beta push (keystore quartet non-empty), schedule,
+    # manual web run. The workflow_dispatch-on-beta case is the web-run
+    # equivalent. The non-empty guards cannot live in a job-level if: the
+    # secrets context is unavailable there (actionlint 1.7.12, context
+    # availability table); the decode step's ":?RELEASE_KEYSTORE is required"
+    # is the same guard one step later, and both mirrors carry the quartet
+    # (gh secret list, 2027-01-01).
+    if: >-
+      (github.event_name == 'push' && github.ref == 'refs/heads/beta') ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/beta') ||
+      github.event_name == 'schedule'
+    concurrency:
+      # interruptible:false equivalent: never kill a publish mid-flight.
+      group: ${{ github.workflow }}-e2ee-sync-${{ github.ref }}
+      cancel-in-progress: false
+    env:
+      CI_PROJECT_DIR: ${{ github.workspace }}
+      # GitLab's script branch is on CI_PIPELINE_SOURCE ("web" = force a
+      # republish); map the GH trigger names onto it so the ported body runs
+      # the same branch logic verbatim.
+      CI_PIPELINE_SOURCE: ${{ github.event_name == 'workflow_dispatch' && 'web' || (github.event_name == 'schedule' && 'schedule' || 'push') }}
+      GITLAB_RELEASE_TOKEN: ${{ secrets.GITLAB_TOKEN }}
+      GITLAB_API_URL: https://gitlab.com/api/v4
+      MAGISK_CI_TOOLKIT_DIR: ${{ github.workspace }}/.magisk-ci-toolkit
+      RELEASE_KEYSTORE: ${{ secrets.RELEASE_KEYSTORE }}
+      STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+      KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+      KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+
+    steps:
+      - name: Configure GitLab submodule credentials
+        env:
+          GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
+        run: |
+          if [[ -z "$GITLAB_TOKEN" ]]; then
+            echo "::error::GITLAB_TOKEN secret is not set; cannot clone gitlab.com submodules"
+            exit 1
+          fi
+          git config --global http.https://gitlab.com/.extraheader "AUTHORIZATION: basic $(printf 'oauth2:%s' "$GITLAB_TOKEN" | base64 -w0)"
+
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - uses: ./.github/actions/resolve-ci-toolkit
+        # No explicit ref: the action's default input carries the tree's own
+        # toolkit pin. The repin inventory (.gitlab-ci.yml include refs +
+        # scripts/resolve_ci_toolkit.sh + this action) stays the only place a
+        # SHA lives; hardcoding one here would add a fifth drift surface.
+
+      - name: Setup Android CI
+        uses: ./.magisk-ci-toolkit/.github/actions/setup-android-ci
+        with:
+          checkout: 'false'
+          java-version: '27'
+
+      - name: Accept Android SDK licenses
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDKMANAGER="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER="$(command -v sdkmanager || true)"
+          fi
+          if [ -z "$SDKMANAGER" ] || [ ! -x "$SDKMANAGER" ]; then
+            echo "::error::sdkmanager not found; cannot accept Android SDK licenses"
+            exit 1
+          fi
+          set +e
+          set +o pipefail
+          yes 2>/dev/null | "$SDKMANAGER" --licenses >/dev/null
+          sdkmanager_status="${PIPESTATUS[1]}"
+          set -o pipefail
+          set -e
+          if [ "$sdkmanager_status" -ne 0 ]; then
+            exit "$sdkmanager_status"
+          fi
+
+      - name: Publish the E2EE plugin
+        # Ported verbatim from the GitLab e2ee-plugin:sync script block.
+        # The only substitutions: JOB-TOKEN -> PRIVATE-TOKEN (GH has no
+        # CI_JOB_TOKEN; gitlab_api.sh inside the publish script picks
+        # GITLAB_RELEASE_TOKEN up on its own), CI_API_V4_URL -> GITLAB_API_URL,
+        # CI_PROJECT_ID -> GITLAB_PROJECT_ID.
+        run: |
+          set -euo pipefail
+          chmod +x scripts/ci/e2ee_plugin_publish.sh
+          # The plugin APK must carry the same release signature as the host
+          # app: the host loader rejects any plugin whose certificate differs.
+          # Decode the keystore and hand the credentials to the signing
+          # convention plugin via the environment (same contract as
+          # .magisk_android_release_apk).
+          : "${RELEASE_KEYSTORE:?RELEASE_KEYSTORE is required}"
+          : "${STORE_PASSWORD:?STORE_PASSWORD is required}"
+          : "${KEY_ALIAS:?KEY_ALIAS is required}"
+          : "${KEY_PASSWORD:?KEY_PASSWORD is required}"
+          keystore_path="$CI_PROJECT_DIR/release.jks"
+          mkdir -p "$(dirname "$keystore_path")"
+          printf '%s' "$RELEASE_KEYSTORE" | base64 --decode > "$keystore_path"
+          chmod 0600 "$keystore_path"
+          export KEYSTORE_FILE="$keystore_path"
+          export STORE_PASSWORD KEY_ALIAS KEY_PASSWORD
+
+          catalog_sdk="$(sed -nE 's/^matrix-sdk-android[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' gradle/libs.versions.toml)"
+          if [ -z "$catalog_sdk" ]; then
+            echo "ERROR: cannot resolve matrix-sdk-android from gradle/libs.versions.toml" >&2
+            exit 2
+          fi
+          # Non-web runs only publish catalog versions the registry does not
+          # have yet. A manual (web) run must always republish: the plugin APK
+          # is built from this run's sources, so an already-published version
+          # can still be stale. Uploads are idempotent, so republishing is safe.
+          if [ "$CI_PIPELINE_SOURCE" != "web" ]; then
+            published="$(curl --silent --header "PRIVATE-TOKEN: ${GITLAB_RELEASE_TOKEN}" \
+              "${GITLAB_API_URL}/projects/${GITLAB_PROJECT_ID}/packages?package_name=xinyi-e2ee-plugin&per_page=100" \
+              | grep -oE '"version"[[:space:]]*:[[:space:]]*"[^"]+"' | sed -E 's/.*"([^"]+)"$/\1/' | sort -V || true)"
+            if grep -qx "$catalog_sdk" < <(printf '%s\n' "$published"); then
+              echo "E2EE plugin for matrix-sdk $catalog_sdk is already published; nothing to do."
+              exit 0
+            fi
+            echo "Publishing E2EE plugin for matrix-sdk $catalog_sdk (already published: ${published:-none})."
+          else
+            echo "Republishing E2EE plugin for matrix-sdk $catalog_sdk (manual web run)."
+          fi
+          scripts/ci/e2ee_plugin_publish.sh
+
+      - name: Report status to GitLab
+        if: always()
+        continue-on-error: true
+        env:
+          GITLAB_STATUS_TOKEN: ${{ secrets.GITLAB_STATUS_TOKEN }}
+        run: |
+          set -u
+          if [ -z "${GITLAB_STATUS_TOKEN:-}" ]; then
+            echo "GITLAB_STATUS_TOKEN unset; skipping commit status write-back"
+            exit 0
+          fi
+          case "${{ job.status }}" in
+            success) state=success ;;
+            cancelled) state=canceled ;;
+            *) state=failed ;;
+          esac
+          curl -sf --request POST \
+            "https://gitlab.com/api/v4/projects/${GITLAB_PROJECT_ID}/statuses/${GITHUB_SHA}" \
+            --header "PRIVATE-TOKEN: ${GITLAB_STATUS_TOKEN}" \
+            --data-urlencode "state=${state}" \
+            --data-urlencode "name=GH/plugins/e2ee-sync" \
+            --data-urlencode "ref=${{ github.ref_name }}" \
+            --data-urlencode "target_url=${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+            --data-urlencode "description=GitHub Actions E2EE plugin sync: ${state}" \
+            && echo "GitLab commit status written: ${state}" \
+            || echo "::warning::GitLab status write-back failed (visible-only by policy; not a gate)"
+
+  message-plane-sync:
+    name: Message-plane plugin sync
+    runs-on: ubuntu-26.04
+    timeout-minutes: 45
+    # GitLab rules ported: beta push (keystore quartet non-empty) + manual web
+    # run; no schedule leg for message-plane on GitLab, none here either. The
+    # keystore non-empty guard lives in the decode step (see the e2ee-sync
+    # note: secrets is not a job-level-if context).
+    if: >-
+      (github.event_name == 'push' && github.ref == 'refs/heads/beta') ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/beta')
+    concurrency:
+      group: ${{ github.workflow }}-mp-sync-${{ github.ref }}
+      cancel-in-progress: false
+    env:
+      CI_PROJECT_DIR: ${{ github.workspace }}
+      CI_PIPELINE_SOURCE: ${{ github.event_name == 'workflow_dispatch' && 'web' || 'push' }}
+      GITLAB_RELEASE_TOKEN: ${{ secrets.GITLAB_TOKEN }}
+      GITLAB_API_URL: https://gitlab.com/api/v4
+      MAGISK_CI_TOOLKIT_DIR: ${{ github.workspace }}/.magisk-ci-toolkit
+      RELEASE_KEYSTORE: ${{ secrets.RELEASE_KEYSTORE }}
+      STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+      KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+      KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+
+    steps:
+      - name: Configure GitLab submodule credentials
+        env:
+          GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
+        run: |
+          if [[ -z "$GITLAB_TOKEN" ]]; then
+            echo "::error::GITLAB_TOKEN secret is not set; cannot clone gitlab.com submodules"
+            exit 1
+          fi
+          git config --global http.https://gitlab.com/.extraheader "AUTHORIZATION: basic $(printf 'oauth2:%s' "$GITLAB_TOKEN" | base64 -w0)"
+
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - uses: ./.github/actions/resolve-ci-toolkit
+        # No explicit ref: the action's default input carries the tree's own
+        # toolkit pin. The repin inventory (.gitlab-ci.yml include refs +
+        # scripts/resolve_ci_toolkit.sh + this action) stays the only place a
+        # SHA lives; hardcoding one here would add a fifth drift surface.
+
+      - name: Setup Android CI
+        uses: ./.magisk-ci-toolkit/.github/actions/setup-android-ci
+        with:
+          checkout: 'false'
+          java-version: '27'
+
+      - name: Accept Android SDK licenses
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDKMANAGER="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER="$(command -v sdkmanager || true)"
+          fi
+          if [ -z "$SDKMANAGER" ] || [ ! -x "$SDKMANAGER" ]; then
+            echo "::error::sdkmanager not found; cannot accept Android SDK licenses"
+            exit 1
+          fi
+          set +e
+          set +o pipefail
+          yes 2>/dev/null | "$SDKMANAGER" --licenses >/dev/null
+          sdkmanager_status="${PIPESTATUS[1]}"
+          set -o pipefail
+          set -e
+          if [ "$sdkmanager_status" -ne 0 ]; then
+            exit "$sdkmanager_status"
+          fi
+
+      - name: Publish the message-plane plugin
+        # Ported verbatim from the GitLab message-plane-plugin:sync script
+        # block; same auth/URL substitutions as the e2ee sync leg.
+        run: |
+          set -euo pipefail
+          chmod +x scripts/ci/message_plane_plugin_publish.sh
+          # The plugin APK must carry the same release signature as the host
+          # app: the host loader rejects any plugin whose certificate differs.
+          # Decode the keystore and hand the credentials to the signing
+          # convention plugin via the environment (same contract as
+          # .magisk_android_release_apk).
+          : "${RELEASE_KEYSTORE:?RELEASE_KEYSTORE is required}"
+          : "${STORE_PASSWORD:?STORE_PASSWORD is required}"
+          : "${KEY_ALIAS:?KEY_ALIAS is required}"
+          : "${KEY_PASSWORD:?KEY_PASSWORD is required}"
+          keystore_path="$CI_PROJECT_DIR/release.jks"
+          mkdir -p "$(dirname "$keystore_path")"
+          printf '%s' "$RELEASE_KEYSTORE" | base64 --decode > "$keystore_path"
+          chmod 0600 "$keystore_path"
+          export KEYSTORE_FILE="$keystore_path"
+          export STORE_PASSWORD KEY_ALIAS KEY_PASSWORD
+
+          catalog_plugin="$(sed -nE 's/^message-plane-plugin[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' gradle/libs.versions.toml)"
+          if [ -z "$catalog_plugin" ]; then
+            echo "ERROR: cannot resolve message-plane-plugin from gradle/libs.versions.toml" >&2
+            exit 2
+          fi
+          # Non-web runs only publish catalog versions the registry does not
+          # have yet. A manual (web) run must always republish. Uploads are
+          # idempotent, so republishing is safe.
+          if [ "$CI_PIPELINE_SOURCE" != "web" ]; then
+            published="$(curl --silent --header "PRIVATE-TOKEN: ${GITLAB_RELEASE_TOKEN}" \
+              "${GITLAB_API_URL}/projects/${GITLAB_PROJECT_ID}/packages?package_name=xinyi-message-plane-plugin&per_page=100" \
+              | grep -oE '"version"[[:space:]]*:[[:space:]]*"[^"]+"' | sed -E 's/.*"([^"]+)"$/\1/' | sort -V || true)"
+            if grep -qx "$catalog_plugin" < <(printf '%s\n' "$published"); then
+              echo "Message-plane plugin $catalog_plugin is already published; nothing to do."
+              exit 0
+            fi
+            echo "Publishing message-plane plugin $catalog_plugin (already published: ${published:-none})."
+          else
+            echo "Republishing message-plane plugin $catalog_plugin (manual web run)."
+          fi
+          scripts/ci/message_plane_plugin_publish.sh
+
+      - name: Report status to GitLab
+        if: always()
+        continue-on-error: true
+        env:
+          GITLAB_STATUS_TOKEN: ${{ secrets.GITLAB_STATUS_TOKEN }}
+        run: |
+          set -u
+          if [ -z "${GITLAB_STATUS_TOKEN:-}" ]; then
+            echo "GITLAB_STATUS_TOKEN unset; skipping commit status write-back"
+            exit 0
+          fi
+          case "${{ job.status }}" in
+            success) state=success ;;
+            cancelled) state=canceled ;;
+            *) state=failed ;;
+          esac
+          curl -sf --request POST \
+            "https://gitlab.com/api/v4/projects/${GITLAB_PROJECT_ID}/statuses/${GITHUB_SHA}" \
+            --header "PRIVATE-TOKEN: ${GITLAB_STATUS_TOKEN}" \
+            --data-urlencode "state=${state}" \
+            --data-urlencode "name=GH/plugins/message-plane-sync" \
+            --data-urlencode "ref=${{ github.ref_name }}" \
+            --data-urlencode "target_url=${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+            --data-urlencode "description=GitHub Actions message-plane plugin sync: ${state}" \
+            && echo "GitLab commit status written: ${state}" \
+            || echo "::warning::GitLab status write-back failed (visible-only by policy; not a gate)"
