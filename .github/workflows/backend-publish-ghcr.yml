@@ -16,7 +16,9 @@ name: Publish Backend Container
 #   if: github.event_name == 'push' || github.ref == 'refs/heads/beta'
 # so a workflow_dispatch from any non-beta branch skips the jobs outright --
 # and even without the guard, scripts/release/release_ref.sh hard-fails on
-# every branch name except beta.
+# every branch name except beta. The exception is drill-build below: a
+# build-only smoke that REQUIRES a non-beta dispatch precisely because the
+# R10 skip of the publish jobs is part of its acceptance evidence.
 #
 # Dual-run note: on a tag day both platforms build and push the same tag set
 # (<version>-<arch>, <version>, latest) to the same registries. Each platform's
@@ -185,6 +187,65 @@ jobs:
             --data-urlencode "description=GitHub Actions backend image arm64: ${state}" \
             && echo "GitLab commit status written: ${state}" \
             || echo "::warning::GitLab status write-back failed (visible-only by policy; not a gate)"
+
+  drill-build:
+    name: DRILL build-only smoke linux/${{ matrix.arch }}
+    # Controlled drill per owner ruling 2027-01-01: active != exercised -- an
+    # active workflow with zero runs detonates on its first real backend/**
+    # push. This leg exercises the EXACT buildx invocation the GitLab legs use
+    # (backend/api/Dockerfile, repo-root context, direct-egress GOPROXY /
+    # BUN_CONFIG_REGISTRY, OCI labels, --provenance=false -- see
+    # scripts/ci/gitlab_backend_container.sh build_arch/build_target) but
+    # WITHOUT --push and without any registry login: the image lands in the
+    # runner's local store via --load (native single-platform per leg).
+    # Trigger shape is the R10 positive control: dispatch from a NON-beta ref
+    # skips all three publish jobs outright (they must show up as skipped in
+    # the same run) while this job runs. Never runnable from beta: a beta
+    # dispatch is, by design, a real publish.
+    if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/beta'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-26.04
+          - arch: arm64
+            runner: ubuntu-26.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    env:
+      GIT_CONFIG_COUNT: "1"
+      GIT_CONFIG_KEY_0: "safe.directory"
+      GIT_CONFIG_VALUE_0: ${{ github.workspace }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build linux/${{ matrix.arch }} without pushing
+        run: |
+          set -euo pipefail
+          # Same builder-driver shape as create_builder with
+          # XINYI_BACKEND_DIRECT_PULL=true: docker-container driver, direct
+          # egress (GitHub-hosted runners egress overseas; the CN mirror
+          # lattice and the proxy fallback branch do not apply here).
+          docker buildx create --name "drill-${{ matrix.arch }}" --use
+          docker buildx build \
+            --platform "linux/${{ matrix.arch }}" \
+            --file backend/api/Dockerfile \
+            --provenance=false \
+            --build-arg "GOPROXY=https://proxy.golang.org,direct" \
+            --build-arg "BUN_CONFIG_REGISTRY=https://registry.npmjs.org" \
+            --label "org.opencontainers.image.title=xinyi-relay-backend" \
+            --label "org.opencontainers.image.description=Remote backend for Xinyi Relay" \
+            --label "org.opencontainers.image.source=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}" \
+            --label "org.opencontainers.image.revision=${GITHUB_SHA}" \
+            --label "org.opencontainers.image.ref.name=${GITHUB_REF_NAME}" \
+            --tag "drill.local/xinyi-relay-backend:drill-${{ matrix.arch }}" \
+            --load \
+            .
+          # Artifact proof without a registry: the built config reports the
+          # tag, arch and the Go/bun layers the Dockerfile produced.
+          docker image inspect "drill.local/xinyi-relay-backend:drill-${{ matrix.arch }}" \
+            --format 'DRILL-ARTIFACT name=drill.local/xinyi-relay-backend:drill-${{ matrix.arch }} arch={{.Architecture}}/{{.Os}} size={{.Size}}'
 
   manifest:
     name: Manifest list publish and validation
