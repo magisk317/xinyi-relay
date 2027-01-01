@@ -197,13 +197,13 @@ jobs:
             | tee "$RUNNER_TEMP/android-sdk-install.txt"
 
       - name: Restore Gradle wrapper distribution
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.gradle/wrapper
           key: ${{ runner.os }}-gradle-wrapper-${{ runner.arch }}-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties', 'gradle/wrapper/gradle-wrapper.jar') }}
 
       - name: Restore Gradle dependency and build cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.gradle/caches
           key: ${{ runner.os }}-gradle-caches-${{ runner.arch }}-${{ hashFiles('gradle/libs.versions.toml', 'settings.gradle.kts', 'gradle.properties', '**/build.gradle.kts') }}

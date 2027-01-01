@@ -97,7 +97,7 @@ jobs:
           ref: b03ed13373b83132c7c15a63456cca0b7bbd6845
 
       - name: Restore bun cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ${{ runner.temp }}/bun-cache
           key: webui-bun-${{ hashFiles('frontend/webui/bun.lock', 'frontend/webui/package.json') }}
