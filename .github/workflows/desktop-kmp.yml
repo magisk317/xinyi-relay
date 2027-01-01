@@ -4,9 +4,11 @@ name: Desktop KMP
 # desktop-kmp:linux:arm64 (.gitlab-ci.yml: .xinyi_desktop_kmp_linux +
 # .xinyi_desktop_kmp_compile_sdk). Both GitLab legs stay in place through the
 # dual-run window, and desktop:release:gitlab keeps consuming *their*
-# artifacts -- this workflow publishes nothing. It builds the same package and
-# archives it with actions/upload-artifact only, never the package registry
-# (B7 owns the release axis).
+# artifacts -- the matrix legs below publish nothing. They build the same
+# package and archive it with actions/upload-artifact only. The release axis
+# B7 left open is the separate desktop-release job at the bottom: operator
+# dispatched, publish-gated by a repository variable, and off unless someone
+# turns it on.
 #
 # Trigger shape differs from GitLab on purpose. The GitLab legs are tag-pipeline
 # jobs (plus a manual web run) because they are an optional extra of a release;
@@ -28,13 +30,24 @@ on:
   push:
     branches: [beta]
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Release tag (vX.Y.Z) whose GitLab release should receive these desktop assets. Empty means build-only; publishing additionally requires the DESKTOP_RELEASE_ENABLED repository variable.'
+        required: false
+        type: string
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Dispatch runs get their own lane, and that lane never cancels: with one
+  # shared cancelling lane, the next beta push would cancel an in-flight
+  # dispatch run -- including the desktop publication below mid-upload -- and
+  # a second dispatch would kill the first. A pairing dispatch against an
+  # older SHA is not made obsolete by a new push either, so the split is
+  # correct on both counts. Push runs keep cancelling each other.
+  group: ${{ github.workflow }}-${{ github.ref }}${{ github.event_name == 'workflow_dispatch' && '-dispatch' || '' }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 
 env:
   # GitLab project numeric for the commit-status write-back below
@@ -261,3 +274,121 @@ jobs:
             --data-urlencode "description=GitHub Actions desktop KMP linux-${{ matrix.arch }}: ${state}" \
             && echo "GitLab commit status written: ${state}" \
             || echo "::warning::GitLab status write-back failed (visible-only by policy; not a gate)"
+
+  desktop-release:
+    name: Publish desktop assets to GitLab release
+    needs: desktop-kmp
+    # Two independent locks (只备不火): an operator must both dispatch with an
+    # explicit release_tag AND the repository variable DESKTOP_RELEASE_ENABLED
+    # must read "true". The variable is unset today, so this job never runs and
+    # adding it to the file cannot produce a publication: GitLab's
+    # desktop:release:gitlab leg keeps owning the published desktop assets
+    # through the dual-run window. When the owner flips the variable, the
+    # release axis here is the pre-verified path.
+    #
+    # Publishing is the GitLab leg's exact script (scripts/release/
+    # gitlab_desktop_release.sh -> toolkit release/gitlab_release.sh), so the
+    # release object, generic-package asset layout, /desktop direct prefix and
+    # the public-download GET verification are the same implementation, not a
+    # GitHub rewrite. The GitLab leg's allow_failure: true is deliberately NOT
+    # carried over: the RESOURCE report's open wound (a release shipping with
+    # the x64 desktop assets missing, silently) gets its hard gate here instead
+    # -- the asset reconciliation step below is red when either arch is absent.
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.event.inputs.release_tag != '' &&
+      vars.DESKTOP_RELEASE_ENABLED == 'true'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    # Serialize publications rather than cancel them: two overlapping
+    # publishes against the same release object race on the asset upload.
+    # The workflow-level -dispatch lane still allows a second dispatch to
+    # queue behind this one instead of killing it.
+    concurrency:
+      group: desktop-release-publish
+      cancel-in-progress: false
+    env:
+      # The script only reads CI_* names; GitLab hands them for free on a tag
+      # pipeline, a mirror synthesizes them. CI_PROJECT_URL feeds the release
+      # notes' GitLab links; CI_PROJECT_ID the generic-package and release API
+      # paths. Values are the same project the GitLab leg publishes to.
+      CI_COMMIT_TAG: ${{ github.event.inputs.release_tag }}
+      CI_API_V4_URL: https://gitlab.com/api/v4
+      CI_PROJECT_ID: "84113188"
+      CI_PROJECT_URL: https://gitlab.com/magisk3171/xinyi-relay
+      # The scripts read the toolkit exclusively through this name; the
+      # composite action materializes the checkout at exactly this path.
+      MAGISK_CI_TOOLKIT_DIR: ${{ github.workspace }}/.magisk-ci-toolkit
+      # gitlab_release.sh accepts CI_JOB_TOKEN / GITLAB_RELEASE_TOKEN /
+      # GITLAB_TOKEN / GITLAB_DEPLOY_TOKEN in that order; the bot PAT has the
+      # Developer+api scope the generic-package upload and release endpoints
+      # need (the same conclusion the MiPush seat reached for its release leg).
+      GITLAB_RELEASE_TOKEN: ${{ secrets.GITLAB_TOKEN }}
+      GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+        # No submodules: the script reads scripts/release/release_ref.sh,
+        # this repository's scripts and the toolkit checkout only. Nothing in
+        # the release-notes assembler or asset walk touches the submodule
+        # trees, so paying for them would only couple this job to the
+        # submodule fetch it does not need.
+      - uses: ./.github/actions/resolve-ci-toolkit
+      - name: Download desktop artifacts
+        uses: actions/download-artifact@v8
+        with:
+          name: desktop-kmp-linux-x64
+          path: .
+      - name: Download desktop artifacts (arm64)
+        uses: actions/download-artifact@v8
+        with:
+          name: desktop-kmp-linux-arm64
+          path: .
+      - name: Reconcile release assets (hard gate)
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The replacement for GitLab's allow_failure silence: each arch must
+          # have contributed at least one .deb and one .jar before anything
+          # may be uploaded to the release object. Names are asserted by the
+          # packaging script's fixed layout (desktop-artifacts/kmp-linux-*/),
+          # so this is a presence check on both platform directories, not a
+          # glob that could pass on the wrong tree.
+          missing=0
+          for arch in x64 arm64; do
+            dir="desktop-artifacts/kmp-linux-${arch}"
+            if [ ! -d "$dir" ]; then
+              echo "::error::${dir} absent -- the ${arch} packaging leg did not deliver artifacts"
+              missing=1
+              continue
+            fi
+            deb_count="$(find "$dir" -type f -name '*.deb' | wc -l)"
+            jar_count="$(find "$dir" -type f -name '*.jar' | wc -l)"
+            echo "linux-${arch}: ${deb_count} deb, ${jar_count} jar"
+            [ "$deb_count" -ge 1 ] && [ "$jar_count" -ge 1 ] || {
+              echo "::error::linux-${arch} desktop release needs at least one .deb and one .jar"
+              missing=1
+            }
+          done
+          if [ "$missing" = 1 ]; then
+            echo "collected tree:"
+            find desktop-artifacts -type f -print || true
+            exit 1
+          fi
+      - name: Publish to GitLab release
+        shell: bash
+        run: |
+          set -euo pipefail
+          chmod +x scripts/release/gitlab_desktop_release.sh
+          scripts/release/gitlab_desktop_release.sh
+          # The script verifies public downloads itself (gitlab_release.sh,
+          # MAGISK_GITLAB_RELEASE_VERIFY_PUBLIC_DOWNLOADS=true by default): a
+          # green step means every asset answered an unauthenticated GET.
+          {
+            echo "## Desktop release ${CI_COMMIT_TAG}"
+            echo ""
+            echo "- published via scripts/release/gitlab_desktop_release.sh"
+            echo "- target: \`magisk3171/xinyi-relay\` release \`${CI_COMMIT_TAG}\` (generic package \`desktop-release\`)"
+            echo "- prepared assets:"
+            # shellcheck disable=SC2016
+            find desktop-release-assets -type f -printf '  - `%p` (%s bytes)\n' | sort
+          } >> "$GITHUB_STEP_SUMMARY"
