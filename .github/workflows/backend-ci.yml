@@ -94,6 +94,14 @@ jobs:
           mkdir -p backend/api/webui_dist
           touch backend/api/webui_dist/.gitkeep
 
+      - name: Go vet
+        # Static analysis over the whole module tree, mirroring the GitLab
+        # backend:go vet line. Runs after the embed stub exists because the
+        # webui_dist embed directive must resolve for the package to load.
+        run: |
+          cd backend/api
+          go vet ./...
+
       - name: Go test
         run: |
           cd backend/api

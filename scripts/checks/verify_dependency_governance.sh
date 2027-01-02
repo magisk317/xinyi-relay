@@ -22,10 +22,11 @@ if regex_quiet 'id\("relay\.dependency-governance"\)' "$ROOT_BUILD"; then
   fail "root build must not apply relay.dependency-governance"
 fi
 
-for file in "$ROOT_SETTINGS"; do
-  regex_quiet 'RepositoriesMode\.FAIL_ON_PROJECT_REPOS' "$file" \
-    || fail "$(realpath --relative-to="$ROOT_DIR" "$file") must reject project-level repositories"
-done
+# Single-path check: ROOT_SETTINGS is one fixed file, so the old
+# `for file in "$ROOT_SETTINGS"` loop always ran exactly once (SC2066).
+# Inlining keeps the behavior byte-identical.
+regex_quiet 'RepositoriesMode\.FAIL_ON_PROJECT_REPOS' "$ROOT_SETTINGS" \
+  || fail "$(realpath --relative-to="$ROOT_DIR" "$ROOT_SETTINGS") must reject project-level repositories"
 
 regex_quiet 'includeGroupByRegex\("com\\\\\.github\\\\\.\.\*"\)' "$ROOT_SETTINGS" \
   || fail "JitPack must be filtered to com.github.* groups"
