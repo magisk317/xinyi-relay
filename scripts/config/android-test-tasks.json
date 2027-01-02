@@ -30,7 +30,8 @@
     ":mobile:feature:rule:testGithubDebugUnitTest",
     ":mobile:feature:backup:testGithubDebugUnitTest",
     ":mobile:core:testGithubDebugUnitTest",
-    ":mobile:feature:setup:testGithubDebugUnitTest"
+    ":mobile:feature:setup:testGithubDebugUnitTest",
+    ":app:lintReportGithubDebug"
   ],
   "full_paths": [
     "build.gradle*",
@@ -59,8 +60,7 @@
       "paths": [
         "smscode/*"
       ],
-      "tasks": [
-      ]
+      "tasks": []
     },
     {
       "paths": [
