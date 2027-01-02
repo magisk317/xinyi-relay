@@ -9,7 +9,9 @@ formatter's canonical form: single-preferred quotes, no statement semicolons,
 and unions that either fit inline, move to a packed continuation line, or
 split into leading-pipe members. Keep LINE_WIDTH in sync with the formatter
 (bun default: 80). If a future schema shape outgrows this emulation, the
-webui:check job fails loudly and the generator must be extended.
+webui CI leg (.github/workflows/webui-ci.yml, the replacement for the
+retired GitLab webui:check job) fails loudly and the generator must be
+extended.
 """
 
 from __future__ import annotations

@@ -23,11 +23,16 @@ ci_file="$root_dir/.gitlab-ci.yml"
 # (the Android-test anchor and detekt) rely on the declared build -> release ->
 # quality stage barrier instead of explicit needs -- see
 # test_quality_stage_order.sh. A build-stage need there would bypass release.
+#
+# android:ci:aab left this list when the GitLab android CI legs were retired
+# (2027-01-02 mirror migration). Its GitHub replacement,
+# .github/workflows/ci-aab.yml, has no publish leg in its own workflow and
+# resolves the catalog pin against the registry, so the optional-publish need
+# is structurally satisfied there -- see that workflow's header comment.
 app_jobs=(
   android:build
   android:release:apk
   android:release:aab
-  android:ci:aab
 )
 publish_job="rustls-platform-verifier:publish"
 

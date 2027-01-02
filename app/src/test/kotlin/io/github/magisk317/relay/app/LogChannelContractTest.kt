@@ -23,12 +23,19 @@ class LogChannelContractTest {
 
     @Test
     fun `CI AAB intentionally uses release shape with diagnostic logging`() {
-        val yaml = projectFile(".gitlab-ci.yml").readText()
-        val job = yaml.substringAfter("android:ci:aab:").substringBefore("android:ci:publish-play:")
+        // The GitLab android:ci:aab job was retired with the mirrored GitLab
+        // android legs (2027-01-02); .github/workflows/ci-aab.yml is the sole
+        // CI AAB leg now, so the same contract is asserted against the file
+        // that actually produces the bundle. Single-job workflow: no slicing.
+        val workflow = projectFile(".github/workflows/ci-aab.yml").readText()
 
-        assertTrue(job.contains("MAGISK_IS_CI_BUILD: \"true\""))
-        assertTrue(job.contains(":app:bundlePlayRelease"))
-        assertTrue(job.contains("signed, non-debuggable AAB"))
+        assertTrue(workflow.contains("MAGISK_IS_CI_BUILD: \"true\""))
+        assertTrue(workflow.contains(":app:bundlePlayRelease"))
+        // Release shape: signed with the release keystore on a stable compile
+        // platform (never a debug variant, never a preview SDK), with the
+        // diagnostic logging coming only from the CI build flag.
+        assertTrue(workflow.contains("KEYSTORE_FILE: app/release.jks"))
+        assertTrue(workflow.contains("-PcompileSdk=37.2"))
     }
 
     @Test

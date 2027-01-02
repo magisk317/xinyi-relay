@@ -1,12 +1,12 @@
 name: CI AAB
 
-# Mirrors GitLab android:ci:aab (.gitlab-ci.yml). The bundle is the internal
-# diagnostic artifact for the Play beta track: scripts resolve the next
-# versionCode against Play (resolve_play_release.sh), gradle builds
+# Mirrors the GitLab android:ci:aab job, retired on beta with the 2027-01-02
+# mirror migration; this workflow is the sole CI AAB leg. The bundle is the
+# internal diagnostic artifact for the Play beta track: scripts resolve the
+# next versionCode against Play (resolve_play_release.sh), gradle builds
 # :app:bundlePlayRelease with it, and .github/workflows/publish-play.yml
-# uploads the result on an operator dispatch. The GitLab leg stays in place
-# through the dual-run window; nothing here gates anything there -- the GH
-# result is a visible commit status only (GH/ci-aab/android:ci:aab).
+# uploads the result on an operator dispatch. The GH result stays a visible
+# commit status on GitLab (GH/ci-aab/android:ci:aab), not a gate.
 #
 # Environment differences from GitLab, all deliberate:
 #   * ANDROID_PUBLISHER_CREDENTIALS here is the dedicated GitHub mirror key
