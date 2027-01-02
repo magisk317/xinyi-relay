@@ -13,14 +13,15 @@
 # docs/hosting-cutover.md, "GitHub fallback release chain".
 #
 # This file replaces the in-repo chain that duplicated those ~600 lines here.
-# Keep `name: Release` -- release-versioncode-recovery.yml fires on a completed
-# run of the workflow called "Release", and that recovery path is this project's
-# own (Play burns every versionCode it sees, so a collided code needs a bump PR).
-# Note for the operator: that recovery workflow -- and every other workflow here
-# except Release -- is disabled_manually on this repository, so a failed fallback
-# release opens no bump PR by itself. Enable
-# .github/workflows/release-versioncode-recovery.yml before relying on it, or run
-# scripts/release/bump_version_code.sh and open the bump PR by hand.
+# Play burns every versionCode it sees, so a collided code needs a bump PR --
+# manual by design since 2027-01-02: the old auto-recovery workflows
+# (release-retry-auto-merge / release-retry-retag / release-versioncode-recovery)
+# are retired here. They had been dead-coded by the 2026-10-25 manual-only
+# policy (dispatch-only triggers behind pull_request/workflow_run conditionals)
+# and their toml-bump semantics predate the shared version allocator. Recovery:
+# run scripts/release/bump_version_code.sh (or raise the Play version-code
+# floor variable) and open the bump PR by hand, then recreate the tag through
+# the documented surgery (scripts/release/release_tag.sh).
 #
 # Deploying this file does not enable publishing. GitHub publishes only while the
 # repository variable RELEASE_OWNER is exactly `github`:
@@ -51,8 +52,10 @@
 #      whatever this chain published.
 #
 # What this chain does not cover, and why that is acceptable in an outage:
-#   * Telegram. The release card is reviewed by a human before it goes out
-#     (notification.yml stays workflow_dispatch only), so nothing here sends it.
+#   * Telegram. The release card is reviewed by a human before it goes out, and
+#     GitLab's telegram:ci/telegram:release jobs own the announcement pairing
+#     (the mirror's notification workflow was retired 2027-01-02), so nothing
+#     here sends it.
 #   * desktop:release:gitlab and the backend container images. They publish to a
 #     GitLab release and to a registry, not to the GitHub Release, and both need
 #     a Linux ARM runner; the Android artifact set -- what the app update channel
