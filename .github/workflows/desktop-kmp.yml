@@ -173,7 +173,7 @@ jobs:
             sdk_root="${ANDROID_SDK_ROOT:-}"
           fi
           if [ -z "$sdk_root" ] || [ ! -d "$sdk_root" ]; then
-            echo "::warning::no Android SDK on this runner image; the pure-JVM desktop legs do not need one, skipping the platform install"
+            echo "no Android SDK on this runner image; the pure-JVM desktop legs do not need one, skipping the platform install (informational by design -- see the comment above)"
             exit 0
           fi
           sdkmanager="$sdk_root/cmdline-tools/latest/bin/sdkmanager"

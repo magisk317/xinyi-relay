@@ -1,9 +1,10 @@
 name: WebUI Check
 
-# Mirrors GitLab webui:check (.gitlab-ci.yml). A dedicated file instead of
-# riding ci.yml: the ci.yml build job embeds `bun run test` (no junit gate,
-# no dist artifacts, no cache) and carries the Android keystore chain --
-# semantically not equivalent (B2-DESIGN §3). Command face mirrors the GitLab
+# Mirrors GitLab webui:check (.gitlab-ci.yml). A dedicated leg: the retired
+# ci.yml workflow used to embed `bun run test` (no junit gate, no dist
+# artifacts, no cache) inside its Android build job -- semantically not
+# equivalent (B2-DESIGN §3), and that host workflow is now replaced by
+# ci-debug-apk.yml, which carries no bun steps at all. Command face mirrors the GitLab
 # direct-command branch: install -> lint -> typecheck -> test:ci -> build,
 # pinned bun 1.5.0 via the toolkit's ensure_bun.sh (same pin as the GitLab
 # webui-bun:1.5.0 image).
